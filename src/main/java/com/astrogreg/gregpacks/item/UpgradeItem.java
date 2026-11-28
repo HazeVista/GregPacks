@@ -1,5 +1,7 @@
 package com.astrogreg.gregpacks.item;
 
+import com.astrogreg.gregpacks.upgrade.UpgradeCategory;
+import com.astrogreg.gregpacks.upgrade.UpgradeType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;

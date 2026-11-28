@@ -4,7 +4,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 
 import com.astrogreg.gregpacks.item.UpgradeItem;
-import com.astrogreg.gregpacks.item.UpgradeType;
+import com.astrogreg.gregpacks.upgrade.UpgradeType;
 
 public class JetpackConfigHelper {
 

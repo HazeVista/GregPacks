@@ -6,7 +6,7 @@ import com.astrogreg.gregpacks.config.GregPacksConfig;
 import com.astrogreg.gregpacks.fluid.FluidNBTHelper;
 import com.astrogreg.gregpacks.item.OmniPackTier;
 import com.astrogreg.gregpacks.item.UpgradeItem;
-import com.astrogreg.gregpacks.item.UpgradeType;
+import com.astrogreg.gregpacks.upgrade.UpgradeType;
 import com.astrogreg.gregpacks.registry.GregPacksMenus;
 import com.astrogreg.gregpacks.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.config.JetpackConfigHelper;

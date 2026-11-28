@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.item;
+package com.astrogreg.gregpacks.upgrade;
 
 
 //Only one upgrade of each type can be installed at a time

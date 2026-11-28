@@ -12,7 +12,7 @@ import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import com.astrogreg.gregpacks.item.UpgradeItem;
-import com.astrogreg.gregpacks.item.UpgradeType;
+import com.astrogreg.gregpacks.upgrade.UpgradeType;
 
 import java.util.HashSet;
 import java.util.Set;

@@ -128,7 +128,15 @@ public class GregPacksConfig {
         @Configurable.Comment({ "Pickup radius in blocks of the Magnet Module I", "Default: 5" })
         public int magnetModule1Radius = 5;
         @Configurable
-        @Configurable.Comment({ "Pickup radius in blocks of the Magnet Module II", "Default: 10" })
+        @Configurable.Comment({ "Max pickup radius in blocks of the Magnet Module II", "Default: 10" })
         public int magnetModule2Radius = 10;
+        @Configurable
+        @Configurable.Synchronized
+        @Configurable.Comment({
+                "Comma-separated list of module IDs to disable, e.g. \"crafting_module, jetpack_module_1, jetpack_module_2\"",
+                "Disabled modules can't be installed, installed copies stop working, and they are hidden from EMI/JEI.",
+                "Use the registry names (the part after gregpacks:). Unknown IDs will be logged as warnings.",
+                "Default: empty (nothing disabled)" })
+        public String disabledModules = "";
     }
 }

@@ -2,7 +2,7 @@ package com.astrogreg.gregpacks.registry;
 
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.item.UpgradeItem;
-import com.astrogreg.gregpacks.item.UpgradeType;
+import com.astrogreg.gregpacks.upgrade.UpgradeType;
 import com.tterrag.registrate.util.entry.ItemEntry;
 
 @SuppressWarnings("all")

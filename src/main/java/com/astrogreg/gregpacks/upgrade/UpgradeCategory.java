@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.item;
+package com.astrogreg.gregpacks.upgrade;
 
 /*
  * determines the family an upgrade belongs to
