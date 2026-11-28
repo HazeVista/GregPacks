@@ -161,7 +161,7 @@ public class OmniPackTickHandler {
                 IElectricItem electric = stack.getCapability(GTCapability.CAPABILITY_ELECTRIC_ITEM)
                         .resolve().orElse(null);
                 if (electric != null) {
-                    if (electric.canProvideChargeExternally()) {
+                    if (electric.canProvideChargeExternally() && isInDischargeMode(stack)) {
                         long pulled = electric.discharge(cap - stored, Integer.MAX_VALUE, false, true, false);
                         if (pulled > 0) {
                             stored += pulled;
@@ -194,6 +194,10 @@ public class OmniPackTickHandler {
             setStoredEU(packStack, stored, cap);
             inv.setChanged();
         }
+    }
+
+    private static boolean isInDischargeMode(ItemStack stack) {
+        return stack.hasTag() && stack.getTag().getBoolean("DischargeMode");
     }
 
     private static void applyCharging(ItemStack packStack, UpgradeEffects effects, OmniPackMenu openMenu) {
