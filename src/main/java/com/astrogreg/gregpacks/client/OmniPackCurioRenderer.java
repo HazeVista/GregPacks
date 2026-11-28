@@ -27,6 +27,11 @@ public class OmniPackCurioRenderer implements ICurioRenderer {
                                                                           float limbSwingAmount,
                                                                           float partialTicks, float ageInTicks,
                                                                           float netHeadYaw, float headPitch) {
+        renderPackOnBack(stack, poseStack, bufferSource, light);
+    }
+
+    public static void renderPackOnBack(ItemStack stack, PoseStack poseStack,
+                                        MultiBufferSource bufferSource, int light) {
         if (!(stack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem)) return;
 
         poseStack.pushPose();
