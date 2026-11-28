@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -137,7 +138,7 @@ public class OmniPackBlock extends BaseEntityBlock {
         return 1.0F;
     }
 
-    // ...and the pack goes straight to the player: Shift = Curios back slot, otherwise inventory.
+    // ...and the pack goes straight to the player: Shift = Curios back, chestplate otherwise inventory.
     // Creative keeps vanilla behaviour (block just breaks, nothing is given).
     @Override
     public void playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
@@ -150,14 +151,12 @@ public class OmniPackBlock extends BaseEntityBlock {
                 be.setPickedUp(true);
                 level.removeBlock(pos, false);
 
-                boolean equipped = player.isShiftKeyDown() && equipInCuriosBack(player, packItem);
-                if (equipped && player instanceof ServerPlayer sp) {
-                    sp.displayClientMessage(Component.translatable("message.gregpacks.pack_equipped"), true);
-                }
-                if (!equipped) {
-                    if (!player.getInventory().add(packItem)) {
-                        player.drop(packItem, false);
+                if (player.isShiftKeyDown() && tryEquipPack(player, packItem)) {
+                    if (player instanceof ServerPlayer sp) {
+                        sp.displayClientMessage(Component.translatable("message.gregpacks.pack_equipped"), true);
                     }
+                } else if (!player.getInventory().add(packItem)) {
+                    player.drop(packItem, false);
                 }
             }
         }
@@ -173,6 +172,16 @@ public class OmniPackBlock extends BaseEntityBlock {
                 sp.closeContainer();
             }
         }
+    }
+
+    
+    private static boolean tryEquipPack(Player player, ItemStack pack) {
+        if (equipInCuriosBack(player, pack)) return true;
+        if (player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
+            player.setItemSlot(EquipmentSlot.CHEST, pack);
+            return true;
+        }
+        return false;
     }
 
     // Puts the pack in the first empty Curios "back" slot. Returns false if there is none.
