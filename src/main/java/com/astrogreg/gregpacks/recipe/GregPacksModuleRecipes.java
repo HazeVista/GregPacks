@@ -274,7 +274,7 @@ public class GregPacksModuleRecipes {
                     'B', Items.ENDER_PEARL,
                     'C', CustomTags.LV_CIRCUITS,
                     'D', GregPacksItems.LV_MODULE_BASE,
-                    'E', GTMachines.WOODEN_CRATE);
+                    'E', GTMachines.WOODEN_CRATE.asStack());
         }
 
         if (on("void_module_2") && on("void_module_1")) {
