@@ -1,8 +1,5 @@
 package com.astrogreg.gregpacks.block;
 
-import com.astrogreg.gregpacks.inventory.OmniPackMenu;
-import com.astrogreg.gregpacks.registry.GregPacksBlockEntities;
-import com.astrogreg.gregpacks.upgrade.UpgradeEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -33,7 +30,10 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.network.NetworkHooks;
 
+import com.astrogreg.gregpacks.inventory.OmniPackMenu;
 import com.astrogreg.gregpacks.item.OmniPackTier;
+import com.astrogreg.gregpacks.registry.GregPacksBlockEntities;
+import com.astrogreg.gregpacks.upgrade.UpgradeEffects;
 import org.jetbrains.annotations.Nullable;
 import top.theillusivec4.curios.api.CuriosApi;
 
@@ -187,7 +187,6 @@ public class OmniPackBlock extends BaseEntityBlock {
         }
     }
 
-    
     private static boolean tryEquipPack(Player player, ItemStack pack) {
         if (equipInCuriosBack(player, pack)) return true;
         if (player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {

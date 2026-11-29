@@ -40,7 +40,8 @@ public final class DisabledModules {
             if (id.startsWith(prefix)) id = id.substring(prefix.length());
             if (id.isEmpty()) continue;
             if (!id.matches("[a-z0-9/._-]+")) {
-                GregPacks.LOGGER.warn("disabledModules contains '{}', which is not a valid module id. Ignoring it.", id);
+                GregPacks.LOGGER.warn("disabledModules contains '{}', which is not a valid module id. Ignoring it.",
+                        id);
                 continue;
             }
             result.add(id);

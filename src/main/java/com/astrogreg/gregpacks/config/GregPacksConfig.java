@@ -54,7 +54,9 @@ public class GregPacksConfig {
             @Configurable.Comment({ "Number of upgrade slots on the Basic OmniPack", "Default: 6" })
             public int basicPackUpgradeSlots = 6;
             @Configurable
-            @Configurable.Comment({ "EU/t each charging slot item receives on the Basic OmniPack, before the charging module multiplier", "Default: 128 (MV)" })
+            @Configurable.Comment({
+                    "EU/t each charging slot item receives on the Basic OmniPack, before the charging module multiplier",
+                    "Default: 128 (MV)" })
             public int basicPackChargeRate = 128;
             @Configurable
             @Configurable.Comment({ "Charging slots on the Basic OmniPack (1-9)", "Default: 1" })
@@ -77,7 +79,9 @@ public class GregPacksConfig {
             @Configurable.Comment({ "Number of upgrade slots on the Advanced OmniPack", "Default: 10" })
             public int advancedPackUpgradeSlots = 10;
             @Configurable
-            @Configurable.Comment({ "EU/t each charging slot item receives on the Advanced OmniPack, before the charging module multiplier", "Default: 2048 (EV)" })
+            @Configurable.Comment({
+                    "EU/t each charging slot item receives on the Advanced OmniPack, before the charging module multiplier",
+                    "Default: 2048 (EV)" })
             public int advancedPackChargeRate = 2_048;
             @Configurable
             @Configurable.Comment({ "Charging slots on the Advanced OmniPack (1-9)", "Default: 2" })
@@ -99,7 +103,9 @@ public class GregPacksConfig {
             @Configurable.Comment({ "Number of upgrade slots on the Elite OmniPack", "Default: 16" })
             public int elitePackUpgradeSlots = 16;
             @Configurable
-            @Configurable.Comment({ "EU/t each charging slot item receives on the Elite OmniPack, before the charging module multiplier", "Default: 131072 (ZPM)" })
+            @Configurable.Comment({
+                    "EU/t each charging slot item receives on the Elite OmniPack, before the charging module multiplier",
+                    "Default: 131072 (ZPM)" })
             public int elitePackChargeRate = 131_072;
             @Configurable
             @Configurable.Comment({ "Charging slots on the Elite OmniPack (1-9)", "Default: 4" })

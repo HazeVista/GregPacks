@@ -1,7 +1,5 @@
 package com.astrogreg.gregpacks.item;
 
-import com.astrogreg.gregpacks.upgrade.UpgradeCategory;
-import com.astrogreg.gregpacks.upgrade.UpgradeType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -14,6 +12,8 @@ import com.astrogreg.gregpacks.config.JetpackConfigHelper;
 import com.astrogreg.gregpacks.config.MagnetConfigHelper;
 import com.astrogreg.gregpacks.config.ToolbeltConfigHelper;
 import com.astrogreg.gregpacks.config.VoidConfigHelper;
+import com.astrogreg.gregpacks.upgrade.UpgradeCategory;
+import com.astrogreg.gregpacks.upgrade.UpgradeType;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 

@@ -18,8 +18,7 @@ public class SlotAccessor {
     private static Field find(String srgName, String plainName) {
         try {
             return ObfuscationReflectionHelper.findField(Slot.class, srgName);
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
         try {
             Field f = Slot.class.getDeclaredField(plainName);
             f.setAccessible(true);
@@ -29,8 +28,8 @@ public class SlotAccessor {
             for (Field f : Slot.class.getDeclaredFields()) {
                 sb.append(f.getType().getSimpleName()).append(' ').append(f.getName()).append(", ");
             }
-            throw new RuntimeException("Could not find Slot." + plainName + " (" + srgName
-                    + "). Declared fields: " + sb, e);
+            throw new RuntimeException(
+                    "Could not find Slot." + plainName + " (" + srgName + "). Declared fields: " + sb, e);
         }
     }
 

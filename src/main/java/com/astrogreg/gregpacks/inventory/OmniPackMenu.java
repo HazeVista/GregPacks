@@ -1,24 +1,5 @@
 package com.astrogreg.gregpacks.inventory;
 
-import com.astrogreg.gregpacks.util.CraftingToolHelper;
-import com.astrogreg.gregpacks.util.OmniPackTickHandler;
-import com.astrogreg.gregpacks.block.OmniPackBlockEntity;
-import com.astrogreg.gregpacks.config.DisabledModules;
-import com.astrogreg.gregpacks.config.GregPacksConfig;
-import com.astrogreg.gregpacks.config.VoidConfigHelper;
-import com.astrogreg.gregpacks.energy.OmniPackCharger;
-import com.astrogreg.gregpacks.fluid.FluidNBTHelper;
-import com.astrogreg.gregpacks.item.OmniPackTier;
-import com.astrogreg.gregpacks.item.UpgradeItem;
-import com.astrogreg.gregpacks.upgrade.UpgradeCategory;
-import com.astrogreg.gregpacks.upgrade.UpgradeType;
-import com.astrogreg.gregpacks.registry.GregPacksMenus;
-import com.astrogreg.gregpacks.upgrade.UpgradeEffects;
-import com.astrogreg.gregpacks.config.JetpackConfigHelper;
-import com.astrogreg.gregpacks.config.MagnetConfigHelper;
-import com.astrogreg.gregpacks.util.PackTags;
-import com.astrogreg.gregpacks.config.ToolbeltConfigHelper;
-import com.astrogreg.gregpacks.toolbelt.ToolbeltHelper;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -35,6 +16,26 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.registries.ForgeRegistries;
+
+import com.astrogreg.gregpacks.block.OmniPackBlockEntity;
+import com.astrogreg.gregpacks.config.DisabledModules;
+import com.astrogreg.gregpacks.config.GregPacksConfig;
+import com.astrogreg.gregpacks.config.JetpackConfigHelper;
+import com.astrogreg.gregpacks.config.MagnetConfigHelper;
+import com.astrogreg.gregpacks.config.ToolbeltConfigHelper;
+import com.astrogreg.gregpacks.config.VoidConfigHelper;
+import com.astrogreg.gregpacks.energy.OmniPackCharger;
+import com.astrogreg.gregpacks.fluid.FluidNBTHelper;
+import com.astrogreg.gregpacks.item.OmniPackTier;
+import com.astrogreg.gregpacks.item.UpgradeItem;
+import com.astrogreg.gregpacks.registry.GregPacksMenus;
+import com.astrogreg.gregpacks.toolbelt.ToolbeltHelper;
+import com.astrogreg.gregpacks.upgrade.UpgradeCategory;
+import com.astrogreg.gregpacks.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.upgrade.UpgradeType;
+import com.astrogreg.gregpacks.util.CraftingToolHelper;
+import com.astrogreg.gregpacks.util.OmniPackTickHandler;
+import com.astrogreg.gregpacks.util.PackTags;
 
 import javax.annotation.Nullable;
 
@@ -498,11 +499,11 @@ public class OmniPackMenu extends AbstractContainerMenu {
                 toolbeltInventory.saveToolbeltToItem(packStack);
                 serverPlayer.getInventory().setChanged();
 
-                if ((effects.totalSlots != packSlots || effects.hasCrafting != craftingInstalled)
-                        && packSlotIndex >= 0) {
+                if ((effects.totalSlots != packSlots || effects.hasCrafting != craftingInstalled) &&
+                        packSlotIndex >= 0) {
                     packInventory.saveToItem(packStack);
-                    serverPlayer.getServer().execute(() ->
-                            OpenPackHelper.open(serverPlayer, packStack, tier, packSlotIndex));
+                    serverPlayer.getServer()
+                            .execute(() -> OpenPackHelper.open(serverPlayer, packStack, tier, packSlotIndex));
                     return;
                 }
             }
@@ -510,7 +511,6 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
         broadcastChanges();
     }
-
 
     // Creates a player-inventory slot that is locked while it holds the pack that this menu was opened from.
     private HideableSlot playerSlot(Inventory inv, int invIndex, int x, int y) {
@@ -619,23 +619,24 @@ public class OmniPackMenu extends AbstractContainerMenu {
             }
         } else if (chargingSlotStart >= 0 && index >= chargingSlotStart &&
                 index < chargingSlotStart + chargingSlots) {
-            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-        } else if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
-                index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
-            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-        } else {
-            if (slotStack.getItem() instanceof UpgradeItem) {
-                if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
-                    if (!player.level().isClientSide) {
-                        if (DisabledModules.isDisabled(slotStack)) notifyModuleDisabled(player);
-                        else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
+                    if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+                } else
+            if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
+                    index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
+                        if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+                    } else {
+                        if (slotStack.getItem() instanceof UpgradeItem) {
+                            if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
+                                if (!player.level().isClientSide) {
+                                    if (DisabledModules.isDisabled(slotStack)) notifyModuleDisabled(player);
+                                    else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
+                                }
+                                return ItemStack.EMPTY;
+                            }
+                        } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
+                            return ItemStack.EMPTY;
+                        }
                     }
-                    return ItemStack.EMPTY;
-                }
-            } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
-                return ItemStack.EMPTY;
-            }
-        }
 
         if (slotStack.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();

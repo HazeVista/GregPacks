@@ -153,10 +153,10 @@ public class GregPacksModuleRecipes {
         }
 
         // Charging Modules
-        if (on ("charging_module_1")) {
+        if (on("charging_module_1")) {
             VanillaRecipeHelper.addShapedRecipe(provider, true,
                     GregPacks.id("charging_module_1"), new ItemStack(GregPacksUpgrades.CHARGING_MODULE_I),
-            "BAB", "BDB", "CAC",
+                    "BAB", "BDB", "CAC",
                     'A', CustomTags.LV_CIRCUITS,
                     'B', new MaterialEntry(wireGtQuadruple, Tin),
                     'C', new MaterialEntry(cableGtSingle, Tin),
@@ -274,8 +274,7 @@ public class GregPacksModuleRecipes {
                     'B', Items.ENDER_PEARL,
                     'C', CustomTags.LV_CIRCUITS,
                     'D', GregPacksItems.LV_MODULE_BASE,
-                    'E', GTMachines.WOODEN_CRATE
-            );
+                    'E', GTMachines.WOODEN_CRATE);
         }
 
         if (on("void_module_2") && on("void_module_1")) {
@@ -294,7 +293,8 @@ public class GregPacksModuleRecipes {
 
         if (on("crafting_module")) {
             VanillaRecipeHelper.addShapelessRecipe(provider, GregPacks.id("crafting_module"),
-                    new ItemStack(GregPacksUpgrades.CRAFTING_MODULE), GregPacksItems.LV_MODULE_BASE, Blocks.CRAFTING_TABLE);
+                    new ItemStack(GregPacksUpgrades.CRAFTING_MODULE), GregPacksItems.LV_MODULE_BASE,
+                    Blocks.CRAFTING_TABLE);
         }
 
         if (on("processing_module")) {

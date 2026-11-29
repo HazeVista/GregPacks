@@ -4,12 +4,12 @@ import net.minecraft.world.item.ItemStack;
 
 import com.astrogreg.gregpacks.config.DisabledModules;
 import com.astrogreg.gregpacks.config.GregPacksConfig;
+import com.astrogreg.gregpacks.config.MagnetConfigHelper;
 import com.astrogreg.gregpacks.config.VoidConfigHelper;
 import com.astrogreg.gregpacks.energy.OmniPackCharger;
 import com.astrogreg.gregpacks.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.item.OmniPackTier;
 import com.astrogreg.gregpacks.item.UpgradeItem;
-import com.astrogreg.gregpacks.config.MagnetConfigHelper;
 
 import java.util.EnumSet;
 import java.util.Set;

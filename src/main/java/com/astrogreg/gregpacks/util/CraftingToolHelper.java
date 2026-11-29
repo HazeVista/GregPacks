@@ -1,10 +1,10 @@
 package com.astrogreg.gregpacks.util;
 
-import net.minecraft.world.Container;
-import net.minecraft.world.item.ItemStack;
-
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
+
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.HashSet;
 import java.util.Set;

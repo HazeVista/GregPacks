@@ -1,6 +1,5 @@
 package com.astrogreg.gregpacks.util;
 
-import com.astrogreg.gregpacks.GregPacks;
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;
 import com.gregtechceu.gtceu.api.machine.IMachineBlockEntity;
@@ -15,6 +14,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.item.OmniPackItem;
 import com.astrogreg.gregpacks.item.OmniPackTier;

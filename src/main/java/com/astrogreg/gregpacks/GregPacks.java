@@ -73,8 +73,8 @@ public class GregPacks {
             modEventBus.addListener(OmniPackKeybind::register);
             MinecraftForge.EVENT_BUS.register(OmniPackKeybind.class);
             modEventBus.addListener(
-                    (net.minecraftforge.client.event.EntityRenderersEvent.AddLayers e) ->
-                            OmniPackChestplate.onAddLayers(e));
+                    (net.minecraftforge.client.event.EntityRenderersEvent.AddLayers e) -> OmniPackChestplate
+                            .onAddLayers(e));
         }
 
         MinecraftForge.EVENT_BUS.register(this);
@@ -116,18 +116,13 @@ public class GregPacks {
         GTCEuAPI.materialManager.createRegistry(MOD_ID);
     }
 
-    private void addMaterials(MaterialEvent event) {
-    }
+    private void addMaterials(MaterialEvent event) {}
 
-    private void modifyMaterials(PostMaterialEvent event) {
-    }
+    private void modifyMaterials(PostMaterialEvent event) {}
 
-    private void registerRecipeTypes(GTCEuAPI.RegisterEvent<ResourceLocation, GTRecipeType> event) {
-    }
+    private void registerRecipeTypes(GTCEuAPI.RegisterEvent<ResourceLocation, GTRecipeType> event) {}
 
-    private void registerMachines(GTCEuAPI.RegisterEvent<ResourceLocation, MachineDefinition> event) {
-    }
+    private void registerMachines(GTCEuAPI.RegisterEvent<ResourceLocation, MachineDefinition> event) {}
 
-    public void registerSounds(GTCEuAPI.RegisterEvent<ResourceLocation, SoundEntry> event) {
-    }
+    public void registerSounds(GTCEuAPI.RegisterEvent<ResourceLocation, SoundEntry> event) {}
 }

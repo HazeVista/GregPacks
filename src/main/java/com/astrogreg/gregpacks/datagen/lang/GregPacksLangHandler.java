@@ -132,7 +132,8 @@ public class GregPacksLangHandler {
                 "\"Maintenance fixed!\"");
         provider.add("message.gregpacks.maintenance_failed",
                 "\"Some problems fixed, missing tools in pack!\"");
-        provider.add("message.gregpacks.module_limit", "§cOnly one module of this type can be installed in an OmniPack.");
+        provider.add("message.gregpacks.module_limit",
+                "§cOnly one module of this type can be installed in an OmniPack.");
         provider.add("message.gregpacks.module_disabled", "§cThis module has been disabled in configs");
         provider.add("message.gregpacks.pack_equipped", "Omnipack equipped to your back slot");
         provider.add("message.gregpacks.toolbelt_blocked", "\u00a7cItem blacklisted from toolbelt");

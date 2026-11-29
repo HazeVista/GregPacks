@@ -16,16 +16,16 @@ import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.config.GregPacksConfig;
+import com.astrogreg.gregpacks.config.MagnetConfigHelper;
+import com.astrogreg.gregpacks.config.ToolbeltConfigHelper;
+import com.astrogreg.gregpacks.config.VoidConfigHelper;
 import com.astrogreg.gregpacks.network.CPacketFluidInteract;
 import com.astrogreg.gregpacks.network.CPacketJetpackConfig;
 import com.astrogreg.gregpacks.network.CPacketMagnetConfig;
+import com.astrogreg.gregpacks.network.CPacketToolbeltConfig;
 import com.astrogreg.gregpacks.network.CPacketVoidConfig;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
-import com.astrogreg.gregpacks.config.MagnetConfigHelper;
-import com.astrogreg.gregpacks.config.ToolbeltConfigHelper;
-import com.astrogreg.gregpacks.network.CPacketToolbeltConfig;
 import com.astrogreg.gregpacks.toolbelt.ToolbeltHelper;
-import com.astrogreg.gregpacks.config.VoidConfigHelper;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -558,8 +558,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (laidOut != Panel.CRAFTING) return;
         if (inRect(mx, my, panelX + UP_PAD, craftReplaceY(), panelW - 2 * UP_PAD, CRAFT_BTN_H)) {
             g.renderTooltip(font, List.of(
-                            Component.translatable("container.gregpacks.crafting.tooltip.replace.1"),
-                            Component.translatable("container.gregpacks.crafting.tooltip.replace.2")),
+                    Component.translatable("container.gregpacks.crafting.tooltip.replace.1"),
+                    Component.translatable("container.gregpacks.crafting.tooltip.replace.2")),
                     Optional.empty(), mx, my);
         }
     }
@@ -568,7 +568,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         g.drawString(font, Component.translatable("container.gregpacks.charging.per_item"),
                 panelX + UP_PAD, panelY + 5, C_TEXT, false);
         g.drawString(font, Component.translatable("container.gregpacks.charging.rate",
-                        String.format(java.util.Locale.ROOT, "%,d", menu.getSyncedChargeRate())),
+                String.format(java.util.Locale.ROOT, "%,d", menu.getSyncedChargeRate())),
                 panelX + UP_PAD, panelY + 16, C_TEXT, false);
 
         int start = menu.getChargingSlotStart();
@@ -691,8 +691,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         }
         if (menu.hasVoid2() && inRect(mx, my, px + pw - UP_PAD - VOID_MODE_W, py + 22, VOID_MODE_W, MAGNET_BTN_H)) {
             g.renderTooltip(font, List.of(
-                            Component.translatable("container.gregpacks.void.tooltip.normal"),
-                            Component.translatable("container.gregpacks.void.tooltip.inverse")),
+                    Component.translatable("container.gregpacks.void.tooltip.normal"),
+                    Component.translatable("container.gregpacks.void.tooltip.inverse")),
                     Optional.empty(), mx, my);
             return;
         }
@@ -729,8 +729,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (laidOut != Panel.TOOLBELT) return;
         if (inRect(mx, my, panelX + panelW - UP_PAD - TB_BTN_W, panelY + 4, TB_BTN_W, MAGNET_BTN_H)) {
             g.renderTooltip(font, List.of(
-                            Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.1"),
-                            Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.2")),
+                    Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.1"),
+                    Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.2")),
                     Optional.empty(), mx, my);
         }
     }
@@ -779,9 +779,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             Fluid fl = menu.getSyncedFluid();
             String nm = fl != null ? fl.getFluidType().getDescription().getString() : "Empty";
             g.renderTooltip(font, List.of(
-                            Component.literal("§bFluid: " + nm),
-                            Component.literal(amt + " / " + cap + " mB"),
-                            Component.literal("§7Left-click to fill, Right-click to drain")),
+                    Component.literal("§bFluid: " + nm),
+                    Component.literal(amt + " / " + cap + " mB"),
+                    Component.literal("§7Left-click to fill, Right-click to drain")),
                     Optional.empty(), mx, my);
         }
 
@@ -794,8 +794,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         }
         if (mx >= bx2 && mx < bx2 + BAR_W && my >= by && my < by + bh) {
             g.renderTooltip(font, List.of(
-                            Component.literal("§6Energy (EU)"),
-                            Component.literal(eu + " / " + euMax + " EU")),
+                    Component.literal("§6Energy (EU)"),
+                    Component.literal(eu + " / " + euMax + " EU")),
                     Optional.empty(), mx, my);
         }
     }
@@ -879,9 +879,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
                 return true;
             } else if (menu.hasVoid2() &&
                     inRect(mx, my, px + pw - UP_PAD - VOID_MODE_W, py + 22, VOID_MODE_W, MAGNET_BTN_H)) {
-                sendVoid(CPacketVoidConfig.TOGGLE_INVERSE, 0, 9);
-                return true;
-            }
+                        sendVoid(CPacketVoidConfig.TOGGLE_INVERSE, 0, 9);
+                        return true;
+                    }
             int slot = voidSlotAt(mx, my);
             if (slot >= 0) {
                 boolean carrying = !menu.getCarried().isEmpty();

@@ -18,12 +18,12 @@ import org.jetbrains.annotations.NotNull;
 /**
  * helper for opening the OmniPack GUI from any context
  * buffer layout sent to client (must match OmniPackMenu client constructor):
- * [0] short   - real pack slot count (base + upgrade bonuses)
- * [1] byte    - upgrade slot count (= tier.defaultMaxUpgrades)
- * [2] byte    - tier ordinal
+ * [0] short - real pack slot count (base + upgrade bonuses)
+ * [1] byte - upgrade slot count (= tier.defaultMaxUpgrades)
+ * [2] byte - tier ordinal
  * [3] boolean - crafting module installed
- * [4] byte    - charging slot count (config, so the client never reads its own config)
- * [5] int     - inventory slot index of the open pack
+ * [4] byte - charging slot count (config, so the client never reads its own config)
+ * [5] int - inventory slot index of the open pack
  */
 public class OpenPackHelper {
 
@@ -44,7 +44,8 @@ public class OpenPackHelper {
 
             @Override
             public AbstractContainerMenu createMenu(int windowId, @NotNull Inventory playerInv, @NotNull Player p) {
-                OmniPackMenu menu = new OmniPackMenu(windowId, playerInv, inv, upgradeInv, chargingInv, toolbeltInv, tier);
+                OmniPackMenu menu = new OmniPackMenu(windowId, playerInv, inv, upgradeInv, chargingInv, toolbeltInv,
+                        tier);
                 menu.setPackSlotIndex(slotIndex);
                 menu.setSourceStack(stack);
                 menu.setServerPlayer((ServerPlayer) p);

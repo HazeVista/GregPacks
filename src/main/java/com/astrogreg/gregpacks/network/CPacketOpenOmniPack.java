@@ -20,11 +20,9 @@ import java.util.function.Supplier;
  */
 public class CPacketOpenOmniPack {
 
-    public CPacketOpenOmniPack() {
-    }
+    public CPacketOpenOmniPack() {}
 
-    public static void encode(CPacketOpenOmniPack msg, FriendlyByteBuf buf) {
-    }
+    public static void encode(CPacketOpenOmniPack msg, FriendlyByteBuf buf) {}
 
     public static CPacketOpenOmniPack decode(FriendlyByteBuf buf) {
         return new CPacketOpenOmniPack();

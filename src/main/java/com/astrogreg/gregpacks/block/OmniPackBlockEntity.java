@@ -26,7 +26,6 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.wrapper.InvWrapper;
 
-import com.astrogreg.gregpacks.util.OmniPackTickHandler;
 import com.astrogreg.gregpacks.energy.OmniPackCharger;
 import com.astrogreg.gregpacks.energy.OmniPackGTEnergyContainer;
 import com.astrogreg.gregpacks.fluid.FluidNBTHelper;
@@ -38,6 +37,7 @@ import com.astrogreg.gregpacks.registry.GregPacksBlockEntities;
 import com.astrogreg.gregpacks.registry.GregPacksBlocks;
 import com.astrogreg.gregpacks.toolbelt.ToolbeltHelper;
 import com.astrogreg.gregpacks.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.util.OmniPackTickHandler;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;

@@ -1,7 +1,6 @@
 package com.astrogreg.gregpacks.upgrade;
 
-
-//Only one upgrade of each type can be installed at a time
+// Only one upgrade of each type can be installed at a time
 public enum UpgradeType {
 
     // Capacity upgrades

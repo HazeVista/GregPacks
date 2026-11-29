@@ -48,8 +48,8 @@ public class HideableSlot extends Slot {
         return visible;
     }
 
-    private static final TagKey<Item> CURIOS_BACK =
-            TagKey.create(Registries.ITEM, new ResourceLocation("curios", "back"));
+    private static final TagKey<Item> CURIOS_BACK = TagKey.create(Registries.ITEM,
+            new ResourceLocation("curios", "back"));
 
     @Override
     public boolean mayPlace(ItemStack stack) {
