@@ -77,7 +77,8 @@ public class CPacketMagnetConfig {
                 case SET_RULE -> {
                     if (msg.value < 0 || msg.value >= MagnetConfigHelper.configuredRules()) return;
                     MagnetConfigHelper.setRule(module, msg.value, msg.text);
-                }                default -> {
+                }
+                default -> {
                     return;
                 }
             }
