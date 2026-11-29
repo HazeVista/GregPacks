@@ -304,6 +304,11 @@ public class VoidConfigHelper {
         }
     }
 
+    public static Predicate<ItemStack> rulePredicate(String[] lines, int ruleCount) {
+        RuleSet set = ruleSetFor(lines, ruleCount);
+        return set::matches;
+    }
+
     public static Predicate<ItemStack> voidFilter(ItemStack module, int slots, int ruleCount,
                                                   boolean allowInverse) {
         if (module.isEmpty() || !isOn(module)) return s -> false;

@@ -57,6 +57,8 @@ public class OmniPackMenu extends AbstractContainerMenu {
     private final ContainerData chargeData = new SimpleContainerData(2);
     // 0 = void filter slots, 1 = void pattern rule lines (both come from the server's config)
     private final ContainerData voidData = new SimpleContainerData(2);
+    // 0 = magnet II pattern rule lines
+    private final ContainerData magnetData = new SimpleContainerData(1);
     // 0 = crafting "Replace Items" option (1 = on), synced to the client for the panel button
     private final ContainerData craftData = new SimpleContainerData(1);
     public static final int BUTTON_TOGGLE_REPLACE = 100;
@@ -111,6 +113,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
         addDataSlots(jetpackData);
         addDataSlots(chargeData);
         addDataSlots(voidData);
+        addDataSlots(magnetData);
         addDataSlots(craftData);
         syncFluidData();
     }
@@ -151,6 +154,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
         addDataSlots(jetpackData);
         addDataSlots(chargeData);
         addDataSlots(voidData);
+        addDataSlots(magnetData);
         addDataSlots(craftData);
     }
 
@@ -375,6 +379,11 @@ public class OmniPackMenu extends AbstractContainerMenu {
         return voidData.get(1);
     }
 
+    /** Magnet II pattern rule line count, synced from the server (0 unless a Magnet Module II is installed). */
+    public int getMagnetRules() {
+        return magnetData.get(0);
+    }
+
     // Items in charging slots the pack can no longer use go to the player's inventory (dropped if it is full).
     private void ejectUnusableChargingItems() {
         if (serverPlayer == null) return;
@@ -435,6 +444,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
         UpgradeEffects effects = new UpgradeEffects(tier, upgradeInventory);
         voidData.set(0, effects.voidSlots);
         voidData.set(1, effects.voidRules);
+        magnetData.set(0, hasMagnet2() ? MagnetConfigHelper.configuredRules() : 0);
     }
 
     private void updateCraftingResult() {
@@ -619,24 +629,24 @@ public class OmniPackMenu extends AbstractContainerMenu {
             }
         } else if (chargingSlotStart >= 0 && index >= chargingSlotStart &&
                 index < chargingSlotStart + chargingSlots) {
-                    if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-                } else
-            if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
-                    index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
-                        if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-                    } else {
-                        if (slotStack.getItem() instanceof UpgradeItem) {
-                            if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
-                                if (!player.level().isClientSide) {
-                                    if (DisabledModules.isDisabled(slotStack)) notifyModuleDisabled(player);
-                                    else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
-                                }
-                                return ItemStack.EMPTY;
-                            }
-                        } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
-                            return ItemStack.EMPTY;
-                        }
+            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+        } else
+        if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
+                index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
+            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+        } else {
+            if (slotStack.getItem() instanceof UpgradeItem) {
+                if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
+                    if (!player.level().isClientSide) {
+                        if (DisabledModules.isDisabled(slotStack)) notifyModuleDisabled(player);
+                        else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
                     }
+                    return ItemStack.EMPTY;
+                }
+            } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
+                return ItemStack.EMPTY;
+            }
+        }
 
         if (slotStack.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();

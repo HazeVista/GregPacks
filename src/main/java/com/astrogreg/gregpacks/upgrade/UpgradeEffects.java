@@ -91,8 +91,7 @@ public class UpgradeEffects {
         if (void2) this.voidSlots = VoidConfigHelper.clampSlots(cfg.voidModule2Slots);
         else if (void1) this.voidSlots = VoidConfigHelper.clampSlots(cfg.voidModule1Slots);
         else this.voidSlots = 0;
-        // Swap MAX_RULES for your rules config option if you have one (e.g. clampRules(cfg.xxx))
-        this.voidRules = void2 ? VoidConfigHelper.MAX_RULES : 0;
+        this.voidRules = void2 ? VoidConfigHelper.clampRules(cfg.voidModule2Rules) : 0;
         this.voidModule = hasVoid ? VoidConfigHelper.findModule(upgradeInventory) : ItemStack.EMPTY;
         this.hasToolbelt = installed.contains(UpgradeType.TOOLBELT);
     }

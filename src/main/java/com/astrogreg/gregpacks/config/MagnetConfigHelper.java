@@ -26,7 +26,13 @@ public class MagnetConfigHelper {
     private static final String KEY_FILTER_ON = "MagnetFilterOn";
     private static final String KEY_WHITELIST = "MagnetWhitelist";
     private static final String KEY_FILTER = "MagnetFilter";
+    private static final String KEY_RULES = "MagnetRules";
     private static final int MIN_RANGE = 1;
+
+    /** Rule lines the Magnet II has, from the (server) config. */
+    public static int configuredRules() {
+        return VoidConfigHelper.clampRules(GregPacksConfig.INSTANCE.ModuleValues.magnetModule2Rules);
+    }
 
     public static ItemStack findModule(Container upgrades) {
         for (int i = 0; i < upgrades.getContainerSize(); i++) {
@@ -109,6 +115,50 @@ public class MagnetConfigHelper {
         module.getOrCreateTag().put(KEY_FILTER, list);
     }
 
+    private static String[] readRules(ItemStack module) {
+        int max = VoidConfigHelper.MAX_RULES;
+        String[] rules = new String[max];
+        for (int i = 0; i < max; i++) rules[i] = "";
+        CompoundTag tag = module.getTag();
+        if (tag != null && tag.contains(KEY_RULES, Tag.TAG_LIST)) {
+            ListTag list = tag.getList(KEY_RULES, Tag.TAG_STRING);
+            for (int i = 0; i < Math.min(max, list.size()); i++) rules[i] = list.getString(i);
+        }
+        return rules;
+    }
+
+    public static String getRule(ItemStack module, int index) {
+        if (index < 0 || index >= VoidConfigHelper.MAX_RULES) return "";
+        return readRules(module)[index];
+    }
+
+    public static void setRule(ItemStack module, int index, String text) {
+        int max = VoidConfigHelper.MAX_RULES;
+        if (index < 0 || index >= max) return;
+        String value = text == null ? "" : text;
+        if (value.length() > VoidConfigHelper.MAX_RULE_LENGTH)
+            value = value.substring(0, VoidConfigHelper.MAX_RULE_LENGTH);
+        if (value.isBlank()) value = "";
+
+        String[] rules = readRules(module);
+        rules[index] = value;
+        int last = -1;
+        for (int i = 0; i < max; i++) {
+            if (!rules[i].isEmpty()) last = i;
+        }
+        if (last < 0) {
+            CompoundTag tag = module.getTag();
+            if (tag != null) {
+                tag.remove(KEY_RULES);
+                if (tag.isEmpty()) module.setTag(null);
+            }
+            return;
+        }
+        ListTag list = new ListTag();
+        for (int i = 0; i <= last; i++) list.add(StringTag.valueOf(rules[i]));
+        module.getOrCreateTag().put(KEY_RULES, list);
+    }
+
     public static Predicate<ItemStack> filterOf(ItemStack module) {
         if (module.isEmpty() || !isFilterOn(module)) return s -> true;
 
@@ -117,7 +167,8 @@ public class MagnetConfigHelper {
             Item item = toItem(id);
             if (item != null) items.add(item);
         }
+        Predicate<ItemStack> rules = VoidConfigHelper.rulePredicate(readRules(module), configuredRules());
         boolean whitelist = isWhitelist(module);
-        return s -> items.contains(s.getItem()) == whitelist;
+        return s -> (items.contains(s.getItem()) || rules.test(s)) == whitelist;
     }
 }

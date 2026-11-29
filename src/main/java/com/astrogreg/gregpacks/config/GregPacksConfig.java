@@ -156,6 +156,9 @@ public class GregPacksConfig {
         @Configurable.Comment({ "Max pickup radius in blocks of the Magnet Module II", "Default: 10" })
         public int magnetModule2Radius = 10;
         @Configurable
+        @Configurable.Comment({ "Number of regex pattern rule lines of the Magnet Module II (1-16)", "Default: 8" })
+        public int magnetModule2Rules = 8;
+        @Configurable
         @Configurable.Comment({ "Charge rate multiplier of the Charging Module I", "Default: 2.00" })
         public double chargingModule1Multiplier = 2.00;
         @Configurable

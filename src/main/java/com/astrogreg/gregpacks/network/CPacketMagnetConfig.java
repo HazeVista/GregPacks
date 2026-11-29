@@ -7,6 +7,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import com.astrogreg.gregpacks.config.GregPacksConfig;
 import com.astrogreg.gregpacks.config.MagnetConfigHelper;
+import com.astrogreg.gregpacks.config.VoidConfigHelper;
 import com.astrogreg.gregpacks.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.inventory.OmniPackMenu;
 
@@ -19,22 +20,32 @@ public class CPacketMagnetConfig {
     public static final int TOGGLE_MODE = 2;
     public static final int SET_SLOT = 3; // value = slot, item = what the player is carrying (read server side)
     public static final int CLEAR_SLOT = 4; // value = slot
+    public static final int SET_RULE = 5; // value = rule line, text = pattern
 
     private final int action;
     private final int value;
+    private final String text;
 
     public CPacketMagnetConfig(int action, int value) {
+        this(action, value, "");
+    }
+
+    public CPacketMagnetConfig(int action, int value, String text) {
         this.action = action;
         this.value = value;
+        String t = text == null ? "" : text;
+        this.text = t.length() > VoidConfigHelper.MAX_RULE_LENGTH ?
+                t.substring(0, VoidConfigHelper.MAX_RULE_LENGTH) : t;
     }
 
     public static void encode(CPacketMagnetConfig msg, FriendlyByteBuf buf) {
         buf.writeByte(msg.action);
         buf.writeInt(msg.value);
+        buf.writeUtf(msg.text, VoidConfigHelper.MAX_RULE_LENGTH);
     }
 
     public static CPacketMagnetConfig decode(FriendlyByteBuf buf) {
-        return new CPacketMagnetConfig(buf.readByte(), buf.readInt());
+        return new CPacketMagnetConfig(buf.readByte(), buf.readInt(), buf.readUtf(VoidConfigHelper.MAX_RULE_LENGTH));
     }
 
     public static void handle(CPacketMagnetConfig msg, Supplier<NetworkEvent.Context> ctx) {
@@ -63,7 +74,10 @@ public class CPacketMagnetConfig {
                     MagnetConfigHelper.setFilterItem(module, msg.value, carried);
                 }
                 case CLEAR_SLOT -> MagnetConfigHelper.setFilterItem(module, msg.value, ItemStack.EMPTY);
-                default -> {
+                case SET_RULE -> {
+                    if (msg.value < 0 || msg.value >= MagnetConfigHelper.configuredRules()) return;
+                    MagnetConfigHelper.setRule(module, msg.value, msg.text);
+                }                default -> {
                     return;
                 }
             }
