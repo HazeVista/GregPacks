@@ -1,6 +1,7 @@
 package com.astrogreg.gregpacks.block;
 
 import com.astrogreg.gregpacks.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.registry.GregPacksBlockEntities;
 import com.astrogreg.gregpacks.upgrade.UpgradeEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,6 +21,8 @@ import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -71,6 +74,15 @@ public class OmniPackBlock extends BaseEntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new OmniPackBlockEntity(pos, state, tier);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                  BlockEntityType<T> type) {
+        if (level.isClientSide) return null;
+        return createTickerHelper(type, GregPacksBlockEntities.getTypeForTier(tier),
+                OmniPackBlockEntity::serverTick);
     }
 
     @Override
@@ -126,6 +138,7 @@ public class OmniPackBlock extends BaseEntityBlock {
                         buf.writeByte(tier.defaultMaxUpgrades);
                         buf.writeByte(tier.ordinal());
                         buf.writeBoolean(effects.hasCrafting);
+                        buf.writeByte(UpgradeEffects.chargingSlotsFor(tier));
                         buf.writeInt(-1);
                     });
         }

@@ -20,8 +20,45 @@ public class GregPacksLangHandler {
         provider.add("container.gregpacks.omnipack", "OmniPack Inventory");
         provider.add("container.gregpacks.upgrades", "Upgrade Modules");
         provider.add("container.gregpacks.tab.crafting", "Crafting");
+        provider.add("container.gregpacks.crafting.replace_items", "Replace Items");
+        provider.add("container.gregpacks.crafting.tooltip.replace.1",
+                "§7Refills used up crafting items from the pack with the same item");
+        provider.add("container.gregpacks.crafting.tooltip.replace.2",
+                "§7Broken tools are replaced with a tool of the same type");
+        provider.add("container.gregpacks.tab.charging", "Charging");
+        provider.add("container.gregpacks.charging.per_item", "Charging Speed:");
+        provider.add("container.gregpacks.charging.rate", "§e%s§r EU/t");
         provider.add("container.gregpacks.tab.jetpack", "Jetpack Settings");
         provider.add("container.gregpacks.tab.magnet", "Magnet Settings");
+        provider.add("container.gregpacks.tab.voiding", "Voiding Settings");
+        provider.add("container.gregpacks.tab.toolbelt", "Toolbelt");
+        provider.add("container.gregpacks.toolbelt.auto_swap", "Auto-swap:");
+        provider.add("container.gregpacks.toolbelt.tooltip.auto_swap.1",
+                "§7Replaces a broken tool in your hand");
+        provider.add("container.gregpacks.toolbelt.tooltip.auto_swap.2",
+                "§7with one of the same type from the belt, inventory or pack");
+        provider.add("container.gregpacks.void.state", "Voiding:");
+        provider.add("container.gregpacks.void.mode", "Mode:");
+        provider.add("container.gregpacks.void.on", "On");
+        provider.add("container.gregpacks.void.off", "Off");
+        provider.add("container.gregpacks.void.normal", "Normal");
+        provider.add("container.gregpacks.void.inverse", "Inverse");
+        provider.add("container.gregpacks.void.tooltip.toggle",
+                "§7Turns voiding on or off. With nothing listed, nothing is voided.");
+        provider.add("container.gregpacks.void.tooltip.normal", "§7Normal: void the listed items and matches");
+        provider.add("container.gregpacks.void.tooltip.inverse",
+                "§7Inverse: void everything except the listed items and matches");
+        provider.add("container.gregpacks.void.tooltip.add", "§7Click with an item to add it to the filter");
+        provider.add("container.gregpacks.void.tooltip.clear", "§7Click with an empty cursor to clear this slot");
+        provider.add("container.gregpacks.void.rules.label", "Patterns:");
+        provider.add("container.gregpacks.void.rules.hint", "id or #tag regex");
+        provider.add("container.gregpacks.void.rules.help.title", "§ePattern rules");
+        provider.add("container.gregpacks.void.rules.help.case", "§7One regex per line, not case sensitive");
+        provider.add("container.gregpacks.void.rules.help.item", "§7Item id: §fgregtech:.*_ore");
+        provider.add("container.gregpacks.void.rules.help.tag", "§7Tag: §f#forge:ingots/.*");
+        provider.add("container.gregpacks.void.rules.help.full", "§7Must match the whole id. §f.*§7 = anything");
+        provider.add("container.gregpacks.void.rules.help.union",
+                "§7Slots and rules both count. §cRed§7 = invalid");
 
         // Molds
         provider.add("item.gregpacks.module_extruder_mold.tooltip", "Extruder shape for making Module Bases");
@@ -55,13 +92,25 @@ public class GregPacksLangHandler {
         provider.add("item.gregpacks.jetpack_module_2.tooltip",
                 "An upgrade module that grants creative flight with speed configurability");
         provider.add("item.gregpacks.maintenance_module.tooltip",
-                "An upgrade module that allows you to use your OmniPack to satisfy maintenance requirements");
+                "An upgrade module that allows you to use your OmniPack to satisfy maintenance requirements with tools in its inventory");
         provider.add("item.gregpacks.magnet_module_1.tooltip",
                 "An upgrade module that increases your pickup range");
         provider.add("item.gregpacks.magnet_module_2.tooltip",
                 "An upgrade module that increases your pickup range with configurable range and filtering");
+        provider.add("item.gregpacks.charging_module_1.tooltip",
+                "An upgrade module that adds charging slots to your OmniPack for charging items");
+        provider.add("item.gregpacks.charging_module_2.tooltip",
+                "An upgrade module that adds charging slots to your OmniPack for charging items faster");
+        provider.add("item.gregpacks.charging_module_3.tooltip",
+                "An upgrade module that adds charging slots to your OmniPack for charging items much faster");
+        provider.add("item.gregpacks.void_module_1.tooltip",
+                "An upgrade module that voids picked up items that are on its filter");
+        provider.add("item.gregpacks.void_module_2.tooltip",
+                "An upgrade module that voids picked up items using a larger filter and more advanced filtering options");
         provider.add("item.gregpacks.processing_module.tooltip",
                 "An upgrade module that can be combined with singleblock machines for portable processing in your OmniPack");
+        provider.add("item.gregpacks.toolbelt_module.tooltip",
+                "An upgrade module that adds a 16 slot toolbelt to your OmniPack, with a radial menu for swapping tools");
 
         // Module tooltip lines
         provider.add("item.gregpacks.module.tooltip.item_slots", "§6Item Slot Increase:§r %s slots");
@@ -71,6 +120,12 @@ public class GregPacksLangHandler {
         provider.add("item.gregpacks.module.tooltip.magnet_radius", "§bPickup Radius:§r %s blocks");
         provider.add("item.gregpacks.module.tooltip.filter_active", "§aFiltering Active");
         provider.add("item.gregpacks.module.tooltip.filter_inactive", "§7Filtering Inactive");
+        provider.add("item.gregpacks.module.tooltip.charge_multiplier", "§eCharging Speed Modifier:§r %sx");
+        provider.add("item.gregpacks.module.tooltip.void_slots", "§dFilter Slots:§r %s");
+        provider.add("item.gregpacks.module.tooltip.jetpack_ascend", "§cMax Consumption:§r %s EU/t");
+        provider.add("item.gregpacks.module.tooltip.jetpack_hover", "§cHover Consumption:§r %s EU/t");
+        provider.add("item.gregpacks.module.tooltip.auto_swap_on", "\u00a7aAuto-swap On");
+        provider.add("item.gregpacks.module.tooltip.auto_swap_off", "\u00a77Auto-swap Off");
 
         // Messages
         provider.add("message.gregpacks.maintenance_fixed",
@@ -78,11 +133,15 @@ public class GregPacksLangHandler {
         provider.add("message.gregpacks.maintenance_failed",
                 "\"Some problems fixed, missing tools in pack!\"");
         provider.add("message.gregpacks.module_limit", "§cOnly one module of this type can be installed in an OmniPack.");
+        provider.add("message.gregpacks.module_disabled", "§cThis module has been disabled in configs");
         provider.add("message.gregpacks.pack_equipped", "Omnipack equipped to your back slot");
+        provider.add("message.gregpacks.toolbelt_blocked", "\u00a7cItem blacklisted from toolbelt");
 
         // keybinds
         provider.add("key.gregpacks.open_omnipack", "Open OmniPack Inventory");
         provider.add("key.category.gregpacks", "GregPacks");
+        provider.add("key.categories.gregpacks", "GregPacks");
+        provider.add("key.gregpacks.toolbelt", "Toolbelt Radial Menu");
 
         // Jade
         provider.add("gregpacks.jade.energy", "Energy: %s / %s EU");

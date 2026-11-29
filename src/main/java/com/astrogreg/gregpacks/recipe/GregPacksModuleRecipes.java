@@ -8,6 +8,7 @@ import com.gregtechceu.gtceu.data.recipe.VanillaRecipeHelper;
 
 import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
 import com.astrogreg.gregpacks.GregPacks;
@@ -17,6 +18,7 @@ import com.astrogreg.gregpacks.registry.GregPacksUpgrades;
 
 import java.util.function.Consumer;
 
+import static com.astrogreg.gregpacks.registry.GregPacksUpgrades.VOID_MODULE_II;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.*;
 import static com.gregtechceu.gtceu.common.data.GTMaterials.*;
 import static com.gregtechceu.gtceu.common.data.GTRecipeTypes.ASSEMBLER_RECIPES;
@@ -150,6 +152,45 @@ public class GregPacksModuleRecipes {
                     .save(provider);
         }
 
+        // Charging Modules
+        if (on ("charging_module_1")) {
+            VanillaRecipeHelper.addShapedRecipe(provider, true,
+                    GregPacks.id("charging_module_1"), new ItemStack(GregPacksUpgrades.CHARGING_MODULE_I),
+            "BAB", "BDB", "CAC",
+                    'A', CustomTags.LV_CIRCUITS,
+                    'B', new MaterialEntry(wireGtQuadruple, Tin),
+                    'C', new MaterialEntry(cableGtSingle, Tin),
+                    'D', GregPacksItems.LV_MODULE_BASE);
+        }
+
+        if (on("charging_module_2")) {
+            ASSEMBLER_RECIPES.recipeBuilder(GregPacks.id("charging_module_2"))
+                    .inputItems(CustomTags.HV_CIRCUITS, 2)
+                    .inputItems(GregPacksItems.HV_MODULE_BASE)
+                    .inputItems(wireGtQuadruple, Gold, 4)
+                    .inputItems(cableGtSingle, Gold, 2)
+                    .outputItems(GregPacksUpgrades.CHARGING_MODULE_II)
+                    .circuitMeta(32)
+                    .duration(200)
+                    .EUt(30)
+                    .addMaterialInfo(true)
+                    .save(provider);
+        }
+
+        if (on("charging_module_3")) {
+            ASSEMBLER_RECIPES.recipeBuilder(GregPacks.id("charging_module_3"))
+                    .inputItems(CustomTags.LuV_CIRCUITS, 2)
+                    .inputItems(GregPacksItems.LUV_MODULE_BASE)
+                    .inputItems(wireGtQuadruple, NiobiumTitanium, 4)
+                    .inputItems(cableGtSingle, NiobiumTitanium, 2)
+                    .outputItems(GregPacksUpgrades.CHARGING_MODULE_III)
+                    .circuitMeta(32)
+                    .duration(200)
+                    .EUt(30)
+                    .addMaterialInfo(true)
+                    .save(provider);
+        }
+
         // Passive Modules
         if (on("magnet_module_1")) {
             VanillaRecipeHelper.addShapedRecipe(provider, true,
@@ -221,6 +262,32 @@ public class GregPacksModuleRecipes {
                     .circuitMeta(32)
                     .duration(200)
                     .EUt(7680)
+                    .addMaterialInfo(true)
+                    .save(provider);
+        }
+
+        if (on("void_module_1")) {
+            VanillaRecipeHelper.addShapedRecipe(provider, true,
+                    GregPacks.id("void_module_1"), new ItemStack(GregPacksUpgrades.VOID_MODULE_I),
+                    "ABA", "CDC", "AEA",
+                    'A', new MaterialEntry(cableGtSingle, Tin),
+                    'B', Items.ENDER_PEARL,
+                    'C', CustomTags.LV_CIRCUITS,
+                    'D', GregPacksItems.LV_MODULE_BASE,
+                    'E', GTMachines.WOODEN_CRATE
+            );
+        }
+
+        if (on("void_module_2") && on("void_module_1")) {
+            ASSEMBLER_RECIPES.recipeBuilder(GregPacks.id("void_module_1"))
+                    .inputItems(GregPacksUpgrades.VOID_MODULE_I)
+                    .inputItems(GTItems.SENSOR_MV)
+                    .inputItems(CustomTags.MV_CIRCUITS)
+                    .inputItems(cableGtDouble, Copper, 2)
+                    .outputItems(VOID_MODULE_II)
+                    .circuitMeta(32)
+                    .duration(200)
+                    .EUt(120)
                     .addMaterialInfo(true)
                     .save(provider);
         }

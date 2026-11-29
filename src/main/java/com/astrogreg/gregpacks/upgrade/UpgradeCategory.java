@@ -15,6 +15,9 @@ public enum UpgradeCategory {
     FEEDING,
     MAINTENANCE,
     CRAFTING,
+    CHARGING,
+    VOIDING,
+    TOOLBELT,
     PROCESSING(false);
 
     private final boolean exclusive;

@@ -13,6 +13,8 @@ public class OmniPackInventory extends SimpleContainer {
     private static final String TAG_ITEMS = "Items";
     private static final String TAG_UPGRADES = "Upgrades";
     private static final String TAG_SLOT = "Slot";
+    private static final String TAG_CHARGING = "ChargingItems";
+    private static final String TAG_TOOLBELT = "ToolbeltItems";
 
     public OmniPackInventory(int slots) {
         super(slots);
@@ -55,6 +57,52 @@ public class OmniPackInventory extends SimpleContainer {
     public static OmniPackInventory fromUpgradeItem(ItemStack stack, int slots) {
         OmniPackInventory inv = new OmniPackInventory(slots);
         inv.loadUpgradesFromItem(stack);
+        return inv;
+    }
+
+    public void saveChargingToItem(ItemStack stack) {
+        ListTag list = serializeToTag();
+        if (list.isEmpty()) {
+            if (stack.hasTag()) stack.getTag().remove(TAG_CHARGING);
+        } else {
+            stack.getOrCreateTag().put(TAG_CHARGING, list);
+        }
+    }
+
+    public void loadChargingFromItem(ItemStack stack) {
+        if (!stack.hasTag()) return;
+        deserializeFromTag(stack.getTag().getList(TAG_CHARGING, Tag.TAG_COMPOUND));
+    }
+
+    public static OmniPackInventory fromChargingItem(ItemStack stack, int slots) {
+        OmniPackInventory inv = new OmniPackInventory(slots);
+        inv.loadChargingFromItem(stack);
+        return inv;
+    }
+
+    public static boolean hasChargingItems(ItemStack stack) {
+        return stack.hasTag() && stack.getTag().contains(TAG_CHARGING, Tag.TAG_LIST) &&
+                !stack.getTag().getList(TAG_CHARGING, Tag.TAG_COMPOUND).isEmpty();
+    }
+
+    // Toolbelt contents, stored apart from the pack items
+    public void saveToolbeltToItem(ItemStack stack) {
+        ListTag list = serializeToTag();
+        if (list.isEmpty()) {
+            if (stack.hasTag()) stack.getTag().remove(TAG_TOOLBELT);
+        } else {
+            stack.getOrCreateTag().put(TAG_TOOLBELT, list);
+        }
+    }
+
+    public void loadToolbeltFromItem(ItemStack stack) {
+        if (!stack.hasTag()) return;
+        deserializeFromTag(stack.getTag().getList(TAG_TOOLBELT, Tag.TAG_COMPOUND));
+    }
+
+    public static OmniPackInventory fromToolbeltItem(ItemStack stack, int slots) {
+        OmniPackInventory inv = new OmniPackInventory(slots);
+        inv.loadToolbeltFromItem(stack);
         return inv;
     }
 

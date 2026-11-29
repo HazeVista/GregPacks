@@ -9,7 +9,9 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkHooks;
 
+import com.astrogreg.gregpacks.energy.OmniPackCharger;
 import com.astrogreg.gregpacks.item.OmniPackTier;
+import com.astrogreg.gregpacks.toolbelt.ToolbeltHelper;
 import com.astrogreg.gregpacks.upgrade.UpgradeEffects;
 import org.jetbrains.annotations.NotNull;
 
@@ -20,7 +22,8 @@ import org.jetbrains.annotations.NotNull;
  * [1] byte    - upgrade slot count (= tier.defaultMaxUpgrades)
  * [2] byte    - tier ordinal
  * [3] boolean - crafting module installed
- * [4] int     - inventory slot index of the open pack
+ * [4] byte    - charging slot count (config, so the client never reads its own config)
+ * [5] int     - inventory slot index of the open pack
  */
 public class OpenPackHelper {
 
@@ -28,8 +31,9 @@ public class OpenPackHelper {
         OmniPackInventory upgradeInv = OmniPackInventory.fromUpgradeItem(stack, tier.defaultMaxUpgrades);
         UpgradeEffects effects = new UpgradeEffects(tier, upgradeInv);
 
-        // Load pack inventory with the real slot count (base + upgrade bonuses)
         OmniPackInventory inv = OmniPackInventory.fromItem(stack, effects.totalSlots);
+        OmniPackInventory chargingInv = OmniPackInventory.fromChargingItem(stack, OmniPackCharger.MAX_SLOTS);
+        OmniPackInventory toolbeltInv = OmniPackInventory.fromToolbeltItem(stack, ToolbeltHelper.SLOTS);
 
         NetworkHooks.openScreen(player, new MenuProvider() {
 
@@ -40,7 +44,7 @@ public class OpenPackHelper {
 
             @Override
             public AbstractContainerMenu createMenu(int windowId, @NotNull Inventory playerInv, @NotNull Player p) {
-                OmniPackMenu menu = new OmniPackMenu(windowId, playerInv, inv, upgradeInv, tier);
+                OmniPackMenu menu = new OmniPackMenu(windowId, playerInv, inv, upgradeInv, chargingInv, toolbeltInv, tier);
                 menu.setPackSlotIndex(slotIndex);
                 menu.setSourceStack(stack);
                 menu.setServerPlayer((ServerPlayer) p);
@@ -51,7 +55,8 @@ public class OpenPackHelper {
             buf.writeByte(tier.defaultMaxUpgrades); // upgrade slot count
             buf.writeByte(tier.ordinal());          // tier ordinal
             buf.writeBoolean(effects.hasCrafting);  // crafting module installed
-            buf.writeInt(slotIndex);                // pack's inventory slot (lets the client lock it too)
+            buf.writeByte(UpgradeEffects.chargingSlotsFor(tier)); // charging slot count
+            buf.writeInt(slotIndex);                // pack's inventory slot (lets client lock it too)
         });
     }
 

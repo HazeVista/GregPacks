@@ -19,8 +19,13 @@ import com.astrogreg.gregpacks.config.GregPacksConfig;
 import com.astrogreg.gregpacks.network.CPacketFluidInteract;
 import com.astrogreg.gregpacks.network.CPacketJetpackConfig;
 import com.astrogreg.gregpacks.network.CPacketMagnetConfig;
+import com.astrogreg.gregpacks.network.CPacketVoidConfig;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
 import com.astrogreg.gregpacks.config.MagnetConfigHelper;
+import com.astrogreg.gregpacks.config.ToolbeltConfigHelper;
+import com.astrogreg.gregpacks.network.CPacketToolbeltConfig;
+import com.astrogreg.gregpacks.toolbelt.ToolbeltHelper;
+import com.astrogreg.gregpacks.config.VoidConfigHelper;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -62,7 +67,13 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private static final int ARROW_GAP = 24;
     private static final int POPUP_GAP = 4;
     private static final int CRAFT_W = UP_PAD + 3 * SLOT_S + ARROW_GAP + SLOT_S + UP_PAD;
-    private static final int CRAFT_H = UP_PAD + 3 * SLOT_S + UP_PAD;
+    private static final int CRAFT_BTN_H = 12;
+    private static final int CRAFT_BTN_W = 26;
+    private static final int CRAFT_BTN_GAP = 4;
+    private static final int CRAFT_H = UP_PAD + 3 * SLOT_S + CRAFT_BTN_GAP + CRAFT_BTN_H + UP_PAD;
+    private static final int CHARGE_COLS = 3;
+    private static final int CHARGE_PANEL_W = 100;
+    private static final int CHARGE_HEADER_H = 28;
     private static final int JETPACK_PANEL_W = 90;
     private static final int JETPACK_PANEL_H = 44;
     private static final int MAGNET_PANEL_W = 100;
@@ -71,20 +82,30 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private static final int MAGNET_BTN_H = 12;
     private static final int FILTER_BTN_W = 40;
     private static final int MODE_BTN_W = 52;
-    // widest panel, used to decide which side the rail goes on. Raise this when a wider panel is added.
-    private static final int MAX_PANEL_W = CRAFT_W;
+    private static final int VOID_MIN_W = 100;
+    private static final int VOID_MAX_COLS = 9;
+    private static final int VOID_HEADER_1 = 22; // Void I: on/off row only
+    private static final int VOID_HEADER_2 = 40; // Void II: on/off row and mode row
+    private static final int VOID_BTN_W = 40;
+    private static final int VOID_MODE_W = 52;
+    private static final int TB_COLS = 4;
+    private static final int TB_PANEL_W = 112;
+    private static final int TB_HEADER_H = 22;
+    private static final int TB_BTN_W = 36;
 
     /**
      * Declaration order is the button order (top to bottom).
-     * Planned order once they exist: UPGRADES, CRAFTING, CHARGING, JETPACK, MAGNET.
-     * Icons: assets/gregpacks/textures/gui/icons/<name>.png, 16x16. A coloured letter is drawn until the file exists.
+     * Icons: assets/gregpacks/textures/gui/icons/<n>.png, 16x16. A coloured letter is drawn until the file exists.
      */
     private enum Panel {
 
         UPGRADES("upgrades", "container.gregpacks.tab.upgrades", "U", 0xFF3B6FD4),
         CRAFTING("crafting", "container.gregpacks.tab.crafting", "C", 0xFF8A5A2B),
+        CHARGING("charging", "container.gregpacks.tab.charging", "E", 0xFFD4A017),
         JETPACK("jetpack", "container.gregpacks.tab.jetpack", "J", 0xFFC0392B),
-        MAGNET("magnet", "container.gregpacks.tab.magnet", "M", 0xFF7A3FBF);
+        MAGNET("magnet", "container.gregpacks.tab.magnet", "M", 0xFF7A3FBF),
+        VOID("voiding", "container.gregpacks.tab.voiding", "V", 0xFF2F8F83),
+        TOOLBELT("toolbelt", "container.gregpacks.tab.toolbelt", "T", 0xFF8A6D3B);
 
         final ResourceLocation icon;
         final String langKey;
@@ -106,6 +127,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private Panel selected = lastSelected; // what the player chose (may be unavailable right now)
     private Panel laidOut = null; // panel whose layout is currently applied
     private int lastFlags = -1;
+    private int lastVoidKey = -1;
     private boolean railLeft;
     private int railX;
     private int panelX, panelY, panelW, panelH;
@@ -133,11 +155,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     protected void init() {
         super.init();
         applyMainLayout();
-
-        // Rail goes on the left when the rail plus the widest panel fit, otherwise on the right (past the bars)
-        railLeft = leftPos - POPUP_GAP - BTN - POPUP_GAP - MAX_PANEL_W >= 2;
-        railX = railLeft ? leftPos - POPUP_GAP - BTN :
-                leftPos + imageWidth + BAR_GAP + 2 * BAR_W + BAR_SEP + POPUP_GAP;
+        updateRailSide();
 
         for (Panel p : Panel.values()) {
             iconPresent.put(p, Minecraft.getInstance().getResourceManager().getResource(p.icon).isPresent());
@@ -155,7 +173,17 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
 
         laidOut = null;
         lastFlags = -1;
+        lastVoidKey = -1;
         refreshPanel();
+    }
+
+    // Rail goes on the left when the rail plus the widest visible panel fit, otherwise on the right (past the bars)
+    private void updateRailSide() {
+        int widest = 0;
+        for (Panel p : visiblePanels()) widest = Math.max(widest, panelSize(p)[0]);
+        railLeft = leftPos - POPUP_GAP - BTN - POPUP_GAP - widest >= 2;
+        railX = railLeft ? leftPos - POPUP_GAP - BTN :
+                leftPos + imageWidth + BAR_GAP + 2 * BAR_W + BAR_SEP + POPUP_GAP;
     }
 
     private void onRailPressed(Panel p) {
@@ -181,8 +209,11 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         return switch (p) {
             case UPGRADES -> true;
             case CRAFTING -> menu.hasCrafting();
+            case CHARGING -> menu.hasCharging();
             case JETPACK -> menu.hasJetpack2();
             case MAGNET -> menu.hasMagnet2();
+            case VOID -> menu.hasVoid();
+            case TOOLBELT -> menu.hasToolbelt();
         };
     }
 
@@ -201,10 +232,15 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     // Re-applies the layout whenever the open panel or the installed modules change (checked every frame)
     private void refreshPanel() {
         Panel eff = effectivePanel();
-        int flags = (menu.hasCrafting() ? 1 : 0) | (menu.hasJetpack2() ? 2 : 0) | (menu.hasMagnet2() ? 4 : 0);
-        if (eff == laidOut && flags == lastFlags) return;
+        int flags = (menu.hasCrafting() ? 1 : 0) | (menu.hasJetpack2() ? 2 : 0) | (menu.hasMagnet2() ? 4 : 0) |
+                (menu.hasCharging() ? 8 : 0) | (menu.hasVoid() ? 16 : 0) | (menu.hasToolbelt() ? 32 : 0);
+        // the void grid size arrives from the server a moment after the menu opens
+        int voidKey = menu.getVoidSlots() * 2 + (menu.hasVoid2() ? 1 : 0);
+        if (eff == laidOut && flags == lastFlags && voidKey == lastVoidKey) return;
         laidOut = eff;
         lastFlags = flags;
+        lastVoidKey = voidKey;
+        updateRailSide();
         positionRailButtons();
         layoutPanel(eff);
     }
@@ -215,15 +251,23 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
                 int rows = (int) Math.ceil(menu.getMaxUpgrades() / (double) UP_COLS);
                 yield new int[] { UP_PAD * 2 + UP_COLS * SLOT_S, UP_PAD * 2 + rows * SLOT_S };
             }
-            case CRAFTING -> new int[] { CRAFT_W, CRAFT_H };
+            case CRAFTING -> new int[] { Math.max(CRAFT_W, UP_PAD * 2 + 4 + CRAFT_BTN_W +
+                    font.width(Component.translatable("container.gregpacks.crafting.replace_items"))), CRAFT_H };
+            case CHARGING -> new int[] { CHARGE_PANEL_W, CHARGE_HEADER_H + chargeRows() * SLOT_S + UP_PAD };
             case JETPACK -> new int[] { JETPACK_PANEL_W, JETPACK_PANEL_H };
             case MAGNET -> new int[] { MAGNET_PANEL_W, MAGNET_PANEL_H };
+            case VOID -> new int[] { Math.max(VOID_MIN_W, UP_PAD * 2 + voidCols() * SLOT_S),
+                    voidHeader() + voidRows() * SLOT_S + UP_PAD };
+            case TOOLBELT -> new int[] { TB_PANEL_W,
+                    TB_HEADER_H + (ToolbeltHelper.SLOTS / TB_COLS) * SLOT_S + UP_PAD };
         };
     }
 
     private void layoutPanel(Panel p) {
         hideUpSlots();
         hideCraftSlots();
+        hideChargeSlots();
+        hideToolbeltSlots();
         if (p == null) return;
 
         int[] size = panelSize(p);
@@ -235,7 +279,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         switch (p) {
             case UPGRADES -> placeUpgradeSlots();
             case CRAFTING -> placeCraftSlots();
-            case JETPACK, MAGNET -> {}
+            case CHARGING -> placeChargeSlots();
+            case JETPACK, MAGNET, VOID -> {}
+            case TOOLBELT -> placeToolbeltSlots();
         }
     }
 
@@ -270,6 +316,53 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         }
     }
 
+    private int chargeRows() {
+        return Math.max(1, (int) Math.ceil(menu.getChargingSlots() / (double) CHARGE_COLS));
+    }
+
+    private int chargeGridX() {
+        int cols = Math.max(1, Math.min(menu.getChargingSlots(), CHARGE_COLS));
+        return panelX + (panelW - cols * SLOT_S) / 2;
+    }
+
+    private void placeChargeSlots() {
+        int start = menu.getChargingSlotStart();
+        if (start < 0) return;
+        for (int i = 0; i < menu.getChargingSlots(); i++) {
+            HideableSlot s = menu.getHideableSlot(start + i);
+            s.moveTo(chargeGridX() - leftPos + (i % CHARGE_COLS) * SLOT_S,
+                    panelY - topPos + CHARGE_HEADER_H + (i / CHARGE_COLS) * SLOT_S);
+            s.show();
+        }
+    }
+
+    private void hideChargeSlots() {
+        int start = menu.getChargingSlotStart();
+        if (start < 0) return;
+        for (int i = 0; i < menu.getChargingSlots(); i++) menu.getHideableSlot(start + i).hide();
+    }
+
+    private int toolbeltGridX() {
+        return panelX + (panelW - TB_COLS * SLOT_S) / 2;
+    }
+
+    private void placeToolbeltSlots() {
+        int start = menu.getToolbeltSlotStart();
+        if (start < 0) return;
+        for (int i = 0; i < ToolbeltHelper.SLOTS; i++) {
+            HideableSlot s = menu.getHideableSlot(start + i);
+            s.moveTo(toolbeltGridX() - leftPos + (i % TB_COLS) * SLOT_S,
+                    panelY - topPos + TB_HEADER_H + (i / TB_COLS) * SLOT_S);
+            s.show();
+        }
+    }
+
+    private void hideToolbeltSlots() {
+        int start = menu.getToolbeltSlotStart();
+        if (start < 0) return;
+        for (int i = 0; i < ToolbeltHelper.SLOTS; i++) menu.getHideableSlot(start + i).hide();
+    }
+
     private void hideUpSlots() {
         int uStart = menu.getPackSlots(), uEnd = uStart + menu.getMaxUpgrades();
         for (int i = uStart; i < uEnd; i++) menu.getHideableSlot(i).hide();
@@ -284,6 +377,40 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (result != null) result.hide();
     }
 
+    // Void panel geometry. The filter slot count comes from the server (menu), never from the client config.
+    private int voidCols() {
+        int n = Math.max(1, menu.getVoidSlots());
+        return Math.min(VOID_MAX_COLS, (int) Math.ceil(Math.sqrt(n)));
+    }
+
+    private int voidRows() {
+        int n = Math.max(1, menu.getVoidSlots());
+        return (int) Math.ceil(n / (double) voidCols());
+    }
+
+    private int voidHeader() {
+        return menu.hasVoid2() ? VOID_HEADER_2 : VOID_HEADER_1;
+    }
+
+    private int voidGridX() {
+        return panelX + (panelW - voidCols() * SLOT_S) / 2;
+    }
+
+    private int voidGridY() {
+        return panelY + voidHeader();
+    }
+
+    // Index of the filter slot under the mouse, or -1
+    private int voidSlotAt(double mx, double my) {
+        int cols = voidCols();
+        for (int i = 0; i < menu.getVoidSlots(); i++) {
+            int x = voidGridX() + (i % cols) * SLOT_S;
+            int y = voidGridY() + (i / cols) * SLOT_S;
+            if (inRect(mx, my, x, y, SLOT_S, SLOT_S)) return i;
+        }
+        return -1;
+    }
+
     // Render
     @Override
     public void render(@NotNull GuiGraphics g, int mx, int my, float pt) {
@@ -295,6 +422,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         renderBars(g, mx, my);
         renderTooltip(g, mx, my);
         renderMagnetTooltip(g, mx, my);
+        renderVoidTooltip(g, mx, my);
+        renderToolbeltTooltip(g, mx, my);
+        renderCraftTooltip(g, mx, my);
     }
 
     @Override
@@ -306,10 +436,16 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         int uStart = menu.getPackSlots(), uEnd = uStart + menu.getMaxUpgrades();
         int craftStart = menu.getCraftingGridStart();
         int craftEnd = craftStart >= 0 ? craftStart + 10 : -1;
+        int chargeStart = menu.getChargingSlotStart();
+        int chargeEnd = chargeStart >= 0 ? chargeStart + menu.getChargingSlots() : -1;
+        int toolStart = menu.getToolbeltSlotStart();
+        int toolEnd = toolStart >= 0 ? toolStart + ToolbeltHelper.SLOTS : -1;
 
         for (int i = 0; i < menu.slots.size(); i++) {
             if (i >= uStart && i < uEnd) continue;
             if (craftStart >= 0 && i >= craftStart && i < craftEnd) continue;
+            if (chargeStart >= 0 && i >= chargeStart && i < chargeEnd) continue;
+            if (toolStart >= 0 && i >= toolStart && i < toolEnd) continue;
             HideableSlot s = menu.getHideableSlot(i);
             if (s.isVisible()) slotInset(g, x + s.x - 1, y + s.y - 1);
         }
@@ -359,8 +495,11 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         switch (laidOut) {
             case UPGRADES -> renderUpgradesPanel(g);
             case CRAFTING -> renderCraftPanel(g);
+            case CHARGING -> renderChargePanel(g);
             case JETPACK -> renderJetpackPanel(g);
             case MAGNET -> renderMagnetPanel(g, mx, my);
+            case VOID -> renderVoidPanel(g, mx, my);
+            case TOOLBELT -> renderToolbeltPanel(g);
         }
     }
 
@@ -393,6 +532,52 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         }
 
         if (gridStart >= 0) renderTHEHover(g, gridStart, gridStart + 10);
+
+        boolean on = menu.isReplaceItems();
+        g.drawString(font, Component.translatable("container.gregpacks.crafting.replace_items"),
+                panelX + UP_PAD, craftReplaceY() + (CRAFT_BTN_H - 8) / 2, C_TEXT, false);
+        renderWideButton(g, craftReplaceX(), craftReplaceY(), craftReplaceW(),
+                Component.translatable(on ? "container.gregpacks.void.on" : "container.gregpacks.void.off")
+                        .getString(),
+                on ? 0xFF1E7A1E : C_TEXT, 11);
+    }
+
+    private int craftReplaceX() {
+        return panelX + panelW - UP_PAD - CRAFT_BTN_W;
+    }
+
+    private int craftReplaceY() {
+        return panelY + UP_PAD + 3 * SLOT_S + CRAFT_BTN_GAP;
+    }
+
+    private int craftReplaceW() {
+        return CRAFT_BTN_W;
+    }
+
+    private void renderCraftTooltip(GuiGraphics g, int mx, int my) {
+        if (laidOut != Panel.CRAFTING) return;
+        if (inRect(mx, my, panelX + UP_PAD, craftReplaceY(), panelW - 2 * UP_PAD, CRAFT_BTN_H)) {
+            g.renderTooltip(font, List.of(
+                            Component.translatable("container.gregpacks.crafting.tooltip.replace.1"),
+                            Component.translatable("container.gregpacks.crafting.tooltip.replace.2")),
+                    Optional.empty(), mx, my);
+        }
+    }
+
+    private void renderChargePanel(GuiGraphics g) {
+        g.drawString(font, Component.translatable("container.gregpacks.charging.per_item"),
+                panelX + UP_PAD, panelY + 5, C_TEXT, false);
+        g.drawString(font, Component.translatable("container.gregpacks.charging.rate",
+                        String.format(java.util.Locale.ROOT, "%,d", menu.getSyncedChargeRate())),
+                panelX + UP_PAD, panelY + 16, C_TEXT, false);
+
+        int start = menu.getChargingSlotStart();
+        if (start < 0) return;
+        for (int i = 0; i < menu.getChargingSlots(); i++) {
+            HideableSlot s = menu.getHideableSlot(start + i);
+            if (s.isVisible()) slotInset(g, leftPos + s.x - 1, topPos + s.y - 1);
+        }
+        renderTHEHover(g, start, start + menu.getChargingSlots());
     }
 
     private void renderJetpackPanel(GuiGraphics g) {
@@ -460,6 +645,93 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
                 g.renderTooltip(font, f, mx, my);
             }
             return;
+        }
+    }
+
+    private void renderVoidPanel(GuiGraphics g, int mx, int my) {
+        ItemStack module = menu.getVoidModule();
+        int px = panelX, py = panelY, pw = panelW;
+
+        boolean on = VoidConfigHelper.isOn(module);
+        g.drawString(font, Component.translatable("container.gregpacks.void.state"),
+                px + UP_PAD, py + 6, C_TEXT, false);
+        renderWideButton(g, px + pw - UP_PAD - VOID_BTN_W, py + 4, VOID_BTN_W,
+                Component.translatable(on ? "container.gregpacks.void.on" : "container.gregpacks.void.off")
+                        .getString(),
+                on ? 0xFF1E7A1E : C_TEXT, 8);
+
+        if (menu.hasVoid2()) {
+            boolean inverse = VoidConfigHelper.isInverse(module);
+            g.drawString(font, Component.translatable("container.gregpacks.void.mode"),
+                    px + UP_PAD, py + 24, C_TEXT, false);
+            renderWideButton(g, px + pw - UP_PAD - VOID_MODE_W, py + 22, VOID_MODE_W,
+                    Component.translatable(inverse ? "container.gregpacks.void.inverse" :
+                            "container.gregpacks.void.normal").getString(),
+                    inverse ? 0xFFB03030 : C_TEXT, 9);
+        }
+
+        int cols = voidCols();
+        for (int i = 0; i < menu.getVoidSlots(); i++) {
+            int x = voidGridX() + (i % cols) * SLOT_S;
+            int y = voidGridY() + (i / cols) * SLOT_S;
+            slotInset(g, x, y);
+            ItemStack f = VoidConfigHelper.getFilterItem(module, i);
+            if (!f.isEmpty()) g.renderItem(f, x + 1, y + 1);
+            if (inRect(mx, my, x, y, SLOT_S, SLOT_S)) g.fill(x + 1, y + 1, x + SLOT_S - 1, y + SLOT_S - 1, 0x80FFFFFF);
+        }
+    }
+
+    private void renderVoidTooltip(GuiGraphics g, int mx, int my) {
+        if (laidOut != Panel.VOID) return;
+        int px = panelX, py = panelY, pw = panelW;
+
+        if (inRect(mx, my, px + pw - UP_PAD - VOID_BTN_W, py + 4, VOID_BTN_W, MAGNET_BTN_H)) {
+            g.renderTooltip(font, Component.translatable("container.gregpacks.void.tooltip.toggle"), mx, my);
+            return;
+        }
+        if (menu.hasVoid2() && inRect(mx, my, px + pw - UP_PAD - VOID_MODE_W, py + 22, VOID_MODE_W, MAGNET_BTN_H)) {
+            g.renderTooltip(font, List.of(
+                            Component.translatable("container.gregpacks.void.tooltip.normal"),
+                            Component.translatable("container.gregpacks.void.tooltip.inverse")),
+                    Optional.empty(), mx, my);
+            return;
+        }
+
+        int slot = voidSlotAt(mx, my);
+        if (slot < 0) return;
+        ItemStack f = VoidConfigHelper.getFilterItem(menu.getVoidModule(), slot);
+        if (f.isEmpty()) {
+            g.renderTooltip(font, Component.translatable("container.gregpacks.void.tooltip.add"), mx, my);
+        } else {
+            g.renderTooltip(font, f, mx, my);
+        }
+    }
+
+    private void renderToolbeltPanel(GuiGraphics g) {
+        boolean on = ToolbeltConfigHelper.isAutoSwap(menu.getToolbeltModule());
+        g.drawString(font, Component.translatable("container.gregpacks.toolbelt.auto_swap"),
+                panelX + UP_PAD, panelY + 6, C_TEXT, false);
+        renderWideButton(g, panelX + panelW - UP_PAD - TB_BTN_W, panelY + 4, TB_BTN_W,
+                Component.translatable(on ? "container.gregpacks.void.on" : "container.gregpacks.void.off")
+                        .getString(),
+                on ? 0xFF1E7A1E : C_TEXT, 10);
+
+        int start = menu.getToolbeltSlotStart();
+        if (start < 0) return;
+        for (int i = 0; i < ToolbeltHelper.SLOTS; i++) {
+            HideableSlot s = menu.getHideableSlot(start + i);
+            if (s.isVisible()) slotInset(g, leftPos + s.x - 1, topPos + s.y - 1);
+        }
+        renderTHEHover(g, start, start + ToolbeltHelper.SLOTS);
+    }
+
+    private void renderToolbeltTooltip(GuiGraphics g, int mx, int my) {
+        if (laidOut != Panel.TOOLBELT) return;
+        if (inRect(mx, my, panelX + panelW - UP_PAD - TB_BTN_W, panelY + 4, TB_BTN_W, MAGNET_BTN_H)) {
+            g.renderTooltip(font, List.of(
+                            Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.1"),
+                            Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.2")),
+                    Optional.empty(), mx, my);
         }
     }
 
@@ -582,6 +854,42 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             }
         }
 
+        if (laidOut == Panel.CRAFTING &&
+                inRect(mx, my, craftReplaceX(), craftReplaceY(), craftReplaceW(), CRAFT_BTN_H)) {
+            if (minecraft != null && minecraft.gameMode != null) {
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, OmniPackMenu.BUTTON_TOGGLE_REPLACE);
+            }
+            pressedButton = 11;
+            pressedUntil = System.currentTimeMillis() + 100;
+            return true;
+        }
+
+        if (laidOut == Panel.TOOLBELT &&
+                inRect(mx, my, panelX + panelW - UP_PAD - TB_BTN_W, panelY + 4, TB_BTN_W, MAGNET_BTN_H)) {
+            GregPacksNetwork.CHANNEL.sendToServer(new CPacketToolbeltConfig(CPacketToolbeltConfig.TOGGLE_AUTO_SWAP));
+            pressedButton = 10;
+            pressedUntil = System.currentTimeMillis() + 100;
+            return true;
+        }
+
+        if (laidOut == Panel.VOID) {
+            int px = panelX, py = panelY, pw = panelW;
+            if (inRect(mx, my, px + pw - UP_PAD - VOID_BTN_W, py + 4, VOID_BTN_W, MAGNET_BTN_H)) {
+                sendVoid(CPacketVoidConfig.TOGGLE_ON, 0, 8);
+                return true;
+            } else if (menu.hasVoid2() &&
+                    inRect(mx, my, px + pw - UP_PAD - VOID_MODE_W, py + 22, VOID_MODE_W, MAGNET_BTN_H)) {
+                sendVoid(CPacketVoidConfig.TOGGLE_INVERSE, 0, 9);
+                return true;
+            }
+            int slot = voidSlotAt(mx, my);
+            if (slot >= 0) {
+                boolean carrying = !menu.getCarried().isEmpty();
+                sendVoid(carrying ? CPacketVoidConfig.SET_SLOT : CPacketVoidConfig.CLEAR_SLOT, slot, -1);
+                return true;
+            }
+        }
+
         int bx1 = leftPos + imageWidth + BAR_GAP;
         if (mx >= bx1 && mx < bx1 + BAR_W && my >= topPos && my < topPos + imageHeight) {
             if (btn == 0 || btn == 1) {
@@ -603,6 +911,14 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
 
     private void sendMagnet(int action, int value, int pressedId) {
         GregPacksNetwork.CHANNEL.sendToServer(new CPacketMagnetConfig(action, value));
+        if (pressedId >= 0) {
+            pressedButton = pressedId;
+            pressedUntil = System.currentTimeMillis() + 100;
+        }
+    }
+
+    private void sendVoid(int action, int value, int pressedId) {
+        GregPacksNetwork.CHANNEL.sendToServer(new CPacketVoidConfig(action, value));
         if (pressedId >= 0) {
             pressedButton = pressedId;
             pressedUntil = System.currentTimeMillis() + 100;

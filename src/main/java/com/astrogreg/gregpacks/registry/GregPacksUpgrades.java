@@ -56,6 +56,39 @@ public class GregPacksUpgrades {
                     p -> new UpgradeItem(UpgradeType.ENERGY_CAPACITY_III, "item.gregpacks.energy_module_3.tooltip"))
             .lang("Energy Capacity Module III").register();
 
+    // Charging
+    public static final ItemEntry<UpgradeItem> CHARGING_MODULE_I = GregPacks.REGISTRATE
+            .item("charging_module_1",
+                    p -> new UpgradeItem(UpgradeType.CHARGING_I, "item.gregpacks.charging_module_1.tooltip"))
+            .lang("Charging Module I").register();
+
+    public static final ItemEntry<UpgradeItem> CHARGING_MODULE_II = GregPacks.REGISTRATE
+            .item("charging_module_2",
+                    p -> new UpgradeItem(UpgradeType.CHARGING_II, "item.gregpacks.charging_module_2.tooltip"))
+            .lang("Charging Module II").register();
+
+    public static final ItemEntry<UpgradeItem> CHARGING_MODULE_III = GregPacks.REGISTRATE
+            .item("charging_module_3",
+                    p -> new UpgradeItem(UpgradeType.CHARGING_III, "item.gregpacks.charging_module_3.tooltip"))
+            .lang("Charging Module III").register();
+
+    // Voiding
+    public static final ItemEntry<UpgradeItem> VOID_MODULE_I = GregPacks.REGISTRATE
+            .item("void_module_1",
+                    p -> new UpgradeItem(UpgradeType.VOID_I, "item.gregpacks.void_module_1.tooltip"))
+            .lang("Void Module I").register();
+
+    public static final ItemEntry<UpgradeItem> VOID_MODULE_II = GregPacks.REGISTRATE
+            .item("void_module_2",
+                    p -> new UpgradeItem(UpgradeType.VOID_II, "item.gregpacks.void_module_2.tooltip"))
+            .lang("Void Module II").register();
+
+    // Toolbelt
+    public static final ItemEntry<UpgradeItem> TOOLBELT_MODULE = GregPacks.REGISTRATE
+            .item("toolbelt_module",
+                    p -> new UpgradeItem(UpgradeType.TOOLBELT, "item.gregpacks.toolbelt_module.tooltip"))
+            .lang("Toolbelt Module").register();
+
     // Utility
     public static final ItemEntry<UpgradeItem> CRAFTING_MODULE = GregPacks.REGISTRATE
             .item("crafting_module",

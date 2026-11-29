@@ -38,7 +38,12 @@ public final class DisabledModules {
             String id = part.trim().toLowerCase(Locale.ROOT);
             String prefix = GregPacks.MOD_ID + ":";
             if (id.startsWith(prefix)) id = id.substring(prefix.length());
-            if (!id.isEmpty()) result.add(id);
+            if (id.isEmpty()) continue;
+            if (!id.matches("[a-z0-9/._-]+")) {
+                GregPacks.LOGGER.warn("disabledModules contains '{}', which is not a valid module id. Ignoring it.", id);
+                continue;
+            }
+            result.add(id);
         }
         parsed = new Parsed(raw, result);
         return result;

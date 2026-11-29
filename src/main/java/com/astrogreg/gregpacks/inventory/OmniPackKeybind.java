@@ -10,6 +10,7 @@ import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
+import com.astrogreg.gregpacks.network.CPacketJetpackControl;
 import com.astrogreg.gregpacks.network.CPacketKeyState;
 import com.astrogreg.gregpacks.network.CPacketOpenOmniPack;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
@@ -21,8 +22,13 @@ import java.util.Arrays;
 @OnlyIn(Dist.CLIENT)
 public class OmniPackKeybind {
 
+    // Two space presses within this many ticks count as a double tap
+    private static final int DOUBLE_TAP_TICKS = 7;
+
     private static boolean[] lastKeys = new boolean[6];
     private static boolean lastFocused = true;
+    private static boolean jumpWasDown = false;
+    private static int lastJumpPressTick = -100;
 
     public static final KeyMapping OPEN_PACK = new KeyMapping(
             "key.gregpacks.open_omnipack",
@@ -31,9 +37,17 @@ public class OmniPackKeybind {
             GLFW.GLFW_KEY_B,
             "key.categories.gregpacks");
 
+    public static final KeyMapping TOGGLE_JETPACK = new KeyMapping(
+            "key.gregpacks.toggle_jetpack",
+            KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_G,
+            "key.categories.gregpacks");
+
     // Call this from RegisterKeyMappingsEvent,
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(OPEN_PACK);
+        event.register(TOGGLE_JETPACK);
     }
 
     // Tick handler — runs on the client each tick to check if the key was pressed.
@@ -66,6 +80,24 @@ public class OmniPackKeybind {
                 lastKeys = keys.clone();
                 GregPacksNetwork.CHANNEL.sendToServer(new CPacketKeyState(keys));
             }
+        }
+
+        // Double tap on space. Sent after the key state, so the server sees both in order.
+        // The server decides whether it does anything (jetpack running for long enough).
+        boolean jump = mc.options.keyJump.isDown();
+        if (jump && !jumpWasDown && focused && mc.screen == null) {
+            int now = mc.player.tickCount;
+            if (now - lastJumpPressTick <= DOUBLE_TAP_TICKS) {
+                lastJumpPressTick = -100;
+                GregPacksNetwork.CHANNEL.sendToServer(new CPacketJetpackControl(CPacketJetpackControl.DOUBLE_TAP));
+            } else {
+                lastJumpPressTick = now;
+            }
+        }
+        jumpWasDown = jump;
+
+        while (TOGGLE_JETPACK.consumeClick()) {
+            GregPacksNetwork.CHANNEL.sendToServer(new CPacketJetpackControl(CPacketJetpackControl.TOGGLE));
         }
 
         while (OPEN_PACK.consumeClick()) {

@@ -8,9 +8,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
+import com.astrogreg.gregpacks.config.DisabledModules;
 import com.astrogreg.gregpacks.config.GregPacksConfig;
 import com.astrogreg.gregpacks.config.JetpackConfigHelper;
 import com.astrogreg.gregpacks.config.MagnetConfigHelper;
+import com.astrogreg.gregpacks.config.ToolbeltConfigHelper;
+import com.astrogreg.gregpacks.config.VoidConfigHelper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -48,6 +51,11 @@ public class UpgradeItem extends Item {
                     "item.gregpacks.module.tooltip.filter_active" : "item.gregpacks.module.tooltip.filter_inactive"));
         }
 
+        if (upgradeType == UpgradeType.TOOLBELT) {
+            tooltipComponents.add(Component.translatable(ToolbeltConfigHelper.isAutoSwap(stack) ?
+                    "item.gregpacks.module.tooltip.auto_swap_on" : "item.gregpacks.module.tooltip.auto_swap_off"));
+        }
+
         // Jetpack II: live drain from the module's own speed/thrust settings (client config values)
         if (upgradeType == UpgradeType.JETPACK_II && GregPacksConfig.INSTANCE != null) {
             int cost = GregPacksConfig.INSTANCE.ModuleValues.jetpackModule2EUCost;
@@ -57,6 +65,10 @@ public class UpgradeItem extends Item {
                     String.valueOf(JetpackConfigHelper.ascendCost(cost, speed, thrust))));
             tooltipComponents.add(Component.translatable("item.gregpacks.module.tooltip.jetpack_hover",
                     String.valueOf(JetpackConfigHelper.hoverCost(cost, speed, thrust))));
+        }
+
+        if (DisabledModules.isDisabled(stack)) {
+            tooltipComponents.add(Component.translatable("message.gregpacks.module_disabled"));
         }
     }
 
@@ -84,6 +96,13 @@ public class UpgradeItem extends Item {
 
             case JETPACK_I -> cost(cfg.jetpackModule1EUCost);
 
+            case CHARGING_I -> chargeMult(cfg.chargingModule1Multiplier);
+            case CHARGING_II -> chargeMult(cfg.chargingModule2Multiplier);
+            case CHARGING_III -> chargeMult(cfg.chargingModule3Multiplier);
+
+            case VOID_I -> voidSlots(cfg.voidModule1Slots);
+            case VOID_II -> voidSlots(cfg.voidModule2Slots);
+
             default -> null;
         };
     }
@@ -102,6 +121,15 @@ public class UpgradeItem extends Item {
 
     private static Component radius(int v) {
         return Component.translatable("item.gregpacks.module.tooltip.magnet_radius", String.valueOf(v));
+    }
+
+    private static Component chargeMult(double v) {
+        return Component.translatable("item.gregpacks.module.tooltip.charge_multiplier", fmt(v));
+    }
+
+    private static Component voidSlots(int v) {
+        return Component.translatable("item.gregpacks.module.tooltip.void_slots",
+                String.valueOf(VoidConfigHelper.clampSlots(v)));
     }
 
     private static Component cost(int v) {

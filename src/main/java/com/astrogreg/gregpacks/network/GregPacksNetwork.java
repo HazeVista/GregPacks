@@ -60,5 +60,29 @@ public class GregPacksNetwork {
                 .decoder(CPacketMagnetConfig::decode)
                 .consumerMainThread(CPacketMagnetConfig::handle)
                 .add();
+
+        CHANNEL.messageBuilder(CPacketVoidConfig.class, 7, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CPacketVoidConfig::encode)
+                .decoder(CPacketVoidConfig::decode)
+                .consumerMainThread(CPacketVoidConfig::handle)
+                .add();
+
+        CHANNEL.messageBuilder(CPacketToolbeltSwap.class, 8, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CPacketToolbeltSwap::encode)
+                .decoder(CPacketToolbeltSwap::decode)
+                .consumerMainThread(CPacketToolbeltSwap::handle)
+                .add();
+
+        CHANNEL.messageBuilder(CPacketToolbeltConfig.class, 9, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CPacketToolbeltConfig::encode)
+                .decoder(CPacketToolbeltConfig::decode)
+                .consumerMainThread(CPacketToolbeltConfig::handle)
+                .add();
+
+        CHANNEL.messageBuilder(CPacketJetpackControl.class, 10, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CPacketJetpackControl::encode)
+                .decoder(CPacketJetpackControl::decode)
+                .consumerMainThread(CPacketJetpackControl::handle)
+                .add();
     }
 }
