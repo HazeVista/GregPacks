@@ -1,12 +1,15 @@
 package com.astrogreg.gregpacks.integration.emi;
 
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.item.ItemStack;
 
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.inventory.GregPacksMenus;
+import com.astrogreg.gregpacks.common.data.inventory.OmniPackScreen;
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
+import dev.emi.emi.api.widget.Bounds;
 
 @EmiEntrypoint
 public class GregPacksEmiPlugin implements EmiPlugin {
@@ -15,7 +18,14 @@ public class GregPacksEmiPlugin implements EmiPlugin {
     public void register(EmiRegistry registry) {
         registry.addRecipeHandler(GregPacksMenus.OMNIPACK_MENU.get(), new CraftingRecipeHandler());
 
-        // Hides modules listed in the "disabledModules" config. Their recipes are never registered.
+        // Keeps EMI panels off the OmniPack UI
+        registry.addExclusionArea(OmniPackScreen.class, (screen, consumer) -> {
+            for (Rect2i area : screen.getExclusionAreas()) {
+                consumer.accept(new Bounds(area.getX(), area.getY(), area.getWidth(), area.getHeight()));
+            }
+        });
+
+        // Hides modules listed in the "disabledModules" config
         registry.removeEmiStacks(stack -> {
             ItemStack item = stack.getItemStack();
             return !item.isEmpty() && DisabledModules.isDisabled(item.getItem());
