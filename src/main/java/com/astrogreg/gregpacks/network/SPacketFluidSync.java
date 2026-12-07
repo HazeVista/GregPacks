@@ -3,7 +3,7 @@ package com.astrogreg.gregpacks.network;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;
 
-import com.astrogreg.gregpacks.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 
 import java.util.function.Supplier;
 

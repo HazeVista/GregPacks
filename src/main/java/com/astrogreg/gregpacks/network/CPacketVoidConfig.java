@@ -5,10 +5,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkEvent;
 
-import com.astrogreg.gregpacks.config.VoidConfigHelper;
-import com.astrogreg.gregpacks.inventory.OmniPackInventory;
-import com.astrogreg.gregpacks.inventory.OmniPackMenu;
-import com.astrogreg.gregpacks.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.common.data.config.VoidConfigHelper;
+import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
+import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 
 import java.util.function.Supplier;
 

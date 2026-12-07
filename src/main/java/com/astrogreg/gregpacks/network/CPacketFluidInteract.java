@@ -9,8 +9,8 @@ import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.network.NetworkEvent;
 
-import com.astrogreg.gregpacks.block.OmniPackBlockEntity;
-import com.astrogreg.gregpacks.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.common.data.block.OmniPackBlockEntity;
+import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 
 import java.util.function.Supplier;
 

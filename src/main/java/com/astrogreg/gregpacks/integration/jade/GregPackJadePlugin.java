@@ -1,7 +1,7 @@
 package com.astrogreg.gregpacks.integration.jade;
 
-import com.astrogreg.gregpacks.block.OmniPackBlock;
-import com.astrogreg.gregpacks.block.OmniPackBlockEntity;
+import com.astrogreg.gregpacks.common.data.block.OmniPackBlock;
+import com.astrogreg.gregpacks.common.data.block.OmniPackBlockEntity;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.IWailaPlugin;

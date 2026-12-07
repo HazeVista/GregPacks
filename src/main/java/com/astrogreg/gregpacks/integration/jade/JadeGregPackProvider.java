@@ -8,8 +8,8 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 
 import com.astrogreg.gregpacks.GregPacks;
-import com.astrogreg.gregpacks.block.OmniPackBlockEntity;
-import com.astrogreg.gregpacks.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.common.data.block.OmniPackBlockEntity;
+import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;

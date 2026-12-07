@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import com.astrogreg.gregpacks.GregPacks;
-import com.astrogreg.gregpacks.config.DisabledModules;
+import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;

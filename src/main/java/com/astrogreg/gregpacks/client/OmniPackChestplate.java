@@ -12,7 +12,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 
-import com.astrogreg.gregpacks.registry.OmniPackBlockItem;
+import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 @OnlyIn(Dist.CLIENT)

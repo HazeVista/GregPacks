@@ -60,9 +60,9 @@ repositories {
     }
     maven {
         // EMI
-		name = "TerraformersMC"
-		url = "https://maven.terraformersmc.com/"
-	}
+        name = "TerraformersMC"
+        url = "https://maven.terraformersmc.com/"
+    }
     maven {
         url = "https://thedarkcolour.github.io/KotlinForForge/"
     }
@@ -127,9 +127,10 @@ legacyForge {
         }
     }
 }
+
 jar {
     manifest.attributes([
-            "MixinConfigs": "examplemod.mixins.json"
+            "MixinConfigs": "${mod_id}.mixins.json"
     ])
 }
 
@@ -157,6 +158,9 @@ dependencies {
     modImplementation("com.tterrag.registrate:Registrate:${registrate_version}")
     modCompileOnly("top.theillusivec4.curios:curios-forge:${curios_version}:api") { transitive = false }
     modRuntimeOnly("top.theillusivec4.curios:curios-forge:${curios_version}") { transitive = false }
+
+    // Optional TerraFirmaCraft, compile only so the game starts without it
+    modCompileOnly("curse.maven:terrafirmacraft-302973:6187491") { transitive = false }
 
     // lombok
     compileOnly 'org.projectlombok:lombok:1.18.24'

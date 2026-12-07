@@ -6,9 +6,9 @@ import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 
 import net.minecraft.data.recipes.FinishedRecipe;
 
-import com.astrogreg.gregpacks.recipe.GregPacksModuleBaseRecipes;
-import com.astrogreg.gregpacks.recipe.GregPacksModuleRecipes;
-import com.astrogreg.gregpacks.recipe.GregPacksOmniPacksRecipes;
+import com.astrogreg.gregpacks.common.data.recipe.GregPacksModuleBaseRecipes;
+import com.astrogreg.gregpacks.common.data.recipe.GregPacksModuleRecipes;
+import com.astrogreg.gregpacks.common.data.recipe.GregPacksOmniPacksRecipes;
 
 import java.util.function.Consumer;
 

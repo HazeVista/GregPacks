@@ -2,8 +2,8 @@ package com.astrogreg.gregpacks.integration.emi;
 
 import net.minecraft.world.item.ItemStack;
 
-import com.astrogreg.gregpacks.config.DisabledModules;
-import com.astrogreg.gregpacks.inventory.GregPacksMenus;
+import com.astrogreg.gregpacks.common.data.config.DisabledModules;
+import com.astrogreg.gregpacks.common.data.inventory.GregPacksMenus;
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;

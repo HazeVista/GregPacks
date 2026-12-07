@@ -6,10 +6,10 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkEvent;
 
-import com.astrogreg.gregpacks.inventory.OpenPackHelper;
-import com.astrogreg.gregpacks.item.OmniPackItem;
-import com.astrogreg.gregpacks.item.OmniPackTier;
-import com.astrogreg.gregpacks.registry.OmniPackBlockItem;
+import com.astrogreg.gregpacks.common.data.inventory.OpenPackHelper;
+import com.astrogreg.gregpacks.common.data.item.OmniPackItem;
+import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
+import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 
 import java.util.function.Supplier;
 

@@ -2,7 +2,7 @@ package com.astrogreg.gregpacks.integration.emi;
 
 import net.minecraft.world.inventory.Slot;
 
-import com.astrogreg.gregpacks.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
 import dev.emi.emi.api.recipe.handler.StandardRecipeHandler;

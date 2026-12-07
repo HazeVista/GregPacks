@@ -32,6 +32,10 @@ public class GregPacksLangHandler {
         provider.add("container.gregpacks.tab.magnet", "Magnet Settings");
         provider.add("container.gregpacks.tab.voiding", "Voiding Settings");
         provider.add("container.gregpacks.tab.toolbelt", "Toolbelt");
+        provider.add("container.gregpacks.tab.feeding", "Feeding Settings");
+        provider.add("container.gregpacks.feeding.priority", "Priority:");
+        provider.add("container.gregpacks.feeding.tooltip.priority",
+                "§7Food of this type is eaten before anything else");
         provider.add("container.gregpacks.toolbelt.auto_swap", "Auto-swap:");
         provider.add("container.gregpacks.toolbelt.tooltip.auto_swap.1",
                 "§7Replaces a broken tool in your hand");

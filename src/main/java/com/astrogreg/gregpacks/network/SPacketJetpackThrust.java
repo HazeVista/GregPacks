@@ -1,13 +1,14 @@
 package com.astrogreg.gregpacks.network;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
+
+import com.astrogreg.gregpacks.client.GregPacksClientHandler;
 
 import java.util.function.Supplier;
 
-// Sent server → client every tick that the jetpack is actively thrusting
 public class SPacketJetpackThrust {
 
     private final double velX;
@@ -31,12 +32,8 @@ public class SPacketJetpackThrust {
     }
 
     public static void handle(SPacketJetpackThrust msg, Supplier<NetworkEvent.Context> ctx) {
-        ctx.get().enqueueWork(() -> {
-            Player player = Minecraft.getInstance().player;
-            if (player == null) return;
-            player.setDeltaMovement(msg.velX, msg.velY, msg.velZ);
-            player.fallDistance = 0f;
-        });
+        ctx.get().enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                () -> () -> GregPacksClientHandler.jetpackThrust(msg.velX, msg.velY, msg.velZ)));
         ctx.get().setPacketHandled(true);
     }
 }

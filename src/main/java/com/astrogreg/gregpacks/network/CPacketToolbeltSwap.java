@@ -4,7 +4,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
-import com.astrogreg.gregpacks.toolbelt.ToolbeltHelper;
+import com.astrogreg.gregpacks.common.data.toolbelt.ToolbeltHelper;
 
 import java.util.function.Supplier;
 

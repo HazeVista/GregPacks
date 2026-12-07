@@ -1,0 +1,303 @@
+package com.astrogreg.gregpacks.common.data.block;
+
+import com.gregtechceu.gtceu.api.capability.IEnergyContainer;
+import com.gregtechceu.gtceu.api.capability.forge.GTCapability;
+import com.gregtechceu.gtceu.config.ConfigHolder;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.IEnergyStorage;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.wrapper.InvWrapper;
+
+import com.astrogreg.gregpacks.common.data.energy.OmniPackCharger;
+import com.astrogreg.gregpacks.common.data.energy.OmniPackGTEnergyContainer;
+import com.astrogreg.gregpacks.common.data.fluid.FluidNBTHelper;
+import com.astrogreg.gregpacks.common.data.fluid.OmniPackFluidStorage;
+import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
+import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
+import com.astrogreg.gregpacks.common.data.toolbelt.ToolbeltHelper;
+import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
+import com.astrogreg.gregpacks.common.registry.GregPacksBlockEntities;
+import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
+import org.jetbrains.annotations.NotNull;
+
+import javax.annotation.Nullable;
+
+public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
+
+    private final OmniPackTier tier;
+    private OmniPackInventory packInventory;
+    private OmniPackInventory upgradeInventory;
+    private OmniPackInventory chargingInventory = new OmniPackInventory(OmniPackCharger.MAX_SLOTS);
+    private OmniPackInventory toolbeltInventory = new OmniPackInventory(ToolbeltHelper.SLOTS);
+    private FluidStack fluid = FluidStack.EMPTY;
+    private long storedEU = 0L;
+
+    private boolean pickedUp = false;
+
+    public void setPickedUp(boolean pickedUp) {
+        this.pickedUp = pickedUp;
+    }
+
+    private final LazyOptional<IItemHandler> itemCap;
+    private final LazyOptional<IFluidHandler> fluidCap;
+    private final LazyOptional<IEnergyContainer> gtEnergyCap;
+    private final LazyOptional<IEnergyStorage> forgeEnergyCap;
+
+    public OmniPackBlockEntity(BlockPos pos, BlockState state, OmniPackTier tier) {
+        super(GregPacksBlockEntities.getTypeForTier(tier), pos, state);
+        this.tier = tier;
+        this.packInventory = new OmniPackInventory(tier.defaultSlots);
+        this.upgradeInventory = new OmniPackInventory(tier.defaultMaxUpgrades);
+
+        this.itemCap = LazyOptional.of(() -> new InvWrapper(packInventory));
+
+        this.fluidCap = LazyOptional.of(() -> new OmniPackFluidStorage() {
+
+            @Override
+            protected @NotNull FluidStack readFluid() {
+                return fluid.isEmpty() ? FluidStack.EMPTY : fluid.copy();
+            }
+
+            @Override
+            protected void writeFluid(@NotNull FluidStack stack) {
+                fluid = stack.isEmpty() ? FluidStack.EMPTY : stack;
+                setChanged();
+            }
+
+            @Override
+            protected int capacity() {
+                return Math.max(1000, new UpgradeEffects(tier, upgradeInventory).totalFluidStorage);
+            }
+        });
+
+        this.gtEnergyCap = LazyOptional.of(() -> new OmniPackGTEnergyContainer(this, tier));
+
+        this.forgeEnergyCap = LazyOptional.of(() -> new IEnergyStorage() {
+
+            // Amounts follow GTCEu config ratios
+            @Override
+            public int getEnergyStored() {
+                return toFe(storedEU);
+            }
+
+            @Override
+            public int getMaxEnergyStored() {
+                return toFe(new UpgradeEffects(tier, upgradeInventory).totalEnergyStorage);
+            }
+
+            @Override
+            public int receiveEnergy(int max, boolean sim) {
+                long cap = new UpgradeEffects(tier, upgradeInventory).totalEnergyStorage;
+                long space = cap - storedEU;
+                if (space <= 0 || max <= 0) return 0;
+
+                int feToEu = Math.max(1, ConfigHolder.INSTANCE.compat.energy.feToEuRatio);
+                long euAccepted = Math.min(space, max / feToEu); // whole EU only
+                if (euAccepted <= 0) return 0;
+
+                if (!sim) {
+                    storedEU += euAccepted;
+                    setChanged();
+                }
+                return (int) (euAccepted * feToEu); // never more than max
+            }
+
+            @Override
+            public int extractEnergy(int max, boolean sim) {
+                return 0;
+            }
+
+            @Override
+            public boolean canExtract() {
+                return false;
+            }
+
+            @Override
+            public boolean canReceive() {
+                return true;
+            }
+        });
+    }
+
+    private static int toFe(long eu) {
+        long ratio = Math.max(1, ConfigHolder.INSTANCE.compat.energy.euToFeRatio);
+        if (eu > Integer.MAX_VALUE / ratio) return Integer.MAX_VALUE;
+        return (int) (eu * ratio);
+    }
+
+    @Override
+    public @NotNull Component getDisplayName() {
+        return Component.translatable("container.gregpacks.omnipack");
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(int windowId, @NotNull Inventory playerInv, @NotNull Player player) {
+        UpgradeEffects effects = new UpgradeEffects(tier, upgradeInventory);
+
+        // Ensure inventory size matches upgrades before opening
+        if (effects.totalSlots != packInventory.getContainerSize()) {
+            OmniPackInventory resized = new OmniPackInventory(effects.totalSlots);
+            for (int i = 0; i < Math.min(effects.totalSlots, packInventory.getContainerSize()); i++) {
+                resized.setItem(i, packInventory.getItem(i));
+            }
+            packInventory = resized;
+        }
+
+        OmniPackMenu menu = new OmniPackMenu(windowId, playerInv, packInventory, upgradeInventory, chargingInventory,
+                toolbeltInventory, tier);
+        menu.setSourceBlockEntity(this);
+        if (player instanceof ServerPlayer sp) menu.setServerPlayer(sp);
+        return menu;
+    }
+
+    @Override
+    public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
+        if (cap == ForgeCapabilities.ITEM_HANDLER) return itemCap.cast();
+        if (cap == ForgeCapabilities.FLUID_HANDLER) return fluidCap.cast();
+        if (cap == GTCapability.CAPABILITY_ENERGY_CONTAINER) return gtEnergyCap.cast();
+        if (cap == ForgeCapabilities.ENERGY) return forgeEnergyCap.cast();
+        return super.getCapability(cap, side);
+    }
+
+    public void loadFromItemStack(ItemStack stack) {
+        UpgradeEffects effects = new UpgradeEffects(tier,
+                OmniPackInventory.fromUpgradeItem(stack, tier.defaultMaxUpgrades));
+
+        this.packInventory = OmniPackInventory.fromItem(stack, effects.totalSlots);
+        this.upgradeInventory = OmniPackInventory.fromUpgradeItem(stack, tier.defaultMaxUpgrades);
+        this.chargingInventory = OmniPackInventory.fromChargingItem(stack, OmniPackCharger.MAX_SLOTS);
+        this.toolbeltInventory = OmniPackInventory.fromToolbeltItem(stack, ToolbeltHelper.SLOTS);
+        this.storedEU = OmniPackTickHandler.getStoredEU(stack);
+        this.fluid = FluidNBTHelper.getFluid(stack);
+        setChanged();
+    }
+
+    public ItemStack toItemStack() {
+        ItemStack stack = new ItemStack(GregPacksBlocks.getItemForTier(tier));
+        packInventory.saveToItem(stack);
+        upgradeInventory.saveUpgradesToItem(stack);
+        chargingInventory.saveChargingToItem(stack);
+        toolbeltInventory.saveToolbeltToItem(stack);
+
+        if (storedEU > 0) {
+            OmniPackTickHandler.setStoredEU(stack, storedEU,
+                    new UpgradeEffects(tier, upgradeInventory).totalEnergyStorage);
+        }
+        if (!fluid.isEmpty()) {
+            FluidNBTHelper.setFluid(stack, fluid);
+        }
+        return stack;
+    }
+
+    public void setFluid(FluidStack newFluid) {
+        this.fluid = (newFluid == null) ? FluidStack.EMPTY : newFluid;
+        setChanged();
+    }
+
+    // EU helpers
+    public void addStoredEU(long amount) {
+        long cap = new UpgradeEffects(tier, upgradeInventory).totalEnergyStorage;
+        storedEU = Math.min(storedEU + amount, cap);
+        setChanged();
+    }
+
+    public void setStoredEUDirect(long value) {
+        storedEU = value;
+        setChanged();
+    }
+
+    @Override
+    public void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.put("Items", packInventory.serializeToTag());
+        tag.put("Upgrades", upgradeInventory.serializeToTag());
+        tag.put("ChargingItems", chargingInventory.serializeToTag());
+        tag.put("ToolbeltItems", toolbeltInventory.serializeToTag());
+        if (storedEU > 0) tag.putLong("StoredEU", storedEU);
+        if (!fluid.isEmpty()) tag.put("Fluid", fluid.writeToNBT(new CompoundTag()));
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        packInventory.deserializeFromTag(tag.getList("Items", 10));
+        upgradeInventory.deserializeFromTag(tag.getList("Upgrades", 10));
+        chargingInventory.deserializeFromTag(tag.getList("ChargingItems", 10));
+        toolbeltInventory.deserializeFromTag(tag.getList("ToolbeltItems", 10));
+        storedEU = tag.getLong("StoredEU");
+        fluid = tag.contains("Fluid") ? FluidStack.loadFluidStackFromNBT(tag.getCompound("Fluid")) : FluidStack.EMPTY;
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        itemCap.invalidate();
+        fluidCap.invalidate();
+        gtEnergyCap.invalidate();
+        forgeEnergyCap.invalidate();
+    }
+
+    public FluidStack getFluid() {
+        return this.fluid != null ? this.fluid : FluidStack.EMPTY;
+    }
+
+    public boolean isPickedUp() {
+        return pickedUp;
+    }
+
+    public OmniPackTier getTier() {
+        return tier;
+    }
+
+    public OmniPackInventory getPackInventory() {
+        return packInventory;
+    }
+
+    public OmniPackInventory getUpgradeInventory() {
+        return upgradeInventory;
+    }
+
+    public OmniPackInventory getChargingInventory() {
+        return chargingInventory;
+    }
+
+    public OmniPackInventory getToolbeltInventory() {
+        return toolbeltInventory;
+    }
+
+    public static void serverTick(Level level, BlockPos pos, BlockState state, OmniPackBlockEntity be) {
+        if (level.isClientSide || be.storedEU <= 0 || be.chargingInventory.isEmpty()) return;
+        UpgradeEffects effects = new UpgradeEffects(be.tier, be.upgradeInventory);
+        if (!effects.hasCharging || effects.chargeRatePerItem <= 0) return;
+        long used = OmniPackCharger.chargeSlots(be.chargingInventory, effects.chargingSlots, be.storedEU,
+                effects.chargeRatePerItem);
+        if (used > 0) {
+            be.storedEU -= used;
+            be.setChanged();
+        }
+    }
+
+    public long getStoredEU() {
+        return storedEU;
+    }
+}

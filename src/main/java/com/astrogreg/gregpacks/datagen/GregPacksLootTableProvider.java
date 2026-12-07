@@ -13,7 +13,7 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.providers.nbt.ContextNbtProvider;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 
-import com.astrogreg.gregpacks.registry.GregPacksBlocks;
+import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
 
 import java.util.List;
 import java.util.Set;

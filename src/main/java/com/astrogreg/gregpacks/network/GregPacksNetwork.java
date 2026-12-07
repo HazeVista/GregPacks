@@ -84,5 +84,11 @@ public class GregPacksNetwork {
                 .decoder(CPacketJetpackControl::decode)
                 .consumerMainThread(CPacketJetpackControl::handle)
                 .add();
+
+        CHANNEL.messageBuilder(CPacketFeedingConfig.class, 11, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CPacketFeedingConfig::encode)
+                .decoder(CPacketFeedingConfig::decode)
+                .consumerMainThread(CPacketFeedingConfig::handle)
+                .add();
     }
 }
