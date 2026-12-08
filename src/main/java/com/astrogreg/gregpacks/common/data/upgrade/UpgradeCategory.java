@@ -15,6 +15,7 @@ public enum UpgradeCategory {
     FEEDING,
     MAINTENANCE,
     CRAFTING,
+    STONECUTTER,
     CHARGING,
     VOIDING,
     TOOLBELT,

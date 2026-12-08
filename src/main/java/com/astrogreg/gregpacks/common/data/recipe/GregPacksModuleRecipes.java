@@ -278,7 +278,7 @@ public class GregPacksModuleRecipes {
         }
 
         if (on("void_module_2") && on("void_module_1")) {
-            ASSEMBLER_RECIPES.recipeBuilder(GregPacks.id("void_module_1"))
+            ASSEMBLER_RECIPES.recipeBuilder(GregPacks.id("void_module_2"))
                     .inputItems(GregPacksUpgrades.VOID_MODULE_I)
                     .inputItems(GTItems.SENSOR_MV)
                     .inputItems(CustomTags.MV_CIRCUITS)
@@ -295,6 +295,12 @@ public class GregPacksModuleRecipes {
             VanillaRecipeHelper.addShapelessRecipe(provider, GregPacks.id("crafting_module"),
                     new ItemStack(GregPacksUpgrades.CRAFTING_MODULE), GregPacksItems.LV_MODULE_BASE,
                     Blocks.CRAFTING_TABLE);
+        }
+
+        if (on("stone_cutter_module")) {
+            VanillaRecipeHelper.addShapelessRecipe(provider, GregPacks.id("stone_cutter_module"),
+                    new ItemStack(GregPacksUpgrades.STONECUTTER_MODULE), GregPacksItems.LV_MODULE_BASE,
+                    Blocks.STONECUTTER);
         }
 
         if (on("processing_module")) {

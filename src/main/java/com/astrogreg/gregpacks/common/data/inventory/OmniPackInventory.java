@@ -15,21 +15,21 @@ public class OmniPackInventory extends SimpleContainer {
     private static final String TAG_SLOT = "Slot";
     private static final String TAG_CHARGING = "ChargingItems";
     private static final String TAG_TOOLBELT = "ToolbeltItems";
+    private static final String TAG_STONECUTTER = "StoneCutterItems";
 
     public OmniPackInventory(int slots) {
         super(slots);
     }
 
     /**
-     * Backpacks (curios:back items) can't be inserted into a pack. Covers automation
-     * (hoppers/pipes) that goes through canPlaceItem; GUI clicks are covered by the menu's slots.
+     * Backpacks (curios:back items) can't be inserted into a pack
      */
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
         return !stack.is(PackTags.CURIOS_BACK) && super.canPlaceItem(slot, stack);
     }
 
-    // ItemStack NBT (for item-carried inventory)
+    // ItemStack nbt
     public void saveToItem(ItemStack stack) {
         stack.getOrCreateTag().put(TAG_ITEMS, serializeToTag());
     }
@@ -103,6 +103,27 @@ public class OmniPackInventory extends SimpleContainer {
     public static OmniPackInventory fromToolbeltItem(ItemStack stack, int slots) {
         OmniPackInventory inv = new OmniPackInventory(slots);
         inv.loadToolbeltFromItem(stack);
+        return inv;
+    }
+
+    // Stone cutter input
+    public void saveStoneCutterToItem(ItemStack stack) {
+        ListTag list = serializeToTag();
+        if (list.isEmpty()) {
+            if (stack.hasTag()) stack.getTag().remove(TAG_STONECUTTER);
+        } else {
+            stack.getOrCreateTag().put(TAG_STONECUTTER, list);
+        }
+    }
+
+    public void loadStoneCutterFromItem(ItemStack stack) {
+        if (!stack.hasTag()) return;
+        deserializeFromTag(stack.getTag().getList(TAG_STONECUTTER, Tag.TAG_COMPOUND));
+    }
+
+    public static OmniPackInventory fromStoneCutterItem(ItemStack stack, int slots) {
+        OmniPackInventory inv = new OmniPackInventory(slots);
+        inv.loadStoneCutterFromItem(stack);
         return inv;
     }
 

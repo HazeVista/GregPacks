@@ -30,6 +30,7 @@ public class UpgradeEffects {
     public final boolean hasJetpack1;
     public final boolean hasJetpack2;
     public final boolean hasCrafting;
+    public final boolean hasStoneCutter;
     public final boolean hasProcessing;
     public final boolean hasCharging;
     public final long chargeRatePerItem;
@@ -76,6 +77,7 @@ public class UpgradeEffects {
         this.hasJetpack1 = installed.contains(UpgradeType.JETPACK_I);
         this.hasJetpack2 = installed.contains(UpgradeType.JETPACK_II);
         this.hasCrafting = installed.contains(UpgradeType.CRAFTING);
+        this.hasStoneCutter = installed.contains(UpgradeType.STONECUTTER);
         this.hasProcessing = installed.contains(UpgradeType.PROCESSING);
 
         double chargeMult = 0.0;

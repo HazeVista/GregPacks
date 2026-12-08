@@ -26,6 +26,7 @@ public enum UpgradeType {
     JETPACK_I(UpgradeCategory.JETPACK),
     JETPACK_II(UpgradeCategory.JETPACK),
     CRAFTING(UpgradeCategory.CRAFTING),
+    STONECUTTER(UpgradeCategory.STONECUTTER),
     CHARGING_I(UpgradeCategory.CHARGING),
     CHARGING_II(UpgradeCategory.CHARGING),
     CHARGING_III(UpgradeCategory.CHARGING),

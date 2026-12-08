@@ -7,12 +7,18 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.StonecutterRecipe;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 
@@ -115,6 +121,16 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private static final int TB_BTN_W = 36;
     private static final int FEEDING_PANEL_W = 90;
     private static final int FEEDING_PANEL_H = UP_PAD * 2 + SLOT_S;
+    private static final int STONE_COLS = 4;
+    private static final int STONE_ROWS = 3;
+    private static final int STONE_CELL = 18;
+    private static final int STONE_GAP = 6;
+    private static final int STONE_SCROLL_W = 8;
+    private static final int STONE_GRID_W = STONE_COLS * STONE_CELL;
+    private static final int STONE_GRID_H = STONE_ROWS * STONE_CELL;
+    private static final int STONE_PANEL_W = UP_PAD + SLOT_S + STONE_GAP + STONE_GRID_W + 2 + STONE_SCROLL_W +
+            STONE_GAP + SLOT_S + UP_PAD;
+    private static final int STONE_PANEL_H = UP_PAD * 2 + STONE_GRID_H;
 
     private enum Panel {
 
@@ -125,7 +141,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         MAGNET("magnet", "container.gregpacks.tab.magnet"),
         VOID("voiding", "container.gregpacks.tab.voiding"),
         TOOLBELT("toolbelt", "container.gregpacks.tab.toolbelt"),
-        FEEDING("feeding", "container.gregpacks.tab.feeding");
+        FEEDING("feeding", "container.gregpacks.tab.feeding"),
+        STONECUTTING("stonecutting", "container.gregpacks.tab.stonecutting");
 
         final ResourceLocation icon;
         final String langKey;
@@ -164,6 +181,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private final int hotbarTop;
     private final OmniPackScrollbar scrollbar;
     private int scrollRow = 0;
+    private int stoneScroll = 0;
+    private boolean draggingStoneScroll = false;
 
     public OmniPackScreen(OmniPackMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
@@ -257,6 +276,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             case VOID -> menu.hasVoid();
             case TOOLBELT -> menu.hasToolbelt();
             case FEEDING -> hasFeedingModule();
+            case STONECUTTING -> menu.hasStoneCutter();
         };
     }
 
@@ -276,7 +296,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         Panel eff = effectivePanel();
         int flags = (menu.hasCrafting() ? 1 : 0) | (menu.hasJetpack2() ? 2 : 0) | (menu.hasMagnet2() ? 4 : 0) |
                 (menu.hasCharging() ? 8 : 0) | (menu.hasVoid() ? 16 : 0) | (menu.hasToolbelt() ? 32 : 0) |
-                (hasFeedingModule() ? 64 : 0);
+                (hasFeedingModule() ? 64 : 0) | (menu.hasStoneCutter() ? 128 : 0);
         // the void grid and rule counts arrive from the server a moment after the menu opens
         int voidKey = (menu.getVoidSlots() * 32 + menu.getVoidRules()) * 2 + (menu.hasVoid2() ? 1 : 0) +
                 menu.getMagnetRules() * 100_000;
@@ -320,6 +340,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             case TOOLBELT -> new int[] { TB_PANEL_W,
                     TB_HEADER_H + (ToolbeltHelper.SLOTS / TB_COLS) * SLOT_S + UP_PAD };
             case FEEDING -> new int[] { FEEDING_PANEL_W, FEEDING_PANEL_H };
+            case STONECUTTING -> new int[] { STONE_PANEL_W, STONE_PANEL_H };
         };
     }
 
@@ -328,6 +349,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         hideCraftSlots();
         hideChargeSlots();
         hideToolbeltSlots();
+        hideStoneCutterSlots();
         hideRuleBoxes();
         if (p == null) return;
 
@@ -345,6 +367,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             case JETPACK -> {}
             case TOOLBELT -> placeToolbeltSlots();
             case FEEDING -> {}
+            case STONECUTTING -> placeStoneCutterSlots();
         }
     }
 
@@ -426,6 +449,133 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         for (int i = 0; i < ToolbeltHelper.SLOTS; i++) menu.getHideableSlot(start + i).hide();
     }
 
+    // Stone cutter panel
+    private int stoneGridX() {
+        return panelX + UP_PAD + SLOT_S + STONE_GAP;
+    }
+
+    private int stoneGridY() {
+        return panelY + UP_PAD;
+    }
+
+    private int stoneScrollX() {
+        return stoneGridX() + STONE_GRID_W + 2;
+    }
+
+    private int stoneMaxScroll() {
+        int rows = (int) Math.ceil(menu.getStoneCutterRecipes().size() / (double) STONE_COLS);
+        return Math.max(0, rows - STONE_ROWS);
+    }
+
+    private void setStoneScroll(int value) {
+        stoneScroll = Math.max(0, Math.min(stoneMaxScroll(), value));
+    }
+
+    private int stoneCellAt(double mx, double my) {
+        if (!inRect(mx, my, stoneGridX(), stoneGridY(), STONE_GRID_W, STONE_GRID_H)) return -1;
+        int col = ((int) mx - stoneGridX()) / STONE_CELL;
+        int row = ((int) my - stoneGridY()) / STONE_CELL;
+        int index = (stoneScroll + row) * STONE_COLS + col;
+        return index < menu.getStoneCutterRecipes().size() ? index : -1;
+    }
+
+    private void placeStoneCutterSlots() {
+        int in = menu.getStoneCutterInputSlot(), out = menu.getStoneCutterResultSlot();
+        if (in < 0 || out < 0) return;
+        int midY = panelY - topPos + UP_PAD + (STONE_GRID_H - SLOT_S) / 2;
+
+        HideableSlot input = menu.getHideableSlot(in);
+        input.moveTo(panelX - leftPos + UP_PAD, midY);
+        input.show();
+
+        HideableSlot result = menu.getHideableSlot(out);
+        result.moveTo(panelX - leftPos + STONE_PANEL_W - UP_PAD - SLOT_S, midY);
+        result.show();
+    }
+
+    private void hideStoneCutterSlots() {
+        int in = menu.getStoneCutterInputSlot(), out = menu.getStoneCutterResultSlot();
+        if (in >= 0) menu.getHideableSlot(in).hide();
+        if (out >= 0) menu.getHideableSlot(out).hide();
+    }
+
+    private void renderStoneCutterPanel(GuiGraphics g, int mx, int my) {
+        setStoneScroll(stoneScroll);
+
+        int[] slotIndexes = { menu.getStoneCutterInputSlot(), menu.getStoneCutterResultSlot() };
+        for (int slotIndex : slotIndexes) {
+            if (slotIndex < 0) continue;
+            HideableSlot s = menu.getHideableSlot(slotIndex);
+            if (s.isVisible()) slotInset(g, leftPos + s.x - 1, topPos + s.y - 1);
+        }
+
+        List<StonecutterRecipe> recipes = menu.getStoneCutterRecipes();
+        int selected = menu.getSelectedStoneRecipe();
+        int hovered = stoneCellAt(mx, my);
+        int gx = stoneGridX(), gy = stoneGridY();
+
+        for (int row = 0; row < STONE_ROWS; row++) {
+            for (int col = 0; col < STONE_COLS; col++) {
+                int index = (stoneScroll + row) * STONE_COLS + col;
+                int cx = gx + col * STONE_CELL, cy = gy + row * STONE_CELL;
+                slotInset(g, cx, cy);
+                if (index >= recipes.size()) continue;
+
+                if (index == selected) {
+                    g.fill(cx, cy, cx + STONE_CELL, cy + 1, C_EU);
+                    g.fill(cx, cy + STONE_CELL - 1, cx + STONE_CELL, cy + STONE_CELL, C_EU);
+                    g.fill(cx, cy, cx + 1, cy + STONE_CELL, C_EU);
+                    g.fill(cx + STONE_CELL - 1, cy, cx + STONE_CELL, cy + STONE_CELL, C_EU);
+                }
+                g.renderItem(recipes.get(index).getResultItem(minecraft.level.registryAccess()), cx + 1, cy + 1);
+                if (index == hovered) g.fill(cx + 1, cy + 1, cx + STONE_CELL - 1, cy + STONE_CELL - 1, 0x80FFFFFF);
+            }
+        }
+
+        int sx = stoneScrollX();
+        g.fill(sx, gy, sx + STONE_SCROLL_W, gy + STONE_GRID_H, C_SLOT);
+        sunken(g, sx, gy, STONE_SCROLL_W, STONE_GRID_H);
+        int max = stoneMaxScroll();
+        int thumbH = 15;
+        int thumbY = max == 0 ? 0 : Math.round((float) stoneScroll / max * (STONE_GRID_H - 2 - thumbH));
+        g.fill(sx + 1, gy + 1 + thumbY, sx + STONE_SCROLL_W - 1, gy + 1 + thumbY + thumbH,
+                max > 0 ? 0xFFD8D8D8 : 0xFF6E6E6E);
+    }
+
+    private void renderStoneCutterTooltip(GuiGraphics g, int mx, int my) {
+        if (laidOut != Panel.STONECUTTING) return;
+        int index = stoneCellAt(mx, my);
+        if (index < 0) return;
+        g.renderTooltip(font,
+                menu.getStoneCutterRecipes().get(index).getResultItem(minecraft.level.registryAccess()), mx, my);
+    }
+
+    private boolean handleStoneCutterClick(double mx, double my) {
+        int index = stoneCellAt(mx, my);
+        if (index >= 0) {
+            int id = OmniPackMenu.BUTTON_STONE_CUTTER_BASE + index;
+            if (menu.clickMenuButton(minecraft.player, id)) {
+                minecraft.getSoundManager()
+                        .play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.0F));
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+            }
+            return true;
+        }
+        if (stoneMaxScroll() > 0 && inRect(mx, my, stoneScrollX(), stoneGridY(), STONE_SCROLL_W, STONE_GRID_H)) {
+            draggingStoneScroll = true;
+            dragStoneScroll(my);
+            return true;
+        }
+        return false;
+    }
+
+    private void dragStoneScroll(double my) {
+        int max = stoneMaxScroll();
+        if (max == 0) return;
+        double ratio = (my - stoneGridY() - 8) / (STONE_GRID_H - 15);
+        setStoneScroll((int) Math.round(ratio * max));
+    }
+
     private void hideUpSlots() {
         int uStart = menu.getPackSlots(), uEnd = uStart + menu.getMaxUpgrades();
         for (int i = uStart; i < uEnd; i++) menu.getHideableSlot(i).hide();
@@ -462,7 +612,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         return panelY + voidHeader();
     }
 
-    /** Total number of rule lines the module has. */
+    // Total number of rule lines the module has
     private int voidRuleCount() {
         int cap = ruleBoxes.isEmpty() ? VoidConfigHelper.MAX_RULES : ruleBoxes.size();
         if (laidOut == Panel.MAGNET) return menu.hasMagnet2() ? Math.min(menu.getMagnetRules(), cap) : 0;
@@ -473,7 +623,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         return laidOut == Panel.VOID || laidOut == Panel.MAGNET;
     }
 
-    /** Number of rule lines shown at once. */
+    // Number of rule lines shown at once
     private int voidVisibleRules() {
         return Math.min(voidRuleCount(), VOID_RULES_VISIBLE);
     }
@@ -561,7 +711,6 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         repositionRuleBoxes();
     }
 
-    /** Moves the rule fields for the current scroll position. Fields outside the window are hidden. */
     private void repositionRuleBoxes() {
         int n = voidRuleCount();
         int y0 = voidListY();
@@ -642,6 +791,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         renderCraftTooltip(g, mx, my);
         renderToolbeltTooltip(g, mx, my);
         renderFeedingTooltip(g, mx, my);
+        renderStoneCutterTooltip(g, mx, my);
     }
 
     @Override
@@ -657,12 +807,14 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         int chargeEnd = chargeStart >= 0 ? chargeStart + menu.getChargingSlots() : -1;
         int toolStart = menu.getToolbeltSlotStart();
         int toolEnd = toolStart >= 0 ? toolStart + ToolbeltHelper.SLOTS : -1;
+        int stoneIn = menu.getStoneCutterInputSlot(), stoneOut = menu.getStoneCutterResultSlot();
 
         for (int i = 0; i < menu.slots.size(); i++) {
             if (i >= uStart && i < uEnd) continue;
             if (craftStart >= 0 && i >= craftStart && i < craftEnd) continue;
             if (chargeStart >= 0 && i >= chargeStart && i < chargeEnd) continue;
             if (toolStart >= 0 && i >= toolStart && i < toolEnd) continue;
+            if (i == stoneIn || i == stoneOut) continue;
             HideableSlot s = menu.getHideableSlot(i);
             if (s.isVisible()) slotInset(g, x + s.x - 1, y + s.y - 1);
         }
@@ -715,6 +867,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             case VOID -> renderVoidPanel(g, mx, my);
             case TOOLBELT -> renderToolbeltPanel(g);
             case FEEDING -> renderFeedingPanel(g, mx, my);
+            case STONECUTTING -> renderStoneCutterPanel(g, mx, my);
         }
     }
 
@@ -947,7 +1100,6 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
                     inverse ? 0xFFB03030 : C_TEXT, 9);
         }
 
-        // ghost filter slots: they only remember an item, nothing is consumed
         int cols = voidCols();
         for (int i = 0; i < menu.getVoidSlots(); i++) {
             int x = voidGridX() + (i % cols) * SLOT_S;
@@ -958,7 +1110,6 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             if (inRect(mx, my, x, y, SLOT_S, SLOT_S)) g.fill(x + 1, y + 1, x + SLOT_S - 1, y + SLOT_S - 1, 0x80FFFFFF);
         }
 
-        // pattern rules (Void II): only the visible window is drawn, the rest scrolls
         int rules = voidRuleCount();
         if (rules > 0) {
             int ry = voidRulesY();
@@ -1189,6 +1340,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
         if (scrollbar.isActive() && overPackArea(mx, my)) return scrollbar.mouseScrolled(delta);
+        if (laidOut == Panel.STONECUTTING && stoneMaxScroll() > 0 && inRect(mx, my, panelX, panelY, panelW, panelH)) {
+            setStoneScroll(stoneScroll - (int) Math.signum(delta));
+            return true;
+        }
         if (isRulePanel() && voidNeedsScroll() && inRuleArea(mx, my)) {
             setRuleScroll(ruleScroll - (int) Math.signum(delta));
             return true;
@@ -1199,6 +1354,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     @Override
     public boolean mouseDragged(double mx, double my, int btn, double dx, double dy) {
         if (scrollbar.mouseDragged(my, btn)) return true;
+        if (draggingStoneScroll && btn == 0) {
+            dragStoneScroll(my);
+            return true;
+        }
         if (draggingRules && btn == 0) {
             dragScrollTo(my);
             return true;
@@ -1209,6 +1368,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     @Override
     public boolean mouseReleased(double mx, double my, int btn) {
         if (scrollbar.mouseReleased(btn)) return true;
+        if (draggingStoneScroll && btn == 0) {
+            draggingStoneScroll = false;
+            return true;
+        }
         if (draggingRules && btn == 0) {
             draggingRules = false;
             return true;
@@ -1323,6 +1486,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             }
         }
 
+        if (laidOut == Panel.STONECUTTING && btn == 0 && handleStoneCutterClick(mx, my)) return true;
+
         if (laidOut == Panel.FEEDING &&
                 inRect(mx, my, feedingBoxX(), feedingBoxY(), SLOT_S, SLOT_S)) {
             boolean carrying = !menu.getCarried().isEmpty();
@@ -1363,6 +1528,38 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             pressedButton = pressedId;
             pressedUntil = System.currentTimeMillis() + 100;
         }
+    }
+
+    // Scrolls the pack grid to a slot that would otherwise stay out of view
+    private void scrollToPackSlot(int packSlot) {
+        int row = packSlot / COLS;
+        if (row >= scrollRow && row < scrollRow + visibleRows) return;
+        scrollRow = Math.max(0, Math.min(packRows - visibleRows, row));
+        scrollbar.setScrollOffset(scrollRow);
+        applyMainLayout();
+    }
+
+    @Override
+    protected void slotClicked(Slot slot, int slotId, int mouseButton, ClickType type) {
+        if (slot != null && slot.hasItem() && !slot.mayPickup(minecraft.player)) {
+            int blocking = menu.getFirstBlockingPackSlot(slotId);
+            if (blocking >= 0) scrollToPackSlot(blocking);
+        }
+        super.slotClicked(slot, slotId, mouseButton, type);
+    }
+
+    // Areas that recipe viewers (EMI, JEI) must keep clear
+    public List<Rect2i> getExclusionAreas() {
+        List<Rect2i> areas = new ArrayList<>();
+        areas.add(new Rect2i(tankX(), topPos, TANK_MODULE_W + 1, TANK_MODULE_H + 1));
+        if (scrollbar.isActive()) {
+            areas.add(new Rect2i(leftPos + imageWidth - 1, topPos + PAD + 10 - OmniPackScrollbar.EDGE,
+                    OmniPackScrollbar.TAB_W + 1, visibleRows * SLOT_S + OmniPackScrollbar.EDGE * 2));
+        }
+        int railH = visiblePanels().size() * (BTN + BTN_GAP);
+        areas.add(new Rect2i(railX, topPos, BTN, railH));
+        if (laidOut != null) areas.add(new Rect2i(panelX, panelY, panelW + 1, panelH + 1));
+        return areas;
     }
 
     @Override

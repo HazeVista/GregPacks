@@ -95,6 +95,11 @@ public class GregPacksUpgrades {
                     p -> new UpgradeItem(UpgradeType.CRAFTING, "item.gregpacks.crafting_module.tooltip"))
             .lang("Crafting Module").register();
 
+    public static final ItemEntry<UpgradeItem> STONECUTTER_MODULE = GregPacks.REGISTRATE
+            .item("stonecutter_module",
+                    p -> new UpgradeItem(UpgradeType.STONECUTTER, "item.gregpacks.stone_cutter_module.tooltip"))
+            .lang("Stonecutter Module").register();
+
     public static final ItemEntry<UpgradeItem> FEEDING_MODULE = GregPacks.REGISTRATE
             .item("feeding_module", p -> new UpgradeItem(UpgradeType.FEEDING, "item.gregpacks.feeding_module.tooltip"))
             .lang("Feeding Module").register();

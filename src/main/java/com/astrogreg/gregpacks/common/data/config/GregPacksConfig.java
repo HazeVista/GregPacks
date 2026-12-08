@@ -193,8 +193,8 @@ public class GregPacksConfig {
                 "Comma-separated list of module IDs to disable, e.g. \"crafting_module, jetpack_module_1, jetpack_module_2\"",
                 "Disabled modules can't be installed, installed copies stop working, and they are hidden from EMI/JEI.",
                 "Use the registry names (the part after gregpacks:). Unknown IDs will be logged as warnings.",
-                "Default: empty (nothing disabled)" })
-        public String disabledModules = "";
+                "Default: processing_module" })
+        public String disabledModules = "processing_module";
     }
 
     public static class TFCCompatConfigs {

@@ -33,6 +33,7 @@ public class GregPacksLangHandler {
         provider.add("container.gregpacks.tab.voiding", "Voiding Settings");
         provider.add("container.gregpacks.tab.toolbelt", "Toolbelt");
         provider.add("container.gregpacks.tab.feeding", "Feeding Settings");
+        provider.add("container.gregpacks.tab.stonecutting", "Stonecutting");
         provider.add("container.gregpacks.feeding.priority", "Priority:");
         provider.add("container.gregpacks.feeding.tooltip.priority",
                 "§7Food of this type is eaten before anything else");
@@ -89,6 +90,8 @@ public class GregPacksLangHandler {
                 "An upgrade module that adds more EU capacity to your OmniPack");
         provider.add("item.gregpacks.crafting_module.tooltip",
                 "An upgrade module that adds a crafting table interface to your OmniPack");
+        provider.add("item.gregpacks.stone_cutter_module.tooltip",
+                "An upgrade module that adds a stonecutter interface to your OmniPack");
         provider.add("item.gregpacks.feeding_module.tooltip",
                 "An upgrade module that allows your OmniPack to consume food for you automatically");
         provider.add("item.gregpacks.jetpack_module_1.tooltip",
@@ -139,6 +142,8 @@ public class GregPacksLangHandler {
         provider.add("message.gregpacks.module_limit",
                 "§cOnly one module of this type can be installed in an OmniPack.");
         provider.add("message.gregpacks.module_disabled", "§cThis module has been disabled in configs");
+        provider.add("message.gregpacks.capacity_blocked",
+                "§cEmpty the extra item slots this module adds before removing it");
         provider.add("message.gregpacks.pack_equipped", "Omnipack equipped to your back slot");
         provider.add("message.gregpacks.toolbelt_blocked", "\u00a7cItem blacklisted from toolbelt");
 

@@ -49,6 +49,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     private OmniPackInventory upgradeInventory;
     private OmniPackInventory chargingInventory = new OmniPackInventory(OmniPackCharger.MAX_SLOTS);
     private OmniPackInventory toolbeltInventory = new OmniPackInventory(ToolbeltHelper.SLOTS);
+    private OmniPackInventory stoneCutterInventory = new OmniPackInventory(1);
     private FluidStack fluid = FluidStack.EMPTY;
     private long storedEU = 0L;
 
@@ -164,7 +165,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         }
 
         OmniPackMenu menu = new OmniPackMenu(windowId, playerInv, packInventory, upgradeInventory, chargingInventory,
-                toolbeltInventory, tier);
+                toolbeltInventory, stoneCutterInventory, tier);
         menu.setSourceBlockEntity(this);
         if (player instanceof ServerPlayer sp) menu.setServerPlayer(sp);
         return menu;
@@ -187,6 +188,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         this.upgradeInventory = OmniPackInventory.fromUpgradeItem(stack, tier.defaultMaxUpgrades);
         this.chargingInventory = OmniPackInventory.fromChargingItem(stack, OmniPackCharger.MAX_SLOTS);
         this.toolbeltInventory = OmniPackInventory.fromToolbeltItem(stack, ToolbeltHelper.SLOTS);
+        this.stoneCutterInventory = OmniPackInventory.fromStoneCutterItem(stack, 1);
         this.storedEU = OmniPackTickHandler.getStoredEU(stack);
         this.fluid = FluidNBTHelper.getFluid(stack);
         setChanged();
@@ -198,6 +200,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         upgradeInventory.saveUpgradesToItem(stack);
         chargingInventory.saveChargingToItem(stack);
         toolbeltInventory.saveToolbeltToItem(stack);
+        stoneCutterInventory.saveStoneCutterToItem(stack);
 
         if (storedEU > 0) {
             OmniPackTickHandler.setStoredEU(stack, storedEU,
@@ -233,6 +236,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         tag.put("Upgrades", upgradeInventory.serializeToTag());
         tag.put("ChargingItems", chargingInventory.serializeToTag());
         tag.put("ToolbeltItems", toolbeltInventory.serializeToTag());
+        tag.put("StoneCutterItems", stoneCutterInventory.serializeToTag());
         if (storedEU > 0) tag.putLong("StoredEU", storedEU);
         if (!fluid.isEmpty()) tag.put("Fluid", fluid.writeToNBT(new CompoundTag()));
     }
@@ -244,6 +248,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         upgradeInventory.deserializeFromTag(tag.getList("Upgrades", 10));
         chargingInventory.deserializeFromTag(tag.getList("ChargingItems", 10));
         toolbeltInventory.deserializeFromTag(tag.getList("ToolbeltItems", 10));
+        stoneCutterInventory.deserializeFromTag(tag.getList("StoneCutterItems", 10));
         storedEU = tag.getLong("StoredEU");
         fluid = tag.contains("Fluid") ? FluidStack.loadFluidStackFromNBT(tag.getCompound("Fluid")) : FluidStack.EMPTY;
     }
@@ -283,6 +288,10 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
 
     public OmniPackInventory getToolbeltInventory() {
         return toolbeltInventory;
+    }
+
+    public OmniPackInventory getStoneCutterInventory() {
+        return stoneCutterInventory;
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, OmniPackBlockEntity be) {
