@@ -147,6 +147,9 @@ public class GregPacksLangHandler {
         provider.add("message.gregpacks.pack_equipped", "Omnipack equipped to your back slot");
         provider.add("message.gregpacks.toolbelt_blocked", "\u00a7cItem blacklisted from toolbelt");
 
+        // Creative Tab
+        provider.add("itemGroup.gregpacks.main", "GregPacks");
+
         // keybinds
         provider.add("key.gregpacks.open_omnipack", "Open OmniPack Inventory");
         provider.add("key.category.gregpacks", "GregPacks");

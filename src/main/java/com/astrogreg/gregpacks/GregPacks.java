@@ -29,6 +29,7 @@ import com.astrogreg.gregpacks.common.data.inventory.OmniPackScreen;
 import com.astrogreg.gregpacks.common.data.item.GregPacksItems;
 import com.astrogreg.gregpacks.common.registry.GregPacksBlockEntities;
 import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
+import com.astrogreg.gregpacks.common.registry.GregPacksCreativeTabs;
 import com.astrogreg.gregpacks.common.registry.GregPacksUpgrades;
 import com.astrogreg.gregpacks.datagen.GregPacksDataGenerators;
 import com.astrogreg.gregpacks.datagen.GregPacksDatagen;
@@ -67,6 +68,7 @@ public class GregPacks {
         GregPacksBlocks.init();
         GregPacksMenus.MENUS.register(modEventBus);
         GregPacksBlockEntities.BLOCK_ENTITIES.register(modEventBus);
+        GregPacksCreativeTabs.TABS.register(modEventBus);
         modEventBus.register(GregPacksDataGenerators.class);
 
         if (FMLEnvironment.dist == Dist.CLIENT) {
