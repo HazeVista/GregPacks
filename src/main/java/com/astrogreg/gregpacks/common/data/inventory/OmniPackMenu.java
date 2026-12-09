@@ -21,7 +21,6 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.registries.ForgeRegistries;
 
-import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.common.data.block.OmniPackBlockEntity;
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
@@ -165,8 +164,6 @@ public class OmniPackMenu extends AbstractContainerMenu {
         this.packInventory = packInventory;
         this.playerInventory = playerInventory;
         this.craftingInstalled = craftingInstalled;
-        GregPacks.LOGGER.info("[GregPacks debug] client menu created: containerId={} packSlots={}", containerId,
-                packSlots);
         addPackSlots();
         addUpgradeSlots();
         addPlayerSlots(playerInventory);
@@ -699,10 +696,6 @@ public class OmniPackMenu extends AbstractContainerMenu {
         ejectUnusableStoneCutterItems();
 
         UpgradeEffects effects = new UpgradeEffects(tier, upgradeInventory);
-        GregPacks.LOGGER.info(
-                "[GregPacks debug] upgrades changed: effects.totalSlots={} packSlots={} hasCrafting={} craftingInstalled={} packSlotIndex={} sourceStack={} blockEntity={}",
-                effects.totalSlots, packSlots, effects.hasCrafting, craftingInstalled, packSlotIndex,
-                sourceStack != null, sourceBlockEntity != null);
         int fluidCap = effects.totalFluidStorage <= 0 ? 0 : Math.max(1000, effects.totalFluidStorage);
         long euCap = effects.totalEnergyStorage;
 
@@ -737,12 +730,8 @@ public class OmniPackMenu extends AbstractContainerMenu {
                 if ((effects.totalSlots != packSlots || effects.hasCrafting != craftingInstalled) &&
                         (packSlotIndex >= 0 || sourceStack != null)) {
                     packInventory.saveToItem(packStack);
-                    GregPacks.LOGGER.info("[GregPacks debug] scheduling reopen: newSlots={} oldSlots={}",
-                            effects.totalSlots, packSlots);
-                    serverPlayer.getServer().execute(() -> {
-                        GregPacks.LOGGER.info("[GregPacks debug] reopening now");
-                        OpenPackHelper.open(serverPlayer, packStack, tier, packSlotIndex);
-                    });
+                    serverPlayer.getServer()
+                            .execute(() -> OpenPackHelper.open(serverPlayer, packStack, tier, packSlotIndex));
                     return;
                 }
             }
