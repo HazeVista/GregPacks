@@ -1,5 +1,6 @@
 package com.astrogreg.gregpacks.network;
 
+import com.astrogreg.gregpacks.network.server.SPacketFluidSync;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
@@ -97,6 +98,18 @@ public class GregPacksNetwork {
                 .encoder(CPacketFeedingConfig::encode)
                 .decoder(CPacketFeedingConfig::decode)
                 .consumerMainThread(CPacketFeedingConfig::handle)
+                .add();
+
+        CHANNEL.messageBuilder(CPacketPackTopUp.class, 12, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CPacketPackTopUp::encode)
+                .decoder(CPacketPackTopUp::decode)
+                .consumerMainThread(CPacketPackTopUp::handle)
+                .add();
+
+        CHANNEL.messageBuilder(SPacketPackTopUp.class, 13, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SPacketPackTopUp::encode)
+                .decoder(SPacketPackTopUp::decode)
+                .consumerMainThread(SPacketPackTopUp::handle)
                 .add();
     }
 }

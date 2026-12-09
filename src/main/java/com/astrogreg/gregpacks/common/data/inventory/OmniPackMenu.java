@@ -1,5 +1,6 @@
 package com.astrogreg.gregpacks.common.data.inventory;
 
+import com.astrogreg.gregpacks.network.server.SPacketFluidSync;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -887,7 +888,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
             lastSentFluidKey = key;
             com.astrogreg.gregpacks.network.GregPacksNetwork.CHANNEL.send(
                     net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> serverPlayer),
-                    new com.astrogreg.gregpacks.network.SPacketFluidSync(key));
+                    new SPacketFluidSync(key));
         }
     }
 

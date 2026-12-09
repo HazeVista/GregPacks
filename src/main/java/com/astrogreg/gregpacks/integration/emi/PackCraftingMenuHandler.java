@@ -1,0 +1,147 @@
+package com.astrogreg.gregpacks.integration.emi;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.ForgeRegistries;
+
+import com.astrogreg.gregpacks.common.data.util.helpers.PackTopUp;
+import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
+import com.astrogreg.gregpacks.network.CPacketPackTopUp;
+import com.astrogreg.gregpacks.network.GregPacksNetwork;
+import dev.emi.emi.api.recipe.EmiPlayerInventory;
+import dev.emi.emi.api.recipe.EmiRecipe;
+import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;
+import dev.emi.emi.api.recipe.handler.EmiCraftContext;
+import dev.emi.emi.api.recipe.handler.StandardRecipeHandler;
+import dev.emi.emi.api.stack.EmiIngredient;
+import dev.emi.emi.api.stack.EmiStack;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+public class PackCraftingMenuHandler implements StandardRecipeHandler<CraftingMenu> {
+
+    private static final int GRID_START = 1;
+    private static final int GRID_END = 10;
+
+    @Override
+    public boolean supportsRecipe(EmiRecipe recipe) {
+        return recipe.getCategory() == VanillaEmiRecipeCategories.CRAFTING && recipe.supportsRecipeTree();
+    }
+
+    @Override
+    public List<Slot> getInputSources(CraftingMenu menu) {
+        return new ArrayList<>(menu.slots.subList(GRID_START, menu.slots.size()));
+    }
+
+    @Override
+    public List<Slot> getCraftingSlots(CraftingMenu menu) {
+        return new ArrayList<>(menu.slots.subList(GRID_START, GRID_END));
+    }
+
+    @Override
+    public @Nullable Slot getOutputSlot(CraftingMenu menu) {
+        return menu.slots.get(0);
+    }
+
+    @Override
+    public EmiPlayerInventory getInventory(AbstractContainerScreen<CraftingMenu> screen) {
+        List<EmiStack> stacks = new ArrayList<>();
+        for (Slot slot : getInputSources(screen.getMenu())) stacks.add(EmiStack.of(slot.getItem()));
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && !mc.player.isCreative()) {
+            ItemStack worn = WornPackHelper.find(mc.player);
+            if (!worn.isEmpty()) {
+                for (ItemStack s : PackTopUp.readPackStacks(worn)) stacks.add(EmiStack.of(s));
+            }
+        }
+        return new EmiPlayerInventory(stacks);
+    }
+
+    @Override
+    public boolean craft(EmiRecipe recipe, EmiCraftContext<CraftingMenu> context) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player.isCreative()) return fill(recipe, context);
+        if (PackTopUpClient.isPending()) return true;
+
+        ItemStack worn = WornPackHelper.find(mc.player);
+        if (worn.isEmpty()) return fill(recipe, context);
+        List<ItemStack> packStacks = PackTopUp.readPackStacks(worn);
+        if (packStacks.isEmpty()) return fill(recipe, context);
+
+        CraftingMenu menu = context.getScreenHandler();
+        List<PackTopUp.Request> requests = buildRequests(recipe, context.getAmount(), menu, packStacks);
+        if (requests.isEmpty()) return fill(recipe, context);
+
+        mc.setScreen(context.getScreen());
+        PackTopUpClient.begin(menu.containerId, () -> {
+            if (mc.screen == context.getScreen() && mc.player != null && mc.player.containerMenu == menu) {
+                fill(recipe, context);
+            }
+        });
+        GregPacksNetwork.CHANNEL.sendToServer(new CPacketPackTopUp(menu.containerId, requests));
+        return true;
+    }
+
+    private boolean fill(EmiRecipe recipe, EmiCraftContext<CraftingMenu> context) {
+        return StandardRecipeHandler.super.craft(recipe, context);
+    }
+
+    private static final class Group {
+        final Set<Item> items;
+        long need;
+
+        Group(Set<Item> items) {
+            this.items = items;
+        }
+    }
+
+    // One request per distinct ingredient, only where the menu is short and the pack has a match
+    private static List<PackTopUp.Request> buildRequests(EmiRecipe recipe, int amount, CraftingMenu menu,
+                                                         List<ItemStack> packStacks) {
+        Map<String, Group> groups = new LinkedHashMap<>();
+        for (EmiIngredient ing : recipe.getInputs()) {
+            if (ing.isEmpty()) continue;
+            Set<Item> items = ing.getEmiStacks().stream()
+                    .map(EmiStack::getItemStack)
+                    .filter(s -> !s.isEmpty())
+                    .map(ItemStack::getItem)
+                    .collect(Collectors.toSet());
+            if (items.isEmpty()) continue;
+            String key = items.stream().map(i -> String.valueOf(ForgeRegistries.ITEMS.getKey(i))).sorted()
+                    .collect(Collectors.joining(","));
+            groups.computeIfAbsent(key, k -> new Group(items)).need += Math.max(1L, ing.getAmount()) * amount;
+        }
+
+        List<PackTopUp.Request> out = new ArrayList<>();
+        for (Group g : groups.values()) {
+            long have = 0;
+            for (int i = GRID_START; i < menu.slots.size(); i++) {
+                ItemStack s = menu.slots.get(i).getItem();
+                if (!s.isEmpty() && g.items.contains(s.getItem())) have += s.getCount();
+            }
+            if (have >= g.need) continue;
+
+            List<Item> candidates = new ArrayList<>();
+            for (ItemStack s : packStacks) {
+                if (g.items.contains(s.getItem()) && !candidates.contains(s.getItem())) candidates.add(s.getItem());
+            }
+            if (candidates.isEmpty()) continue;
+            if (candidates.size() > PackTopUp.MAX_CANDIDATES) {
+                candidates = new ArrayList<>(candidates.subList(0, PackTopUp.MAX_CANDIDATES));
+            }
+            out.add(new PackTopUp.Request(candidates, (int) Math.min(g.need, PackTopUp.MAX_NEED)));
+            if (out.size() >= PackTopUp.MAX_REQUESTS) break;
+        }
+        return out;
+    }
+}

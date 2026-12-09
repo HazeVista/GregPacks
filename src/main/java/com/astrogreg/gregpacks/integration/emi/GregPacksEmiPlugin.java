@@ -1,6 +1,7 @@
 package com.astrogreg.gregpacks.integration.emi;
 
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
@@ -19,7 +20,10 @@ public class GregPacksEmiPlugin implements EmiPlugin {
     public void register(EmiRegistry registry) {
         registry.addRecipeHandler(GregPacksMenus.OMNIPACK_MENU.get(), new CraftingRecipeHandler());
 
-        // Keeps EMI panels off the OmniPack UI
+        // In-world crafting table fill that can pull from the worn pack
+        registry.addRecipeHandler(MenuType.CRAFTING, new PackCraftingMenuHandler());
+
+        // keep EMI panels off the OmniPack UI
         registry.addExclusionArea(OmniPackScreen.class, (screen, consumer) -> {
             for (Rect2i area : screen.getExclusionAreas()) {
                 consumer.accept(new Bounds(area.getX(), area.getY(), area.getWidth(), area.getHeight()));

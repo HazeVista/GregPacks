@@ -46,7 +46,7 @@ public class OmniPackBlockItem extends BlockItem implements ICurioItem, Equipabl
 
     @Override
     public boolean canEquip(SlotContext slotContext, ItemStack stack) {
-        return slotContext.identifier().equals("back");
+        return slotContext.identifier().equals("back") && !slotContext.cosmetic();
     }
 
     @Override
@@ -73,8 +73,8 @@ public class OmniPackBlockItem extends BlockItem implements ICurioItem, Equipabl
 
     @Override
     public @NotNull InteractionResultHolder<ItemStack> use(
-                                                           @NotNull Level level, @NotNull Player player,
-                                                           @NotNull InteractionHand hand) {
+            @NotNull Level level, @NotNull Player player,
+            @NotNull InteractionHand hand) {
         if (!player.isShiftKeyDown()) {
             if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
                 ItemStack stack = player.getItemInHand(hand);

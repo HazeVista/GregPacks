@@ -9,6 +9,6 @@ public class OmniPackCurioHandler implements ICurioItem {
 
     @Override
     public boolean canEquip(SlotContext slotContext, ItemStack stack) {
-        return slotContext.identifier().equals("back");
+        return slotContext.identifier().equals("back") && !slotContext.cosmetic();
     }
 }
