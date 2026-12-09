@@ -1,6 +1,5 @@
 package com.astrogreg.gregpacks.common.data.config.helpers;
 
-import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;
@@ -9,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.item.UpgradeItem;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeType;
 

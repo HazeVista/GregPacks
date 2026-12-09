@@ -33,13 +33,13 @@ import com.astrogreg.gregpacks.common.data.energy.OmniPackCharger;
 import com.astrogreg.gregpacks.common.data.fluid.FluidNBTHelper;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.item.UpgradeItem;
-import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
+import com.astrogreg.gregpacks.common.data.tag.PackTags;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeCategory;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeType;
-import com.astrogreg.gregpacks.common.data.util.helpers.CraftingToolHelper;
 import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
-import com.astrogreg.gregpacks.common.data.tag.PackTags;
+import com.astrogreg.gregpacks.common.data.util.helpers.CraftingToolHelper;
+import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.common.registry.GregPacksMenus;
 
 import java.util.List;
@@ -476,7 +476,8 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return hasToolbelt() && !PackTags.isPackBlocked(stack, hasOversize()) && ToolbeltHelper.isAllowed(stack) &&
+                    return hasToolbelt() && !PackTags.isPackBlocked(stack, hasOversize()) &&
+                            ToolbeltHelper.isAllowed(stack) &&
                             super.mayPlace(stack);
                 }
             });
@@ -825,24 +826,24 @@ public class OmniPackMenu extends AbstractContainerMenu {
             }
         } else if (chargingSlotStart >= 0 && index >= chargingSlotStart &&
                 index < chargingSlotStart + chargingSlots) {
-            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-        } else
-        if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
-                index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
-            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-        } else {
-            if (slotStack.getItem() instanceof UpgradeItem) {
-                if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
-                    if (!player.level().isClientSide) {
-                        if (DisabledModules.isDisabled(slotStack)) notifyModuleDisabled(player);
-                        else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
+                    if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+                } else
+            if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
+                    index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
+                        if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+                    } else {
+                        if (slotStack.getItem() instanceof UpgradeItem) {
+                            if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
+                                if (!player.level().isClientSide) {
+                                    if (DisabledModules.isDisabled(slotStack)) notifyModuleDisabled(player);
+                                    else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
+                                }
+                                return ItemStack.EMPTY;
+                            }
+                        } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
+                            return ItemStack.EMPTY;
+                        }
                     }
-                    return ItemStack.EMPTY;
-                }
-            } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
-                return ItemStack.EMPTY;
-            }
-        }
 
         if (slotStack.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();

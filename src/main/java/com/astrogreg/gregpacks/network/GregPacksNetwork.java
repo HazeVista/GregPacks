@@ -1,19 +1,19 @@
 package com.astrogreg.gregpacks.network;
 
-import com.astrogreg.gregpacks.network.config.CPacketFeedingConfig;
-import com.astrogreg.gregpacks.network.config.CPacketMagnetConfig;
-import com.astrogreg.gregpacks.network.config.CPacketVoidConfig;
-import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackConfig;
-import com.astrogreg.gregpacks.network.config.CPacketJetpackControl;
-import com.astrogreg.gregpacks.network.jetpack.SPacketJetpackThrust;
-import com.astrogreg.gregpacks.network.config.CPacketToolbeltConfig;
-import com.astrogreg.gregpacks.network.toolbelt.CPacketToolbeltSwap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 import com.astrogreg.gregpacks.GregPacks;
+import com.astrogreg.gregpacks.network.config.CPacketFeedingConfig;
+import com.astrogreg.gregpacks.network.config.CPacketJetpackControl;
+import com.astrogreg.gregpacks.network.config.CPacketMagnetConfig;
+import com.astrogreg.gregpacks.network.config.CPacketToolbeltConfig;
+import com.astrogreg.gregpacks.network.config.CPacketVoidConfig;
+import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackConfig;
+import com.astrogreg.gregpacks.network.jetpack.SPacketJetpackThrust;
+import com.astrogreg.gregpacks.network.toolbelt.CPacketToolbeltSwap;
 
 @SuppressWarnings("all")
 public class GregPacksNetwork {

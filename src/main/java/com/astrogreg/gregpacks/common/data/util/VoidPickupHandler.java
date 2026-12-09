@@ -1,6 +1,5 @@
 package com.astrogreg.gregpacks.common.data.util;
 
-import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -15,6 +14,7 @@ import com.astrogreg.gregpacks.common.data.config.helpers.VoidConfigHelper;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 
 @Mod.EventBusSubscriber(modid = GregPacks.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class VoidPickupHandler {

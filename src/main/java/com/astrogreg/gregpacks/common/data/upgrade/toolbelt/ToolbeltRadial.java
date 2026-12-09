@@ -1,6 +1,5 @@
 package com.astrogreg.gregpacks.common.data.upgrade.toolbelt;
 
-import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -20,8 +19,9 @@ import net.minecraftforge.fml.common.Mod;
 
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
-import com.astrogreg.gregpacks.network.toolbelt.CPacketToolbeltSwap;
+import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
+import com.astrogreg.gregpacks.network.toolbelt.CPacketToolbeltSwap;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;

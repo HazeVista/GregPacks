@@ -1,7 +1,5 @@
 package com.astrogreg.gregpacks.common.data.util;
 
-import com.astrogreg.gregpacks.common.data.util.helpers.FeedingHelper;
-import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -27,10 +25,12 @@ import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 import com.astrogreg.gregpacks.common.data.item.OmniPackItem;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.common.data.util.helpers.FeedingHelper;
+import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
-import com.astrogreg.gregpacks.network.config.CPacketJetpackControl;
 import com.astrogreg.gregpacks.network.CPacketKeyState;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
+import com.astrogreg.gregpacks.network.config.CPacketJetpackControl;
 import com.astrogreg.gregpacks.network.jetpack.SPacketJetpackThrust;
 
 import java.util.List;

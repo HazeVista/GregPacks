@@ -1,6 +1,5 @@
 package com.astrogreg.gregpacks.common.data.upgrade.toolbelt;
 
-import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.gregtechceu.gtceu.api.capability.GTCapabilityHelper;
 import com.gregtechceu.gtceu.api.capability.IElectricItem;
 import com.gregtechceu.gtceu.api.item.IGTTool;
@@ -25,8 +24,9 @@ import com.astrogreg.gregpacks.common.data.config.helpers.ToolbeltConfigHelper;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
-import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.common.data.tag.PackTags;
+import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;

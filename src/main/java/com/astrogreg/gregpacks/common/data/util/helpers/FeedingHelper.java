@@ -6,8 +6,8 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import com.astrogreg.gregpacks.common.data.config.helpers.FeedingConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
+import com.astrogreg.gregpacks.common.data.config.helpers.FeedingConfigHelper;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.integration.tfc.LunchBoxAccess;

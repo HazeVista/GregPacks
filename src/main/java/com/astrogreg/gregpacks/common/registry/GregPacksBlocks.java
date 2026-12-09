@@ -13,7 +13,7 @@ import com.tterrag.registrate.util.entry.BlockEntry;
 public class GregPacksBlocks {
 
     public static final BlockEntry<OmniPackBlock> BASIC_OMNIPACK_BLOCK = GregPacks.REGISTRATE.block("basic_omnipack",
-                    props -> new OmniPackBlock(OmniPackTier.BASIC, props))
+            props -> new OmniPackBlock(OmniPackTier.BASIC, props))
             .properties(p -> p.strength(2f).sound(SoundType.WOOL).noOcclusion())
             .blockstate((ctx, prov) -> {})
             .item(OmniPackBlockItem::new)
@@ -36,7 +36,7 @@ public class GregPacksBlocks {
             .register();
 
     public static final BlockEntry<OmniPackBlock> ELITE_OMNIPACK_BLOCK = GregPacks.REGISTRATE.block("elite_omnipack",
-                    props -> new OmniPackBlock(OmniPackTier.ELITE, props))
+            props -> new OmniPackBlock(OmniPackTier.ELITE, props))
             .properties(p -> p.strength(2f).sound(SoundType.WOOL).noOcclusion())
             .blockstate((ctx, prov) -> {})
             .item(OmniPackBlockItem::new)
