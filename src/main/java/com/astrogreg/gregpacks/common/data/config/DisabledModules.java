@@ -11,17 +11,16 @@ import com.astrogreg.gregpacks.common.data.item.UpgradeItem;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 
-/**
- * Reads the "disabledModules" config entry (comma separated module item ids, e.g. "crafting_module, jetpack_module_1").
- * The parsed set is cached and only rebuilt when the config string changes.
- */
 public final class DisabledModules {
 
     private record Parsed(String raw, Set<String> ids) {}
 
+    private static final Pattern ARRAY_TEXT = Pattern.compile("\\[L[\\w.$]+;@[0-9a-fA-F]+");
+
     private static volatile Parsed parsed = new Parsed(null, Set.of());
-    private static boolean validated = false;
+    private static volatile boolean validated = false;
 
     private DisabledModules() {}
 
@@ -33,10 +32,18 @@ public final class DisabledModules {
         Parsed current = parsed;
         if (raw.equals(current.raw())) return current.ids();
 
+        String source = raw;
+        if (ARRAY_TEXT.matcher(raw).find()) {
+            source = new GregPacksConfig.UpgradeConfigs().disabledModules;
+            GregPacks.LOGGER.warn(
+                    "disabledModules holds array text ('{}') instead of a module list. Using the default '{}'. Fix or delete the disabledModules line in the gregpacks config file.",
+                    raw, source);
+        }
+
         Set<String> result = new HashSet<>();
-        for (String part : raw.split("[,;\\s]+")) {
+        String prefix = GregPacks.MOD_ID + ":";
+        for (String part : source.split("[,;\\s]+")) {
             String id = part.trim().toLowerCase(Locale.ROOT);
-            String prefix = GregPacks.MOD_ID + ":";
             if (id.startsWith(prefix)) id = id.substring(prefix.length());
             if (id.isEmpty()) continue;
             if (!id.matches("[a-z0-9/._-]+")) {
@@ -50,7 +57,8 @@ public final class DisabledModules {
         return result;
     }
 
-    /** id is the item's registry path, for example "crafting_module". */
+    // ---- queries ----
+
     public static boolean isDisabled(String id) {
         return ids().contains(id);
     }
@@ -65,7 +73,8 @@ public final class DisabledModules {
         return !stack.isEmpty() && isDisabled(stack.getItem());
     }
 
-    /** Logs a warning for every id in the config that is not a GregPacks module. Runs once. */
+    // ---- validation ----
+
     public static void validate() {
         if (validated) return;
         validated = true;
