@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.common.data.toolbelt.client;
+package com.astrogreg.gregpacks.common.data.toolbelt;
 
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -19,8 +19,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
-import com.astrogreg.gregpacks.common.data.toolbelt.ToolbeltHelper;
-import com.astrogreg.gregpacks.network.CPacketToolbeltSwap;
+import com.astrogreg.gregpacks.network.toolbelt.CPacketToolbeltSwap;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
@@ -91,14 +90,19 @@ public final class ToolbeltRadial {
             } else if (mc.screen != null || !mc.isWindowActive()) {
                 open = false;
             } else if (!down) {
-                release(mc, player);
+                commit(mc, player);
             }
             wasDown = down;
         }
 
         @SubscribeEvent
         public static void onMouseButton(InputEvent.MouseButton.Pre event) {
-            if (open) event.setCanceled(true);
+            if (!open) return;
+            event.setCanceled(true);
+            if (event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT || event.getAction() != GLFW.GLFW_PRESS) return;
+            Minecraft mc = Minecraft.getInstance();
+            LocalPlayer player = mc.player;
+            if (player != null && hover >= 0) commit(mc, player);
         }
 
         @SubscribeEvent
@@ -131,7 +135,7 @@ public final class ToolbeltRadial {
         mc.mouseHandler.releaseMouse();
     }
 
-    private static void release(Minecraft mc, LocalPlayer player) {
+    private static void commit(Minecraft mc, LocalPlayer player) {
         int sel = hover;
         close(mc);
         if (sel < 0) return;
