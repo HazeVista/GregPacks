@@ -30,6 +30,7 @@ import com.astrogreg.gregpacks.common.data.config.helpers.ToolbeltConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.helpers.VoidConfigHelper;
 import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.network.CPacketFluidInteract;
+import com.astrogreg.gregpacks.network.CPacketStoneCutter;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
 import com.astrogreg.gregpacks.network.config.CPacketFeedingConfig;
 import com.astrogreg.gregpacks.network.config.CPacketMagnetConfig;
@@ -581,11 +582,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         }
         int index = stoneCellAt(mx, my);
         if (index >= 0) {
-            int id = OmniPackMenu.BUTTON_STONE_CUTTER_BASE + index;
-            if (menu.clickMenuButton(minecraft.player, id)) {
+            if (menu.selectStoneRecipe(index)) {
                 minecraft.getSoundManager()
                         .play(SimpleSoundInstance.forUI(SoundEvents.UI_STONECUTTER_SELECT_RECIPE, 1.0F));
-                minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+                GregPacksNetwork.CHANNEL.sendToServer(new CPacketStoneCutter(index));
             }
             return true;
         }

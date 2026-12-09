@@ -80,7 +80,6 @@ public class OmniPackMenu extends AbstractContainerMenu {
     private int toolbeltSlotStart = -1;
 
     // Stone cutter module
-    public static final int BUTTON_STONE_CUTTER_BASE = 1000;
     private final OmniPackInventory stoneCutterInventory;
     private final ResultContainer stoneCutterResult = new ResultContainer();
     private final DataSlot selectedStoneRecipe = DataSlot.standalone();
@@ -193,7 +192,8 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack);
+                    return !(stack.getItem() instanceof UpgradeItem) &&
+                            !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack);
                 }
             });
         }
@@ -405,6 +405,13 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
     private boolean isValidStoneRecipeIndex(int index) {
         return index >= 0 && index < stoneRecipes.size();
+    }
+
+    public boolean selectStoneRecipe(int index) {
+        if (!hasStoneCutter() || !isValidStoneRecipeIndex(index)) return false;
+        selectedStoneRecipe.set(index);
+        setupStoneCutterResult();
+        return true;
     }
 
     private void setupStoneCutterResult() {
@@ -1067,15 +1074,6 @@ public class OmniPackMenu extends AbstractContainerMenu {
             }
             craftData.set(1, replaceStone ? 1 : 0);
             return true;
-        }
-        if (id >= BUTTON_STONE_CUTTER_BASE) {
-            int index = id - BUTTON_STONE_CUTTER_BASE;
-            if (hasStoneCutter() && isValidStoneRecipeIndex(index)) {
-                selectedStoneRecipe.set(index);
-                setupStoneCutterResult();
-                return true;
-            }
-            return false;
         }
         return super.clickMenuButton(player, id);
     }

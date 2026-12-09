@@ -112,5 +112,11 @@ public class GregPacksNetwork {
                 .decoder(SPacketPackTopUp::decode)
                 .consumerMainThread(SPacketPackTopUp::handle)
                 .add();
+
+        CHANNEL.messageBuilder(CPacketStoneCutter.class, 14, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CPacketStoneCutter::encode)
+                .decoder(CPacketStoneCutter::decode)
+                .consumerMainThread(CPacketStoneCutter::handle)
+                .add();
     }
 }
