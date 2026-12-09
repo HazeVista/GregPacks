@@ -781,8 +781,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     public void render(@NotNull GuiGraphics g, int mx, int my, float pt) {
         refreshPanel();
         renderBackground(g);
-        super.render(g, mx, my, pt);
         renderPanel(g, mx, my);
+        super.render(g, mx, my, pt);
         renderRailIcons(g);
         renderTanks(g, mx, my);
         renderTooltip(g, mx, my);
@@ -877,7 +877,6 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             HideableSlot s = menu.getHideableSlot(i);
             if (s.isVisible()) slotInset(g, leftPos + s.x - 1, topPos + s.y - 1);
         }
-        renderTHEHover(g, uStart, uEnd);
     }
 
     private void renderCraftPanel(GuiGraphics g) {
@@ -899,7 +898,6 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             slotInset(g, leftPos + rs.x - 1, topPos + rs.y - 1);
         }
 
-        if (gridStart >= 0) renderTHEHover(g, gridStart, gridStart + 10);
 
         // Replace Items toggle
         boolean replace = menu.isReplaceItems();
@@ -916,10 +914,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (laidOut != Panel.CRAFTING) return;
         if (!inRect(mx, my, panelX + UP_PAD, panelY + CRAFT_TOGGLE_Y, panelW - UP_PAD * 2, CRAFT_TOGGLE_H)) return;
         g.renderTooltip(font, List.of(
-                Component.literal("Replace Items"),
-                Component.literal("\u00a77When a crafting tool breaks, the same item (or"),
-                Component.literal("\u00a77another tool of the same type) is taken from"),
-                Component.literal("\u00a77the pack's item slots and put back in the grid.")),
+                        Component.literal("Replace Items"),
+                        Component.literal("\u00a77When a crafting tool breaks, the same item (or"),
+                        Component.literal("\u00a77another tool of the same type) is taken from"),
+                        Component.literal("\u00a77the pack's item slots and put back in the grid.")),
                 Optional.empty(), mx, my);
     }
 
@@ -927,7 +925,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         g.drawString(font, Component.translatable("container.gregpacks.charging.per_item"),
                 panelX + UP_PAD, panelY + 5, C_TEXT, false);
         g.drawString(font, Component.translatable("container.gregpacks.charging.rate",
-                String.format(java.util.Locale.ROOT, "%,d", menu.getSyncedChargeRate())),
+                        String.format(java.util.Locale.ROOT, "%,d", menu.getSyncedChargeRate())),
                 panelX + UP_PAD, panelY + 16, C_TEXT, false);
 
         int start = menu.getChargingSlotStart();
@@ -936,7 +934,6 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             HideableSlot s = menu.getHideableSlot(start + i);
             if (s.isVisible()) slotInset(g, leftPos + s.x - 1, topPos + s.y - 1);
         }
-        renderTHEHover(g, start, start + menu.getChargingSlots());
     }
 
     private void renderJetpackPanel(GuiGraphics g) {
@@ -1008,11 +1005,11 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (laidOut != Panel.MAGNET) return;
         if (inRuleArea(mx, my)) {
             g.renderTooltip(font, List.of(
-                    Component.translatable("container.gregpacks.void.rules.help.title"),
-                    Component.translatable("container.gregpacks.void.rules.help.case"),
-                    Component.translatable("container.gregpacks.void.rules.help.item"),
-                    Component.translatable("container.gregpacks.void.rules.help.tag"),
-                    Component.translatable("container.gregpacks.void.rules.help.full")),
+                            Component.translatable("container.gregpacks.void.rules.help.title"),
+                            Component.translatable("container.gregpacks.void.rules.help.case"),
+                            Component.translatable("container.gregpacks.void.rules.help.item"),
+                            Component.translatable("container.gregpacks.void.rules.help.tag"),
+                            Component.translatable("container.gregpacks.void.rules.help.full")),
                     Optional.empty(), mx, my);
             return;
         }
@@ -1067,13 +1064,13 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         ItemStack f = FeedingConfigHelper.getPriorityItem(getFeedingModule());
         if (f.isEmpty()) {
             g.renderTooltip(font, List.of(
-                    Component.translatable("container.gregpacks.feeding.tooltip.priority"),
-                    Component.translatable("container.gregpacks.void.tooltip.add")),
+                            Component.translatable("container.gregpacks.feeding.tooltip.priority"),
+                            Component.translatable("container.gregpacks.void.tooltip.add")),
                     Optional.empty(), mx, my);
         } else {
             g.renderTooltip(font, List.of(
-                    f.getHoverName(),
-                    Component.translatable("container.gregpacks.void.tooltip.clear")),
+                            f.getHoverName(),
+                            Component.translatable("container.gregpacks.void.tooltip.clear")),
                     Optional.empty(), mx, my);
         }
     }
@@ -1149,8 +1146,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         }
         if (menu.hasVoid2() && inRect(mx, my, px + pw - UP_PAD - VOID_MODE_W, py + 22, VOID_MODE_W, MAGNET_BTN_H)) {
             g.renderTooltip(font, List.of(
-                    Component.translatable("container.gregpacks.void.tooltip.normal"),
-                    Component.translatable("container.gregpacks.void.tooltip.inverse")),
+                            Component.translatable("container.gregpacks.void.tooltip.normal"),
+                            Component.translatable("container.gregpacks.void.tooltip.inverse")),
                     Optional.empty(), mx, my);
             return;
         }
@@ -1158,12 +1155,12 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         // short regex help over the label and the rule fields
         if (inRuleArea(mx, my)) {
             g.renderTooltip(font, List.of(
-                    Component.translatable("container.gregpacks.void.rules.help.title"),
-                    Component.translatable("container.gregpacks.void.rules.help.case"),
-                    Component.translatable("container.gregpacks.void.rules.help.item"),
-                    Component.translatable("container.gregpacks.void.rules.help.tag"),
-                    Component.translatable("container.gregpacks.void.rules.help.full"),
-                    Component.translatable("container.gregpacks.void.rules.help.union")),
+                            Component.translatable("container.gregpacks.void.rules.help.title"),
+                            Component.translatable("container.gregpacks.void.rules.help.case"),
+                            Component.translatable("container.gregpacks.void.rules.help.item"),
+                            Component.translatable("container.gregpacks.void.rules.help.tag"),
+                            Component.translatable("container.gregpacks.void.rules.help.full"),
+                            Component.translatable("container.gregpacks.void.rules.help.union")),
                     Optional.empty(), mx, my);
             return;
         }
@@ -1193,15 +1190,14 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             HideableSlot s = menu.getHideableSlot(start + i);
             if (s.isVisible()) slotInset(g, leftPos + s.x - 1, topPos + s.y - 1);
         }
-        renderTHEHover(g, start, start + ToolbeltHelper.SLOTS);
     }
 
     private void renderToolbeltTooltip(GuiGraphics g, int mx, int my) {
         if (laidOut != Panel.TOOLBELT) return;
         if (inRect(mx, my, panelX + panelW - UP_PAD - TB_BTN_W, panelY + 4, TB_BTN_W, MAGNET_BTN_H)) {
             g.renderTooltip(font, List.of(
-                    Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.1"),
-                    Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.2")),
+                            Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.1"),
+                            Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.2")),
                     Optional.empty(), mx, my);
         }
     }
@@ -1223,13 +1219,6 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (!pressed) raised(g, x, y, 10, 10);
         else sunken(g, x, y, 10, 10);
         g.drawString(font, label, x + (label.equals("+") ? 2 : 3), y + (pressed ? 2 : 1), textColor, false);
-    }
-
-    private void renderTHEHover(GuiGraphics g, int startIndex, int endIndex) {
-        if (hoveredSlot == null || !hoveredSlot.isActive()) return;
-        if (hoveredSlot.index >= startIndex && hoveredSlot.index < endIndex) {
-            renderSlotHighlight(g, leftPos + hoveredSlot.x, topPos + hoveredSlot.y, 0);
-        }
     }
 
     // Tanks
@@ -1275,9 +1264,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             Fluid fl = menu.getSyncedFluid();
             String nm = fl != null ? fl.getFluidType().getDescription().getString() : "Empty";
             g.renderTooltip(font, List.of(
-                    Component.literal("§bFluid: " + nm),
-                    Component.literal(amt + " / " + cap + " mB"),
-                    Component.literal("§7Left-click to fill, Right-click to drain")),
+                            Component.literal("§bFluid: " + nm),
+                            Component.literal(amt + " / " + cap + " mB"),
+                            Component.literal("§7Left-click to fill, Right-click to drain")),
                     Optional.empty(), mx, my);
         }
 
@@ -1293,8 +1282,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         tankGlass(g, ex, ty);
         if (inRect(mx, my, ex, ty, TANK_W, TANK_H)) {
             g.renderTooltip(font, List.of(
-                    Component.literal("§6Energy (EU)"),
-                    Component.literal(eu + " / " + euMax + " EU")),
+                            Component.literal("§6Energy (EU)"),
+                            Component.literal(eu + " / " + euMax + " EU")),
                     Optional.empty(), mx, my);
         }
     }
@@ -1474,10 +1463,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
                 return true;
             } else if (menu.hasVoid2() &&
                     inRect(mx, my, px + pw - UP_PAD - VOID_MODE_W, py + 22, VOID_MODE_W, MAGNET_BTN_H)) {
-                        clearRuleFocus();
-                        sendVoid(CPacketVoidConfig.TOGGLE_INVERSE, 0, 9);
-                        return true;
-                    }
+                clearRuleFocus();
+                sendVoid(CPacketVoidConfig.TOGGLE_INVERSE, 0, 9);
+                return true;
+            }
             int slot = voidSlotAt(mx, my);
             if (slot >= 0) {
                 clearRuleFocus();
