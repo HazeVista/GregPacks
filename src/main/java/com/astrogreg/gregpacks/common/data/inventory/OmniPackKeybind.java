@@ -10,7 +10,7 @@ import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
-import com.astrogreg.gregpacks.network.CPacketJetpackControl;
+import com.astrogreg.gregpacks.network.config.CPacketJetpackControl;
 import com.astrogreg.gregpacks.network.CPacketKeyState;
 import com.astrogreg.gregpacks.network.CPacketOpenOmniPack;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;

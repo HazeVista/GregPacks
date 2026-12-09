@@ -29,12 +29,12 @@ import com.astrogreg.gregpacks.common.data.config.MagnetConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.ToolbeltConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.VoidConfigHelper;
 import com.astrogreg.gregpacks.common.data.toolbelt.ToolbeltHelper;
-import com.astrogreg.gregpacks.network.CPacketFeedingConfig;
+import com.astrogreg.gregpacks.network.config.CPacketFeedingConfig;
 import com.astrogreg.gregpacks.network.CPacketFluidInteract;
-import com.astrogreg.gregpacks.network.CPacketJetpackConfig;
-import com.astrogreg.gregpacks.network.CPacketMagnetConfig;
-import com.astrogreg.gregpacks.network.CPacketToolbeltConfig;
-import com.astrogreg.gregpacks.network.CPacketVoidConfig;
+import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackConfig;
+import com.astrogreg.gregpacks.network.config.CPacketMagnetConfig;
+import com.astrogreg.gregpacks.network.config.CPacketToolbeltConfig;
+import com.astrogreg.gregpacks.network.config.CPacketVoidConfig;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
 import org.jetbrains.annotations.NotNull;
 

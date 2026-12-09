@@ -26,10 +26,10 @@ import com.astrogreg.gregpacks.common.data.item.OmniPackItem;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
-import com.astrogreg.gregpacks.network.CPacketJetpackControl;
+import com.astrogreg.gregpacks.network.config.CPacketJetpackControl;
 import com.astrogreg.gregpacks.network.CPacketKeyState;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
-import com.astrogreg.gregpacks.network.SPacketJetpackThrust;
+import com.astrogreg.gregpacks.network.jetpack.SPacketJetpackThrust;
 
 import java.util.List;
 import java.util.Map;
