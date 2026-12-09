@@ -91,6 +91,11 @@ public final class ToolbeltHelper {
         return new UpgradeEffects(worn.tier(), upgrades).hasToolbelt;
     }
 
+    public static boolean hasOversize(WornPack worn) {
+        OmniPackInventory upgrades = OmniPackInventory.fromUpgradeItem(worn.stack(), worn.tier().defaultMaxUpgrades);
+        return new UpgradeEffects(worn.tier(), upgrades).hasOversize;
+    }
+
     public static void notifyBlocked(Player player) {
         player.displayClientMessage(Component.translatable("message.gregpacks.toolbelt_blocked"), true);
     }
@@ -104,7 +109,7 @@ public final class ToolbeltHelper {
         if (worn == null || !hasToolbelt(worn)) return false;
 
         ItemStack held = player.getMainHandItem();
-        if (!canHold(held)) {
+        if (!canHold(held) || (!held.isEmpty() && PackTags.isPackBlocked(held, hasOversize(worn)))) {
             notifyBlocked(player);
             return false;
         }

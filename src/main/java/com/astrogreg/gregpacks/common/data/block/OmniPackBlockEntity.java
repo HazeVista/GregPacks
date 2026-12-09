@@ -35,6 +35,7 @@ import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.common.data.upgrade.UpgradeType;
 import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
 import com.astrogreg.gregpacks.common.registry.GregPacksBlockEntities;
 import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
@@ -69,6 +70,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         this.tier = tier;
         this.packInventory = new OmniPackInventory(tier.defaultSlots);
         this.upgradeInventory = new OmniPackInventory(tier.defaultMaxUpgrades);
+        bindOversize(packInventory);
 
         this.itemCap = LazyOptional.of(() -> new InvWrapper(packInventory));
 
@@ -141,6 +143,10 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         });
     }
 
+    private void bindOversize(OmniPackInventory inv) {
+        inv.setOversizeAllowed(() -> UpgradeEffects.hasInstalled(upgradeInventory, UpgradeType.OVERSIZE));
+    }
+
     private static int toFe(long eu) {
         long ratio = Math.max(1, ConfigHolder.INSTANCE.compat.energy.euToFeRatio);
         if (eu > Integer.MAX_VALUE / ratio) return Integer.MAX_VALUE;
@@ -159,6 +165,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         // Ensure inventory size matches upgrades before opening
         if (effects.totalSlots != packInventory.getContainerSize()) {
             OmniPackInventory resized = new OmniPackInventory(effects.totalSlots);
+            bindOversize(resized);
             for (int i = 0; i < Math.min(effects.totalSlots, packInventory.getContainerSize()); i++) {
                 resized.setItem(i, packInventory.getItem(i));
             }
@@ -187,6 +194,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
 
         this.packInventory = OmniPackInventory.fromItem(stack, effects.totalSlots);
         this.upgradeInventory = OmniPackInventory.fromUpgradeItem(stack, tier.defaultMaxUpgrades);
+        bindOversize(this.packInventory);
         this.chargingInventory = OmniPackInventory.fromChargingItem(stack, OmniPackCharger.MAX_SLOTS);
         this.toolbeltInventory = OmniPackInventory.fromToolbeltItem(stack, ToolbeltHelper.SLOTS);
         this.stoneCutterInventory = OmniPackInventory.fromStoneCutterItem(stack, 1);

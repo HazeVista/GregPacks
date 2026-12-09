@@ -7,9 +7,12 @@ package com.astrogreg.gregpacks.common.data.upgrade;
  */
 public enum UpgradeCategory {
 
+    // capacity modules
     ITEM_CAPACITY,
     FLUID_CAPACITY,
     ENERGY_CAPACITY,
+
+    // utility modules
     MAGNET,
     JETPACK,
     FEEDING,
@@ -19,7 +22,12 @@ public enum UpgradeCategory {
     CHARGING,
     VOIDING,
     TOOLBELT,
-    PROCESSING(false);
+
+    // non-exclusive
+    PROCESSING(false),
+
+    // TFC compat
+    OVERSIZE;
 
     private final boolean exclusive;
 

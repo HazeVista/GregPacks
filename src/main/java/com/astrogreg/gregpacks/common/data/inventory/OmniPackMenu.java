@@ -188,7 +188,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return !PackTags.isPackBlocked(stack) && super.mayPlace(stack);
+                    return !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack);
                 }
             });
         }
@@ -283,7 +283,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return !PackTags.isPackBlocked(stack) && super.mayPlace(stack);
+                    return !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack);
                 }
 
                 @Override
@@ -328,7 +328,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return hasCharging() && !PackTags.isPackBlocked(stack) &&
+                    return hasCharging() && !PackTags.isPackBlocked(stack, hasOversize()) &&
                             OmniPackCharger.isChargeable(stack) && super.mayPlace(stack);
                 }
             });
@@ -344,7 +344,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return hasStoneCutter() && !PackTags.isPackBlocked(stack) && super.mayPlace(stack);
+                return hasStoneCutter() && !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack);
             }
         });
 
@@ -476,7 +476,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return hasToolbelt() && !PackTags.isPackBlocked(stack) && ToolbeltHelper.isAllowed(stack) &&
+                    return hasToolbelt() && !PackTags.isPackBlocked(stack, hasOversize()) && ToolbeltHelper.isAllowed(stack) &&
                             super.mayPlace(stack);
                 }
             });
@@ -499,6 +499,17 @@ public class OmniPackMenu extends AbstractContainerMenu {
             ItemStack s = upgradeInventory.getItem(i);
             if (!s.isEmpty() && s.getItem() instanceof UpgradeItem u &&
                     u.getUpgradeType().category() == UpgradeCategory.TOOLBELT &&
+                    !DisabledModules.isDisabled(s))
+                return true;
+        }
+        return false;
+    }
+
+    public boolean hasOversize() {
+        for (int i = 0; i < maxUpgrades; i++) {
+            ItemStack s = upgradeInventory.getItem(i);
+            if (!s.isEmpty() && s.getItem() instanceof UpgradeItem u &&
+                    u.getUpgradeType().category() == UpgradeCategory.OVERSIZE &&
                     !DisabledModules.isDisabled(s))
                 return true;
         }
@@ -771,7 +782,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
     @Override
     protected boolean moveItemStackTo(ItemStack stack, int startIndex, int endIndex, boolean reverseDirection) {
-        if (PackTags.isPackBlocked(stack) && startIndex < packSlots && endIndex > 0) return false;
+        if (PackTags.isPackBlocked(stack, hasOversize()) && startIndex < packSlots && endIndex > 0) return false;
         return super.moveItemStackTo(stack, startIndex, endIndex, reverseDirection);
     }
 

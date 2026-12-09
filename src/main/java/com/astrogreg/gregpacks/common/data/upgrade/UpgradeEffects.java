@@ -41,6 +41,7 @@ public class UpgradeEffects {
     public final int voidRules;
     public final ItemStack voidModule;
     public final boolean hasToolbelt;
+    public final boolean hasOversize;
 
     public UpgradeEffects(OmniPackTier tier, OmniPackInventory upgradeInventory) {
         this.installed = collectInstalled(upgradeInventory);
@@ -99,6 +100,7 @@ public class UpgradeEffects {
         this.voidRules = void2 ? VoidConfigHelper.clampRules(cfg.voidModule2Rules) : 0;
         this.voidModule = hasVoid ? VoidConfigHelper.findModule(upgradeInventory) : ItemStack.EMPTY;
         this.hasToolbelt = installed.contains(UpgradeType.TOOLBELT);
+        this.hasOversize = installed.contains(UpgradeType.OVERSIZE);
     }
 
     private static long baseChargeRate(OmniPackTier tier) {
@@ -118,6 +120,10 @@ public class UpgradeEffects {
             default -> base.basicPack.basicPackChargingSlots;
         };
         return Math.max(1, Math.min(n, OmniPackCharger.MAX_SLOTS));
+    }
+
+    public static boolean hasInstalled(OmniPackInventory upgradeInventory, UpgradeType type) {
+        return collectInstalled(upgradeInventory).contains(type);
     }
 
     public boolean has(UpgradeType type) {

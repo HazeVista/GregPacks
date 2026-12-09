@@ -200,10 +200,17 @@ public class GregPacksConfig {
     public static class TFCCompatConfigs {
 
         @Configurable
+        @Configurable.Synchronized
         @Configurable.Comment({
                 "Master switch for all TerraFirmaCraft integration. Does nothing if TFC isn't part of your pack.",
                 "False will turn off all integration.", "Default: true" })
         public boolean enabled = true;
+        @Configurable
+        @Configurable.Synchronized
+        @Configurable.Comment({ "Packs refuse items that TerraFirmaCraft sizes as Huge",
+                "The Oversize Module lets a pack hold them and is disabled if false.",
+                "Default: true" })
+        public boolean blockHugeItems = true;
         @Configurable
         @Configurable.Comment({ "The Feeding Module also eats from TFC Lunch Boxes", "Default: true" })
         public boolean lunchBoxFeeding = true;

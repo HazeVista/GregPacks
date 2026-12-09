@@ -33,7 +33,8 @@ public enum UpgradeType {
     VOID_I(UpgradeCategory.VOIDING),
     VOID_II(UpgradeCategory.VOIDING),
     TOOLBELT(UpgradeCategory.TOOLBELT),
-    PROCESSING(UpgradeCategory.PROCESSING);
+    PROCESSING(UpgradeCategory.PROCESSING),
+    OVERSIZE(UpgradeCategory.OVERSIZE);
 
     private final UpgradeCategory category;
 

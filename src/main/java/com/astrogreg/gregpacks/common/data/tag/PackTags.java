@@ -7,6 +7,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import com.astrogreg.gregpacks.GregPacks;
+import com.astrogreg.gregpacks.integration.tfc.TFCCompat;
 
 public final class PackTags {
 
@@ -21,6 +22,10 @@ public final class PackTags {
 
     public static boolean isPackBlocked(ItemStack stack) {
         return stack.is(CURIOS_BACK) || stack.is(BACKPACK_NOT_ALLOWED);
+    }
+
+    public static boolean isPackBlocked(ItemStack stack, boolean oversizeAllowed) {
+        return isPackBlocked(stack) || (!oversizeAllowed && TFCCompat.isHugeBlocked(stack));
     }
 
     private PackTags() {}

@@ -8,6 +8,8 @@ import net.minecraft.world.item.ItemStack;
 
 import com.astrogreg.gregpacks.common.data.tag.PackTags;
 
+import java.util.function.BooleanSupplier;
+
 public class OmniPackInventory extends SimpleContainer {
 
     private static final String TAG_ITEMS = "Items";
@@ -17,8 +19,15 @@ public class OmniPackInventory extends SimpleContainer {
     private static final String TAG_TOOLBELT = "ToolbeltItems";
     private static final String TAG_STONECUTTER = "StoneCutterItems";
 
+    // whether the owning pack has an Oversize Module
+    private BooleanSupplier oversizeAllowed = () -> false;
+
     public OmniPackInventory(int slots) {
         super(slots);
+    }
+
+    public void setOversizeAllowed(BooleanSupplier supplier) {
+        this.oversizeAllowed = supplier == null ? () -> false : supplier;
     }
 
     /**
@@ -26,7 +35,7 @@ public class OmniPackInventory extends SimpleContainer {
      */
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return !PackTags.isPackBlocked(stack) && super.canPlaceItem(slot, stack);
+        return !PackTags.isPackBlocked(stack, oversizeAllowed.getAsBoolean()) && super.canPlaceItem(slot, stack);
     }
 
     // ItemStack nbt

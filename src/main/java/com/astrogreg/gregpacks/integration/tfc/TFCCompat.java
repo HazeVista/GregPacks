@@ -22,6 +22,14 @@ public final class TFCCompat {
         return ModList.get().isLoaded(LUNCH_BOX_ID);
     }
 
+    // Size limit
+    public static boolean isHugeBlocked(ItemStack stack) {
+        if (stack.isEmpty() || GregPacksConfig.INSTANCE == null) return false;
+        GregPacksConfig.TFCCompatConfigs cfg = GregPacksConfig.INSTANCE.TFCCompatibility;
+        if (!cfg.enabled || !cfg.blockHugeItems) return false;
+        return isTFCLoaded() && TFCItemSize.isHuge(stack);
+    }
+
     // Feeding
     public static boolean feedingActive(Player player) {
         if (!GregPacksConfig.INSTANCE.TFCCompatibility.enabled) return false;

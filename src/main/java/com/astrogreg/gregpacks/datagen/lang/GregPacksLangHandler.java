@@ -118,6 +118,8 @@ public class GregPacksLangHandler {
                 "An upgrade module that can be combined with singleblock machines for portable processing in your OmniPack");
         provider.add("item.gregpacks.toolbelt_module.tooltip",
                 "An upgrade module that adds a 16 slot toolbelt to your OmniPack, with a radial menu for swapping tools");
+        provider.add("item.gregpacks.oversize_module.tooltip",
+                "An upgrade module that allows your OmniPack hold huge items");
 
         // Module tooltip lines
         provider.add("item.gregpacks.module.tooltip.item_slots", "§6Item Slot Increase:§r %s slots");

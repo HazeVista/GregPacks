@@ -134,5 +134,10 @@ public class GregPacksUpgrades {
                     p -> new UpgradeItem(UpgradeType.PROCESSING, "item.gregpacks.processing_module.tooltip"))
             .lang("Processing Module").register();
 
+    public static final ItemEntry<UpgradeItem> OVERSIZE_MODULE = GregPacks.REGISTRATE
+            .item("oversize_module",
+                    p -> new UpgradeItem(UpgradeType.OVERSIZE, "item.gregpacks.oversize_module.tooltip"))
+            .lang("Oversize Module").register();
+
     public static void init() {}
 }

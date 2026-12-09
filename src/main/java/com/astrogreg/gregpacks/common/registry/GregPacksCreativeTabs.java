@@ -55,6 +55,7 @@ public class GregPacksCreativeTabs {
                         acceptModule(output, GregPacksUpgrades.MAGNET_MODULE_I);
                         acceptModule(output, GregPacksUpgrades.MAGNET_MODULE_II);
                         acceptModule(output, GregPacksUpgrades.PROCESSING_MODULE);
+                        acceptModule(output, GregPacksUpgrades.OVERSIZE_MODULE);
 
                         // Module bases
                         output.accept(GregPacksItems.LV_MODULE_BASE);
