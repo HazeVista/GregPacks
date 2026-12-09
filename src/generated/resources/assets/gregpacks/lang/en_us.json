@@ -2,6 +2,7 @@
   "block.gregpacks.advanced_omnipack": "§eAdvanced OmniPack",
   "block.gregpacks.basic_omnipack": "§bBasic OmniPack",
   "block.gregpacks.elite_omnipack": "§cElite OmniPack",
+  "block.gregpacks.primitive_omnipack": "§7Primitive OmniPack",
   "config.jade.plugin_gregpacks": "GregPacks Integration",
   "config.jade.plugin_gregpacks.omnipack_provider": "OmniPack Info",
   "container.gregpacks.charging.per_item": "Charging Speed:",

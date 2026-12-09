@@ -101,6 +101,8 @@ public class GregPacks {
                 GregPacksBlocks.ADVANCED_OMNIPACK_BLOCK.asItem(), () -> OmniPackCurioRenderer.INSTANCE);
         top.theillusivec4.curios.api.client.CuriosRendererRegistry.register(
                 GregPacksBlocks.ELITE_OMNIPACK_BLOCK.asItem(), () -> OmniPackCurioRenderer.INSTANCE);
+        top.theillusivec4.curios.api.client.CuriosRendererRegistry.register(
+                GregPacksBlocks.PRIMITIVE_OMNIPACK_BLOCK.asItem(), () -> OmniPackCurioRenderer.INSTANCE);
     }
 
     public static void init() {

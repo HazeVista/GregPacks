@@ -9,6 +9,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackScreen;
+import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
@@ -50,7 +51,9 @@ public class GregPacksJeiPlugin implements IModPlugin {
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         List<ItemStack> hidden = new ArrayList<>();
         for (Item item : ForgeRegistries.ITEMS) {
-            if (DisabledModules.isDisabled(item)) hidden.add(new ItemStack(item));
+            if (DisabledModules.isDisabled(item) || GregPacksBlocks.isPrimitiveHidden(item)) {
+                hidden.add(new ItemStack(item));
+            }
         }
         if (!hidden.isEmpty()) {
             runtime.getIngredientManager().removeIngredientsAtRuntime(VanillaTypes.ITEM_STACK, hidden);

@@ -1250,6 +1250,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     }
 
     private void renderTanks(GuiGraphics g, int mx, int my) {
+        if (menu.getSyncedFluidCapacity() <= 0 && menu.getSyncedMaxEU() <= 0) return;
         int hx = tankX(), hy = topPos;
 
         // housing with a soft drop shadow

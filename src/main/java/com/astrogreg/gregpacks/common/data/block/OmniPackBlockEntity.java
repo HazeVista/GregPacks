@@ -87,7 +87,8 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
 
             @Override
             protected int capacity() {
-                return Math.max(1000, new UpgradeEffects(tier, upgradeInventory).totalFluidStorage);
+                int total = new UpgradeEffects(tier, upgradeInventory).totalFluidStorage;
+                return total <= 0 ? 0 : Math.max(1000, total);
             }
         });
 

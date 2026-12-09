@@ -18,7 +18,8 @@ public enum OmniPackTier {
             GregPacksConfig.INSTANCE.OmniPackBaseValues.elitePack.elitePackItemSlots,
             GregPacksConfig.INSTANCE.OmniPackBaseValues.elitePack.elitePackEUStorage,
             GregPacksConfig.INSTANCE.OmniPackBaseValues.elitePack.elitePackUpgradeSlots,
-            GregPacksConfig.INSTANCE.OmniPackBaseValues.elitePack.elitePackFluidStorage);
+            GregPacksConfig.INSTANCE.OmniPackBaseValues.elitePack.elitePackFluidStorage),
+    PRIMITIVE("primitive", 27, 0, 4, 0); // waiter! give me a omnipack with nothin'
 
     private final String id;
     public final int defaultSlots;

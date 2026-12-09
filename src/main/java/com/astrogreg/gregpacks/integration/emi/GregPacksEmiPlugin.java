@@ -6,6 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.inventory.GregPacksMenus;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackScreen;
+import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
@@ -28,7 +29,8 @@ public class GregPacksEmiPlugin implements EmiPlugin {
         // Hides modules listed in the "disabledModules" config
         registry.removeEmiStacks(stack -> {
             ItemStack item = stack.getItemStack();
-            return !item.isEmpty() && DisabledModules.isDisabled(item.getItem());
+            if (item.isEmpty()) return false;
+            return DisabledModules.isDisabled(item.getItem()) || GregPacksBlocks.isPrimitiveHidden(item.getItem());
         });
     }
 }

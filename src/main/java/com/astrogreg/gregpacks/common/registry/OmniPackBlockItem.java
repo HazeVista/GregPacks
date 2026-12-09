@@ -115,19 +115,23 @@ public class OmniPackBlockItem extends BlockItem implements ICurioItem, Equipabl
         tooltip.add(Component.translatable("item.gregpacks.omnipack.tooltip.upgrades", tier.defaultMaxUpgrades));
 
         // Fluid: [name] amount / capacity mB, with "(empty)" after the mB only when empty
-        FluidStack fluid = FluidNBTHelper.getFluid(stack);
-        String fluidAmounts = fmt(fluid.getAmount()) + " / " + fmt(effects.totalFluidStorage) + " mB";
-        MutableComponent fluidLine = Component.literal("§bFluid: ");
-        if (!fluid.isEmpty()) {
-            fluidLine.append(fluid.getDisplayName()).append(Component.literal(" "));
+        if (effects.totalFluidStorage > 0) {
+            FluidStack fluid = FluidNBTHelper.getFluid(stack);
+            String fluidAmounts = fmt(fluid.getAmount()) + " / " + fmt(effects.totalFluidStorage) + " mB";
+            MutableComponent fluidLine = Component.literal("§bFluid: ");
+            if (!fluid.isEmpty()) {
+                fluidLine.append(fluid.getDisplayName()).append(Component.literal(" "));
+            }
+            fluidLine.append(Component.literal("§f" + fluidAmounts));
+            tooltip.add(fluidLine);
         }
-        fluidLine.append(Component.literal("§f" + fluidAmounts));
-        tooltip.add(fluidLine);
 
         // Energy: stored / real maximum
-        long storedEU = OmniPackTickHandler.getStoredEU(stack);
-        tooltip.add(Component.literal(
-                "§aEnergy: §f" + fmt(storedEU) + " / " + fmt(effects.totalEnergyStorage) + " EU"));
+        if (effects.totalEnergyStorage > 0) {
+            long storedEU = OmniPackTickHandler.getStoredEU(stack);
+            tooltip.add(Component.literal(
+                    "§aEnergy: §f" + fmt(storedEU) + " / " + fmt(effects.totalEnergyStorage) + " EU"));
+        }
 
         // Upgrade list (and the blank line above it) only while Shift is held
         if (installed > 0 && shiftHeld()) {

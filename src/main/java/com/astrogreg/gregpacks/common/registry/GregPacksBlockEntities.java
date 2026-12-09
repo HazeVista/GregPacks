@@ -33,11 +33,18 @@ public class GregPacksBlockEntities {
                     GregPacksBlocks.ELITE_OMNIPACK_BLOCK.get())
                     .build(null));
 
+    public static final RegistryObject<BlockEntityType<OmniPackBlockEntity>> PRIMITIVE_OMNIPACK_BE = BLOCK_ENTITIES
+            .register("primitive_omnipack", () -> BlockEntityType.Builder.of(
+                    (pos, state) -> new OmniPackBlockEntity(pos, state, OmniPackTier.PRIMITIVE),
+                    GregPacksBlocks.PRIMITIVE_OMNIPACK_BLOCK.get())
+                    .build(null));
+
     public static BlockEntityType<OmniPackBlockEntity> getTypeForTier(OmniPackTier tier) {
         return switch (tier) {
             case BASIC -> BASIC_OMNIPACK_BE.get();
             case ADVANCED -> ADVANCED_OMNIPACK_BE.get();
             case ELITE -> ELITE_OMNIPACK_BE.get();
+            case PRIMITIVE -> PRIMITIVE_OMNIPACK_BE.get();
         };
     }
 

@@ -41,6 +41,7 @@ public class OmniPackFluidHandler extends OmniPackFluidStorage implements IFluid
     @Override
     protected int capacity() {
         OmniPackInventory upgradeInv = OmniPackInventory.fromUpgradeItem(container, tier.defaultMaxUpgrades);
-        return Math.max(1000, new UpgradeEffects(tier, upgradeInv).totalFluidStorage);
+        int total = new UpgradeEffects(tier, upgradeInv).totalFluidStorage;
+        return total <= 0 ? 0 : Math.max(1000, total);
     }
 }

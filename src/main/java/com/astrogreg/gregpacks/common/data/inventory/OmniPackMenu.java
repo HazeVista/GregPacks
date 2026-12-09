@@ -639,7 +639,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
                 "[GregPacks debug] upgrades changed: effects.totalSlots={} packSlots={} hasCrafting={} craftingInstalled={} packSlotIndex={} sourceStack={} blockEntity={}",
                 effects.totalSlots, packSlots, effects.hasCrafting, craftingInstalled, packSlotIndex,
                 sourceStack != null, sourceBlockEntity != null);
-        int fluidCap = Math.max(1000, effects.totalFluidStorage);
+        int fluidCap = effects.totalFluidStorage <= 0 ? 0 : Math.max(1000, effects.totalFluidStorage);
         long euCap = effects.totalEnergyStorage;
 
         if (sourceBlockEntity != null) {
