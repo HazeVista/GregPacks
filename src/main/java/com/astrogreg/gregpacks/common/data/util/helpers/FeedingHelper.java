@@ -1,5 +1,6 @@
 package com.astrogreg.gregpacks.common.data.util.helpers;
 
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
@@ -12,6 +13,7 @@ import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.integration.tfc.LunchBoxAccess;
 import com.astrogreg.gregpacks.integration.tfc.TFCCompat;
+import com.mojang.datafixers.util.Pair;
 
 import java.util.function.Predicate;
 
@@ -64,6 +66,7 @@ public final class FeedingHelper {
                 FoodProperties props = food.getItem().getFoodProperties(food, player);
                 if (props == null) continue;
                 player.getFoodData().eat(food.getItem(), food);
+                foodEffects(player, props);
             }
 
             food.shrink(1);
@@ -95,6 +98,15 @@ public final class FeedingHelper {
         return LunchBoxAccess.consumeOne(box,
                 s -> filter.test(s) && TFCCompat.isEdible(player, s),
                 s -> eatTFC(player, s));
+    }
+
+    private static void foodEffects(Player player, FoodProperties props) {
+        if (player.level().isClientSide) return;
+        for (Pair<MobEffectInstance, Float> pair : props.getEffects()) {
+            if (pair.getFirst() != null && player.getRandom().nextFloat() < pair.getSecond()) {
+                player.addEffect(new MobEffectInstance(pair.getFirst()));
+            }
+        }
     }
 
     // makes sure containers like bowls get handed back
