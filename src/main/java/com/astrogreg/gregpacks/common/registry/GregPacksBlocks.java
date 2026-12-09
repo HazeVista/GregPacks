@@ -13,8 +13,8 @@ import com.tterrag.registrate.util.entry.BlockEntry;
 public class GregPacksBlocks {
 
     public static final BlockEntry<OmniPackBlock> BASIC_OMNIPACK_BLOCK = GregPacks.REGISTRATE.block("basic_omnipack",
-            props -> new OmniPackBlock(OmniPackTier.BASIC, props))
-            .properties(p -> p.strength(2f).sound(SoundType.METAL).noOcclusion())
+                    props -> new OmniPackBlock(OmniPackTier.BASIC, props))
+            .properties(p -> p.strength(2f).sound(SoundType.WOOL).noOcclusion())
             .blockstate((ctx, prov) -> {})
             .item(OmniPackBlockItem::new)
             .model((ctx, prov) -> prov.withExistingParent(ctx.getName(),
@@ -26,7 +26,7 @@ public class GregPacksBlocks {
     public static final BlockEntry<OmniPackBlock> ADVANCED_OMNIPACK_BLOCK = GregPacks.REGISTRATE
             .block("advanced_omnipack",
                     props -> new OmniPackBlock(OmniPackTier.ADVANCED, props))
-            .properties(p -> p.strength(2f).sound(SoundType.METAL).noOcclusion())
+            .properties(p -> p.strength(2f).sound(SoundType.WOOL).noOcclusion())
             .blockstate((ctx, prov) -> {})
             .item(OmniPackBlockItem::new)
             .model((ctx, prov) -> prov.withExistingParent(ctx.getName(),
@@ -36,8 +36,8 @@ public class GregPacksBlocks {
             .register();
 
     public static final BlockEntry<OmniPackBlock> ELITE_OMNIPACK_BLOCK = GregPacks.REGISTRATE.block("elite_omnipack",
-            props -> new OmniPackBlock(OmniPackTier.ELITE, props))
-            .properties(p -> p.strength(2f).sound(SoundType.METAL).noOcclusion())
+                    props -> new OmniPackBlock(OmniPackTier.ELITE, props))
+            .properties(p -> p.strength(2f).sound(SoundType.WOOL).noOcclusion())
             .blockstate((ctx, prov) -> {})
             .item(OmniPackBlockItem::new)
             .model((ctx, prov) -> prov.withExistingParent(ctx.getName(),
@@ -50,7 +50,7 @@ public class GregPacksBlocks {
     public static final BlockEntry<OmniPackBlock> PRIMITIVE_OMNIPACK_BLOCK = GregPacks.REGISTRATE
             .block("primitive_omnipack",
                     props -> new OmniPackBlock(OmniPackTier.PRIMITIVE, props))
-            .properties(p -> p.strength(2f).sound(SoundType.METAL).noOcclusion())
+            .properties(p -> p.strength(2f).sound(SoundType.WOOL).noOcclusion())
             .blockstate((ctx, prov) -> {})
             .item(OmniPackBlockItem::new)
             .model((ctx, prov) -> prov.withExistingParent(ctx.getName(),

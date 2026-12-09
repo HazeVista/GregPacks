@@ -5,6 +5,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -113,6 +115,7 @@ public class OmniPackBlock extends BaseEntityBlock {
                 ItemStack packItem = be.toItemStack();
                 be.setPickedUp(true);
                 level.removeBlock(pos, false);
+                playPickupSound(level, pos);
 
                 boolean added = false;
                 for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
@@ -160,6 +163,7 @@ public class OmniPackBlock extends BaseEntityBlock {
                 ItemStack packItem = be.toItemStack();
                 be.setPickedUp(true);
                 level.removeBlock(pos, false);
+                playPickupSound(level, pos);
 
                 if (player.isShiftKeyDown() && tryEquipPack(player, packItem)) {
                     if (player instanceof ServerPlayer sp) {
@@ -173,6 +177,10 @@ public class OmniPackBlock extends BaseEntityBlock {
         if (player.isCreative()) {
             super.playerWillDestroy(level, pos, state, player);
         }
+    }
+
+    private static void playPickupSound(Level level, BlockPos pos) {
+        level.playSound(null, pos, SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.BLOCKS, 1.0F, 1.0F);
     }
 
     private static void closeOpenMenus(ServerLevel level, OmniPackBlockEntity be) {

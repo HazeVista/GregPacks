@@ -129,6 +129,7 @@
   "item.gregpacks.void_module_1.tooltip": "An upgrade module that voids picked up items that are on its filter",
   "item.gregpacks.void_module_2": "Void Module II",
   "item.gregpacks.void_module_2.tooltip": "An upgrade module that voids picked up items using a larger filter and more advanced filtering options",
+  "itemGroup.gregpacks.main": "GregPacks",
   "key.categories.gregpacks": "GregPacks",
   "key.category.gregpacks": "GregPacks",
   "key.gregpacks.open_omnipack": "Open OmniPack Inventory",
