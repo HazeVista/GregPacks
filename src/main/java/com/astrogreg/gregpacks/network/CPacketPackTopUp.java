@@ -9,6 +9,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import com.astrogreg.gregpacks.common.data.util.helpers.PackTopUp;
+import com.astrogreg.gregpacks.network.server.SPacketPackTopUp;
 
 import java.util.ArrayList;
 import java.util.List;

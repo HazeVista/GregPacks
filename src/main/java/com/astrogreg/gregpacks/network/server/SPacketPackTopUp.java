@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.network;
+package com.astrogreg.gregpacks.network.server;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;

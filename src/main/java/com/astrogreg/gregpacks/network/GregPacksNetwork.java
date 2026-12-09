@@ -14,6 +14,7 @@ import com.astrogreg.gregpacks.network.config.CPacketVoidConfig;
 import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackConfig;
 import com.astrogreg.gregpacks.network.jetpack.SPacketJetpackThrust;
 import com.astrogreg.gregpacks.network.server.SPacketFluidSync;
+import com.astrogreg.gregpacks.network.server.SPacketPackTopUp;
 import com.astrogreg.gregpacks.network.toolbelt.CPacketToolbeltSwap;
 
 @SuppressWarnings("all")

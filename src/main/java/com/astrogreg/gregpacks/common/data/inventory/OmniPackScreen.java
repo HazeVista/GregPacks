@@ -128,9 +128,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private static final int STONE_SCROLL_W = 8;
     private static final int STONE_GRID_W = STONE_COLS * STONE_CELL;
     private static final int STONE_GRID_H = STONE_ROWS * STONE_CELL;
+    private static final int STONE_TOGGLE_Y = UP_PAD + STONE_GRID_H + 4;
     private static final int STONE_PANEL_W = UP_PAD + SLOT_S + STONE_GAP + STONE_GRID_W + 2 + STONE_SCROLL_W +
             STONE_GAP + SLOT_S + UP_PAD;
-    private static final int STONE_PANEL_H = UP_PAD * 2 + STONE_GRID_H;
+    private static final int STONE_PANEL_H = STONE_TOGGLE_Y + CRAFT_TOGGLE_H + UP_PAD;
 
     private enum Panel {
 
@@ -540,10 +541,28 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         int thumbY = max == 0 ? 0 : Math.round((float) stoneScroll / max * (STONE_GRID_H - 2 - thumbH));
         g.fill(sx + 1, gy + 1 + thumbY, sx + STONE_SCROLL_W - 1, gy + 1 + thumbY + thumbH,
                 max > 0 ? 0xFFD8D8D8 : 0xFF6E6E6E);
+
+        // Replace toggle
+        boolean replace = menu.isStoneReplace();
+        g.drawString(font, "Replace:", panelX + UP_PAD, panelY + STONE_TOGGLE_Y + 2, C_TEXT, false);
+        renderWideButton(g, stoneToggleX(), panelY + STONE_TOGGLE_Y, CRAFT_TOGGLE_W, replace ? "On" : "Off",
+                replace ? 0xFF1E7A1E : C_TEXT, 12);
+    }
+
+    private int stoneToggleX() {
+        return panelX + panelW - UP_PAD - CRAFT_TOGGLE_W;
     }
 
     private void renderStoneCutterTooltip(GuiGraphics g, int mx, int my) {
         if (laidOut != Panel.STONECUTTING) return;
+        if (inRect(mx, my, panelX + UP_PAD, panelY + STONE_TOGGLE_Y, panelW - UP_PAD * 2, CRAFT_TOGGLE_H)) {
+            g.renderTooltip(font, List.of(
+                    Component.literal("Replace Items"),
+                    Component.literal("\u00a77When the input stack runs out, it is refilled"),
+                    Component.literal("\u00a77with the same item from the pack's item slots.")),
+                    Optional.empty(), mx, my);
+            return;
+        }
         int index = stoneCellAt(mx, my);
         if (index < 0) return;
         g.renderTooltip(font,
@@ -551,6 +570,15 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     }
 
     private boolean handleStoneCutterClick(double mx, double my) {
+        if (inRect(mx, my, stoneToggleX(), panelY + STONE_TOGGLE_Y, CRAFT_TOGGLE_W, CRAFT_TOGGLE_H)) {
+            if (minecraft != null && minecraft.gameMode != null) {
+                minecraft.gameMode.handleInventoryButtonClick(menu.containerId,
+                        OmniPackMenu.BUTTON_TOGGLE_STONE_REPLACE);
+            }
+            pressedButton = 12;
+            pressedUntil = System.currentTimeMillis() + 100;
+            return true;
+        }
         int index = stoneCellAt(mx, my);
         if (index >= 0) {
             int id = OmniPackMenu.BUTTON_STONE_CUTTER_BASE + index;

@@ -65,10 +65,13 @@ public class OmniPackMenu extends AbstractContainerMenu {
     private final ContainerData chargeData = new SimpleContainerData(2);
     private final ContainerData voidData = new SimpleContainerData(2);
     private final ContainerData magnetData = new SimpleContainerData(1);
-    private final ContainerData craftData = new SimpleContainerData(1);
+    private final ContainerData craftData = new SimpleContainerData(2);
     public static final int BUTTON_TOGGLE_REPLACE = 100;
+    public static final int BUTTON_TOGGLE_STONE_REPLACE = 101;
     private static final String TAG_REPLACE_ITEMS = "CraftingReplaceItems";
     private boolean replaceItems = false;
+    private static final String TAG_REPLACE_STONE = "StoneCutterReplaceItems";
+    private boolean replaceStone = false;
     private final OmniPackInventory chargingInventory;
     private final int chargingSlots;
     private int chargingSlotStart = -1;
@@ -415,12 +418,39 @@ public class OmniPackMenu extends AbstractContainerMenu {
     private void takeStoneCutterResult(Player player, ItemStack stack) {
         stack.onCraftedBy(player.level(), player, stack.getCount());
 
+        int previousSelection = selectedStoneRecipe.get();
         ItemStack taken = stoneCutterInventory.removeItem(0, 1);
+        if (!taken.isEmpty() && replaceStone && !player.level().isClientSide &&
+                stoneCutterInventory.getItem(0).isEmpty()) {
+            refillStoneCutterInput(taken);
+            if (isValidStoneRecipeIndex(previousSelection)) selectedStoneRecipe.set(previousSelection);
+        }
         if (!taken.isEmpty()) setupStoneCutterResult();
 
         if (!player.level().isClientSide) {
             player.level().playSound(null, player.blockPosition(), SoundEvents.UI_STONECUTTER_TAKE_RESULT,
                     SoundSource.PLAYERS, 1.0F, 1.0F);
+        }
+    }
+
+    // Replace toggle: an emptied input slot is refilled from the pack with the same item
+    private void refillStoneCutterInput(ItemStack used) {
+        for (int j = 0; j < packInventory.getContainerSize(); j++) {
+            ItemStack s = packInventory.getItem(j);
+            if (s.isEmpty() || !ItemStack.isSameItemSameTags(s, used)) continue;
+            if (PackTags.isPackBlocked(s, hasOversize())) continue;
+            int moved = Math.min(s.getCount(), s.getMaxStackSize());
+            ItemStack placed = s.copy();
+            placed.setCount(moved);
+            stoneCutterInventory.setItem(0, placed);
+            if (moved >= s.getCount()) {
+                packInventory.setItem(j, ItemStack.EMPTY);
+            } else {
+                ItemStack rest = s.copy();
+                rest.setCount(s.getCount() - moved);
+                packInventory.setItem(j, rest);
+            }
+            return;
         }
     }
 
@@ -996,7 +1026,10 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
     @Override
     public void broadcastChanges() {
-        if (serverPlayer != null) craftData.set(0, replaceItems ? 1 : 0);
+        if (serverPlayer != null) {
+            craftData.set(0, replaceItems ? 1 : 0);
+            craftData.set(1, replaceStone ? 1 : 0);
+        }
         syncFluidData();
         syncEnergyData();
         syncChargeData();
@@ -1020,6 +1053,17 @@ public class OmniPackMenu extends AbstractContainerMenu {
             craftData.set(0, replaceItems ? 1 : 0);
             return true;
         }
+        if (id == BUTTON_TOGGLE_STONE_REPLACE) {
+            if (!hasStoneCutter()) return false;
+            replaceStone = !replaceStone;
+            if (sourceStack != null && !sourceStack.isEmpty()) {
+                if (replaceStone) sourceStack.getOrCreateTag().putBoolean(TAG_REPLACE_STONE, true);
+                else if (sourceStack.hasTag()) sourceStack.getTag().remove(TAG_REPLACE_STONE);
+                player.getInventory().setChanged();
+            }
+            craftData.set(1, replaceStone ? 1 : 0);
+            return true;
+        }
         if (id >= BUTTON_STONE_CUTTER_BASE) {
             int index = id - BUTTON_STONE_CUTTER_BASE;
             if (hasStoneCutter() && isValidStoneRecipeIndex(index)) {
@@ -1036,6 +1080,10 @@ public class OmniPackMenu extends AbstractContainerMenu {
         return craftData.get(0) != 0;
     }
 
+    public boolean isStoneReplace() {
+        return craftData.get(1) != 0;
+    }
+
     public void setServerPlayer(ServerPlayer player) {
         this.serverPlayer = player;
         ejectUnusableChargingItems();
@@ -1048,6 +1096,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
     public void setSourceStack(ItemStack stack) {
         this.sourceStack = stack;
         this.replaceItems = stack != null && stack.hasTag() && stack.getTag().getBoolean(TAG_REPLACE_ITEMS);
+        this.replaceStone = stack != null && stack.hasTag() && stack.getTag().getBoolean(TAG_REPLACE_STONE);
         if (craftingContainer != null) craftingContainer.rebind(stack);
     }
 
