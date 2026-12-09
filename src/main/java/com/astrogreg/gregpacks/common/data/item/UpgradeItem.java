@@ -8,10 +8,10 @@ import net.minecraft.world.level.Level;
 
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
-import com.astrogreg.gregpacks.common.data.config.JetpackConfigHelper;
-import com.astrogreg.gregpacks.common.data.config.MagnetConfigHelper;
-import com.astrogreg.gregpacks.common.data.config.ToolbeltConfigHelper;
-import com.astrogreg.gregpacks.common.data.config.VoidConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.JetpackConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.MagnetConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.ToolbeltConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.VoidConfigHelper;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeCategory;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeType;
 import org.jetbrains.annotations.NotNull;

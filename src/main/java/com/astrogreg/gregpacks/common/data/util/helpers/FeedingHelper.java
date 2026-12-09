@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.common.data.util;
+package com.astrogreg.gregpacks.common.data.util.helpers;
 
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -6,7 +6,7 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-import com.astrogreg.gregpacks.common.data.config.FeedingConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.FeedingConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;

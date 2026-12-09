@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.common.data.config;
+package com.astrogreg.gregpacks.common.data.config.helpers;
 
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;

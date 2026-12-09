@@ -25,21 +25,21 @@ import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.common.data.block.OmniPackBlockEntity;
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
-import com.astrogreg.gregpacks.common.data.config.JetpackConfigHelper;
-import com.astrogreg.gregpacks.common.data.config.MagnetConfigHelper;
-import com.astrogreg.gregpacks.common.data.config.ToolbeltConfigHelper;
-import com.astrogreg.gregpacks.common.data.config.VoidConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.JetpackConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.MagnetConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.ToolbeltConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.VoidConfigHelper;
 import com.astrogreg.gregpacks.common.data.energy.OmniPackCharger;
 import com.astrogreg.gregpacks.common.data.fluid.FluidNBTHelper;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.item.UpgradeItem;
-import com.astrogreg.gregpacks.common.data.toolbelt.ToolbeltHelper;
+import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeCategory;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeType;
-import com.astrogreg.gregpacks.common.data.util.CraftingToolHelper;
+import com.astrogreg.gregpacks.common.data.util.helpers.CraftingToolHelper;
 import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
-import com.astrogreg.gregpacks.common.data.util.PackTags;
+import com.astrogreg.gregpacks.common.data.tag.PackTags;
 import com.astrogreg.gregpacks.common.registry.GregPacksMenus;
 
 import java.util.List;
@@ -188,7 +188,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return !stack.is(PackTags.CURIOS_BACK) && super.mayPlace(stack);
+                    return !PackTags.isPackBlocked(stack) && super.mayPlace(stack);
                 }
             });
         }
@@ -282,6 +282,11 @@ public class OmniPackMenu extends AbstractContainerMenu {
             addSlot(new HideableSlot(craftingContainer, i, 0, 0) {
 
                 @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return !PackTags.isPackBlocked(stack) && super.mayPlace(stack);
+                }
+
+                @Override
                 public void setChanged() {
                     super.setChanged();
                     updateCraftingResult();
@@ -323,7 +328,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return hasCharging() && !stack.is(PackTags.CURIOS_BACK) &&
+                    return hasCharging() && !PackTags.isPackBlocked(stack) &&
                             OmniPackCharger.isChargeable(stack) && super.mayPlace(stack);
                 }
             });
@@ -339,7 +344,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return hasStoneCutter() && !stack.is(PackTags.CURIOS_BACK) && super.mayPlace(stack);
+                return hasStoneCutter() && !PackTags.isPackBlocked(stack) && super.mayPlace(stack);
             }
         });
 
@@ -471,7 +476,8 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return hasToolbelt() && ToolbeltHelper.isAllowed(stack) && super.mayPlace(stack);
+                    return hasToolbelt() && !PackTags.isPackBlocked(stack) && ToolbeltHelper.isAllowed(stack) &&
+                            super.mayPlace(stack);
                 }
             });
         }
@@ -764,6 +770,12 @@ public class OmniPackMenu extends AbstractContainerMenu {
     }
 
     @Override
+    protected boolean moveItemStackTo(ItemStack stack, int startIndex, int endIndex, boolean reverseDirection) {
+        if (PackTags.isPackBlocked(stack) && startIndex < packSlots && endIndex > 0) return false;
+        return super.moveItemStackTo(stack, startIndex, endIndex, reverseDirection);
+    }
+
+    @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
@@ -802,24 +814,24 @@ public class OmniPackMenu extends AbstractContainerMenu {
             }
         } else if (chargingSlotStart >= 0 && index >= chargingSlotStart &&
                 index < chargingSlotStart + chargingSlots) {
-                    if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-                } else
-            if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
-                    index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
-                        if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-                    } else {
-                        if (slotStack.getItem() instanceof UpgradeItem) {
-                            if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
-                                if (!player.level().isClientSide) {
-                                    if (DisabledModules.isDisabled(slotStack)) notifyModuleDisabled(player);
-                                    else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
-                                }
-                                return ItemStack.EMPTY;
-                            }
-                        } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
-                            return ItemStack.EMPTY;
-                        }
+            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+        } else
+        if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
+                index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
+            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+        } else {
+            if (slotStack.getItem() instanceof UpgradeItem) {
+                if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
+                    if (!player.level().isClientSide) {
+                        if (DisabledModules.isDisabled(slotStack)) notifyModuleDisabled(player);
+                        else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
                     }
+                    return ItemStack.EMPTY;
+                }
+            } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
+                return ItemStack.EMPTY;
+            }
+        }
 
         if (slotStack.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();

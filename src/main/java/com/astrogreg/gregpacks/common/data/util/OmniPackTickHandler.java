@@ -1,5 +1,7 @@
 package com.astrogreg.gregpacks.common.data.util;
 
+import com.astrogreg.gregpacks.common.data.util.helpers.FeedingHelper;
+import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -17,8 +19,8 @@ import net.minecraftforge.network.PacketDistributor;
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.common.data.block.OmniPackBlockEntity;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
-import com.astrogreg.gregpacks.common.data.config.JetpackConfigHelper;
-import com.astrogreg.gregpacks.common.data.config.MagnetConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.JetpackConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.MagnetConfigHelper;
 import com.astrogreg.gregpacks.common.data.energy.OmniPackCharger;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;

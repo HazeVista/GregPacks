@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.common.data.util;
+package com.astrogreg.gregpacks.common.data.util.helpers;
 
 import com.gregtechceu.gtceu.api.item.tool.GTToolType;
 import com.gregtechceu.gtceu.api.item.tool.ToolHelper;

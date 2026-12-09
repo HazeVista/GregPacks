@@ -1,5 +1,6 @@
-package com.astrogreg.gregpacks.common.data.toolbelt;
+package com.astrogreg.gregpacks.common.data.upgrade.toolbelt;
 
+import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;

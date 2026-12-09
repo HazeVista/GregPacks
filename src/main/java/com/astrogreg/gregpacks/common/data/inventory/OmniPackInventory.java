@@ -6,7 +6,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
 
-import com.astrogreg.gregpacks.common.data.util.PackTags;
+import com.astrogreg.gregpacks.common.data.tag.PackTags;
 
 public class OmniPackInventory extends SimpleContainer {
 
@@ -22,11 +22,11 @@ public class OmniPackInventory extends SimpleContainer {
     }
 
     /**
-     * Backpacks (curios:back items) can't be inserted into a pack
+     * Backpacks and items in the backpack_not_allowed can't be inserted into a pack.
      */
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return !stack.is(PackTags.CURIOS_BACK) && super.canPlaceItem(slot, stack);
+        return !PackTags.isPackBlocked(stack) && super.canPlaceItem(slot, stack);
     }
 
     // ItemStack nbt

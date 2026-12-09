@@ -1,13 +1,12 @@
-package com.astrogreg.gregpacks.common.data.util;
+package com.astrogreg.gregpacks.common.data.tag;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 import com.astrogreg.gregpacks.GregPacks;
-
-import javax.swing.text.html.HTML;
 
 public final class PackTags {
 
@@ -19,6 +18,10 @@ public final class PackTags {
 
     public static final TagKey<Item> BACKPACK_NOT_ALLOWED = TagKey.create(Registries.ITEM,
             new ResourceLocation(GregPacks.MOD_ID, "backpack_not_allowed"));
+
+    public static boolean isPackBlocked(ItemStack stack) {
+        return stack.is(CURIOS_BACK) || stack.is(BACKPACK_NOT_ALLOWED);
+    }
 
     private PackTags() {}
 }

@@ -5,7 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkEvent;
 
-import com.astrogreg.gregpacks.common.data.config.JetpackConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.JetpackConfigHelper;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 
 import java.util.function.Supplier;

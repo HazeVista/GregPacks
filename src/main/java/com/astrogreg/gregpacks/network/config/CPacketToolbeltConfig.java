@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkEvent;
 
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
-import com.astrogreg.gregpacks.common.data.config.ToolbeltConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.ToolbeltConfigHelper;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 

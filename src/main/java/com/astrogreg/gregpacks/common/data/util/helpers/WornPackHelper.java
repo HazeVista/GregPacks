@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.common.data.util;
+package com.astrogreg.gregpacks.common.data.util.helpers;
 
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;

@@ -3,10 +3,10 @@ package com.astrogreg.gregpacks.common.data.upgrade;
 import net.minecraft.world.item.ItemStack;
 
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
-import com.astrogreg.gregpacks.common.data.config.FeedingConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.FeedingConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
-import com.astrogreg.gregpacks.common.data.config.MagnetConfigHelper;
-import com.astrogreg.gregpacks.common.data.config.VoidConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.MagnetConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.VoidConfigHelper;
 import com.astrogreg.gregpacks.common.data.energy.OmniPackCharger;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;

@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.common.data.toolbelt;
+package com.astrogreg.gregpacks.common.data.util.helpers;
 
 import com.gregtechceu.gtceu.api.item.IGTTool;
 
@@ -15,7 +15,7 @@ import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 import com.astrogreg.gregpacks.common.data.item.OmniPackItem;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
-import com.astrogreg.gregpacks.common.data.util.PackTags;
+import com.astrogreg.gregpacks.common.data.tag.PackTags;
 import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 import org.jetbrains.annotations.Nullable;
 import top.theillusivec4.curios.api.CuriosApi;
@@ -31,7 +31,7 @@ public final class ToolbeltHelper {
     public record WornPack(ItemStack stack, OmniPackTier tier, Runnable commit) {}
 
     public static boolean isAllowed(ItemStack stack) {
-        return !stack.isEmpty() && !stack.is(PackTags.CURIOS_BACK) &&
+        return !stack.isEmpty() && !PackTags.isPackBlocked(stack) &&
                 (stack.getItem() instanceof IGTTool || stack.is(PackTags.TOOLBELT_ALLOWED) || hasForgeToolTag(stack));
     }
 

@@ -23,12 +23,12 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 
 import com.astrogreg.gregpacks.GregPacks;
-import com.astrogreg.gregpacks.common.data.config.FeedingConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.FeedingConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
-import com.astrogreg.gregpacks.common.data.config.MagnetConfigHelper;
-import com.astrogreg.gregpacks.common.data.config.ToolbeltConfigHelper;
-import com.astrogreg.gregpacks.common.data.config.VoidConfigHelper;
-import com.astrogreg.gregpacks.common.data.toolbelt.ToolbeltHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.MagnetConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.ToolbeltConfigHelper;
+import com.astrogreg.gregpacks.common.data.config.helpers.VoidConfigHelper;
+import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.network.config.CPacketFeedingConfig;
 import com.astrogreg.gregpacks.network.CPacketFluidInteract;
 import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackConfig;

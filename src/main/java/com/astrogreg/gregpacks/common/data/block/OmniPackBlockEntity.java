@@ -33,7 +33,7 @@ import com.astrogreg.gregpacks.common.data.fluid.OmniPackFluidStorage;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
-import com.astrogreg.gregpacks.common.data.toolbelt.ToolbeltHelper;
+import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
 import com.astrogreg.gregpacks.common.registry.GregPacksBlockEntities;

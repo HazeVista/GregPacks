@@ -1,5 +1,6 @@
-package com.astrogreg.gregpacks.common.data.config;
+package com.astrogreg.gregpacks.common.data.config.helpers;
 
+import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;

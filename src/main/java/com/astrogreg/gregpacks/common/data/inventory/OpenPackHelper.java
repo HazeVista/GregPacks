@@ -11,7 +11,7 @@ import net.minecraftforge.network.NetworkHooks;
 
 import com.astrogreg.gregpacks.common.data.energy.OmniPackCharger;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
-import com.astrogreg.gregpacks.common.data.toolbelt.ToolbeltHelper;
+import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import org.jetbrains.annotations.NotNull;
 
