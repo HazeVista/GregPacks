@@ -43,6 +43,7 @@ import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.common.registry.GregPacksMenus;
 import com.astrogreg.gregpacks.network.server.SPacketFluidSync;
 
+import java.util.Comparator;
 import java.util.List;
 
 import javax.annotation.Nullable;
@@ -396,7 +397,10 @@ public class OmniPackMenu extends AbstractContainerMenu {
         stoneCutterResult.setItem(0, ItemStack.EMPTY);
         if (input.isEmpty() || playerInventory == null) return;
         Level level = playerInventory.player.level();
-        stoneRecipes = level.getRecipeManager().getRecipesFor(RecipeType.STONECUTTING, stoneCutterInventory, level);
+        stoneRecipes = level.getRecipeManager().getRecipesFor(RecipeType.STONECUTTING, stoneCutterInventory, level)
+                .stream()
+                .sorted(Comparator.comparing(StonecutterRecipe::getId))
+                .toList();
     }
 
     private boolean isValidStoneRecipeIndex(int index) {

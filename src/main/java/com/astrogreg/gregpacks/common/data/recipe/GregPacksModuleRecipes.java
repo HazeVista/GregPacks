@@ -297,7 +297,7 @@ public class GregPacksModuleRecipes {
                     Blocks.CRAFTING_TABLE);
         }
 
-        if (on("stone_cutter_module")) {
+        if (on("stonecutter_module")) {
             VanillaRecipeHelper.addShapelessRecipe(provider, GregPacks.id("stone_cutter_module"),
                     new ItemStack(GregPacksUpgrades.STONECUTTER_MODULE), GregPacksItems.LV_MODULE_BASE,
                     Blocks.STONECUTTER);
