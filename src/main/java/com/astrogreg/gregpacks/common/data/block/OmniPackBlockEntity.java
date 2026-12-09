@@ -182,9 +182,16 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     @Override
     public <T> @NotNull LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.ITEM_HANDLER) return itemCap.cast();
-        if (cap == ForgeCapabilities.FLUID_HANDLER) return fluidCap.cast();
-        if (cap == GTCapability.CAPABILITY_ENERGY_CONTAINER) return gtEnergyCap.cast();
-        if (cap == ForgeCapabilities.ENERGY) return forgeEnergyCap.cast();
+        // Tiers with no base storage expose no fluid or energy capability, so pipes and cables don't connect
+        if (cap == ForgeCapabilities.FLUID_HANDLER) {
+            return tier.defaultFluidStorage > 0 ? fluidCap.cast() : LazyOptional.empty();
+        }
+        if (cap == GTCapability.CAPABILITY_ENERGY_CONTAINER) {
+            return tier.defaultEnergyStorage > 0 ? gtEnergyCap.cast() : LazyOptional.empty();
+        }
+        if (cap == ForgeCapabilities.ENERGY) {
+            return tier.defaultEnergyStorage > 0 ? forgeEnergyCap.cast() : LazyOptional.empty();
+        }
         return super.getCapability(cap, side);
     }
 

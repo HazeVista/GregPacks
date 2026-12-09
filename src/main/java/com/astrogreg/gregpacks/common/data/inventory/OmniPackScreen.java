@@ -245,7 +245,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         for (Panel p : visiblePanels()) widest = Math.max(widest, panelSize(p)[0]);
         railLeft = leftPos - POPUP_GAP - BTN - POPUP_GAP - widest >= 2;
         railX = railLeft ? leftPos - POPUP_GAP - BTN :
-                tankX() + TANK_MODULE_W + POPUP_GAP;
+                (hasTanks() ? tankX() + TANK_MODULE_W : tankX()) + POPUP_GAP;
     }
 
     private void onRailPressed(Panel p) {
@@ -296,7 +296,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         Panel eff = effectivePanel();
         int flags = (menu.hasCrafting() ? 1 : 0) | (menu.hasJetpack2() ? 2 : 0) | (menu.hasMagnet2() ? 4 : 0) |
                 (menu.hasCharging() ? 8 : 0) | (menu.hasVoid() ? 16 : 0) | (menu.hasToolbelt() ? 32 : 0) |
-                (hasFeedingModule() ? 64 : 0) | (menu.hasStoneCutter() ? 128 : 0);
+                (hasFeedingModule() ? 64 : 0) | (menu.hasStoneCutter() ? 128 : 0) | (hasTanks() ? 256 : 0);
         // the void grid and rule counts arrive from the server a moment after the menu opens
         int voidKey = (menu.getVoidSlots() * 32 + menu.getVoidRules()) * 2 + (menu.hasVoid2() ? 1 : 0) +
                 menu.getMagnetRules() * 100_000;
@@ -1237,8 +1237,13 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         return topPos + TANK_PAD;
     }
 
+    // Packs with no fluid and no energy capacity show no tank module
+    private boolean hasTanks() {
+        return menu.getSyncedFluidCapacity() > 0 || menu.getSyncedMaxEU() > 0;
+    }
+
     private void renderTanks(GuiGraphics g, int mx, int my) {
-        if (menu.getSyncedFluidCapacity() <= 0 && menu.getSyncedMaxEU() <= 0) return;
+        if (!hasTanks()) return;
         int hx = tankX(), hy = topPos;
 
         // housing with a soft drop shadow
@@ -1485,7 +1490,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             return true;
         }
 
-        if (inRect(mx, my, fluidTankX(), tankY(), TANK_W, TANK_H)) {
+        if (hasTanks() && inRect(mx, my, fluidTankX(), tankY(), TANK_W, TANK_H)) {
             if (btn == 0 || btn == 1) {
                 GregPacksNetwork.CHANNEL.sendToServer(new CPacketFluidInteract(btn == 0));
                 return true;
@@ -1540,7 +1545,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     // Areas that recipe viewers (EMI, JEI) must keep clear
     public List<Rect2i> getExclusionAreas() {
         List<Rect2i> areas = new ArrayList<>();
-        areas.add(new Rect2i(tankX(), topPos, TANK_MODULE_W + 1, TANK_MODULE_H + 1));
+        if (hasTanks()) areas.add(new Rect2i(tankX(), topPos, TANK_MODULE_W + 1, TANK_MODULE_H + 1));
         if (scrollbar.isActive()) {
             areas.add(new Rect2i(leftPos + imageWidth - 1, topPos + PAD + 10 - OmniPackScrollbar.EDGE,
                     OmniPackScrollbar.TAB_W + 1, visibleRows * SLOT_S + OmniPackScrollbar.EDGE * 2));
@@ -1553,7 +1558,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
 
     @Override
     protected boolean hasClickedOutside(double mx, double my, int guiLeft, int guiTop, int mouseButton) {
-        if (inRect(mx, my, tankX(), topPos, TANK_MODULE_W, TANK_MODULE_H)) return false;
+        if (hasTanks() && inRect(mx, my, tankX(), topPos, TANK_MODULE_W, TANK_MODULE_H)) return false;
         if (scrollbar.isOverTab(mx, my)) return false;
 
         int railH = visiblePanels().size() * (BTN + BTN_GAP);

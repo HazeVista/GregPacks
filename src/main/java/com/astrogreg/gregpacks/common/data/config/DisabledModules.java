@@ -20,6 +20,7 @@ public final class DisabledModules {
     private static final Pattern ARRAY_TEXT = Pattern.compile("\\[L[\\w.$]+;@[0-9a-fA-F]+");
 
     private static volatile Parsed parsed = new Parsed(null, Set.of());
+    private static volatile Parsed primitiveParsed = new Parsed(null, Set.of());
     private static volatile boolean validated = false;
 
     private DisabledModules() {}
@@ -32,12 +33,32 @@ public final class DisabledModules {
         Parsed current = parsed;
         if (raw.equals(current.raw())) return current.ids();
 
+        Set<String> result = parse(raw, "disabledModules", new GregPacksConfig.UpgradeConfigs().disabledModules);
+        parsed = new Parsed(raw, result);
+        return result;
+    }
+
+    private static Set<String> primitiveIds() {
+        if (GregPacksConfig.INSTANCE == null) return Set.of();
+        String raw = GregPacksConfig.INSTANCE.OmniPackBaseValues.primitivePack.primitivePackBlockedModules;
+        if (raw == null) raw = "";
+
+        Parsed current = primitiveParsed;
+        if (raw.equals(current.raw())) return current.ids();
+
+        Set<String> result = parse(raw, "primitivePackBlockedModules",
+                new GregPacksConfig.PackValueConfigs.PrimitivePack().primitivePackBlockedModules);
+        primitiveParsed = new Parsed(raw, result);
+        return result;
+    }
+
+    private static Set<String> parse(String raw, String configName, String defaultValue) {
         String source = raw;
         if (ARRAY_TEXT.matcher(raw).find()) {
-            source = new GregPacksConfig.UpgradeConfigs().disabledModules;
+            source = defaultValue;
             GregPacks.LOGGER.warn(
-                    "disabledModules holds array text ('{}') instead of a module list. Using the default '{}'. Fix or delete the disabledModules line in the gregpacks config file.",
-                    raw, source);
+                    "{} holds array text ('{}') instead of a module list. Using the default '{}'. Fix or delete the {} line in the gregpacks config file.",
+                    configName, raw, source, configName);
         }
 
         Set<String> result = new HashSet<>();
@@ -47,13 +68,12 @@ public final class DisabledModules {
             if (id.startsWith(prefix)) id = id.substring(prefix.length());
             if (id.isEmpty()) continue;
             if (!id.matches("[a-z0-9/._-]+")) {
-                GregPacks.LOGGER.warn("disabledModules contains '{}', which is not a valid module id. Ignoring it.",
+                GregPacks.LOGGER.warn("{} contains '{}', which is not a valid module id. Ignoring it.", configName,
                         id);
                 continue;
             }
             result.add(id);
         }
-        parsed = new Parsed(raw, result);
         return result;
     }
 
@@ -73,6 +93,17 @@ public final class DisabledModules {
         return !stack.isEmpty() && isDisabled(stack.getItem());
     }
 
+    // Modules the Primitive pack refuses, from primitivePackBlockedModules
+    public static boolean isBlockedOnPrimitive(Item item) {
+        if (!(item instanceof UpgradeItem)) return false;
+        ResourceLocation key = ForgeRegistries.ITEMS.getKey(item);
+        return key != null && key.getNamespace().equals(GregPacks.MOD_ID) && primitiveIds().contains(key.getPath());
+    }
+
+    public static boolean isBlockedOnPrimitive(ItemStack stack) {
+        return !stack.isEmpty() && isBlockedOnPrimitive(stack.getItem());
+    }
+
     // ---- validation ----
 
     public static void validate() {
@@ -83,6 +114,14 @@ public final class DisabledModules {
             if (!(item instanceof UpgradeItem)) {
                 GregPacks.LOGGER.warn(
                         "disabledModules contains '{}', which is not a GregPacks module. Use the module's item id, e.g. crafting_module",
+                        id);
+            }
+        }
+        for (String id : primitiveIds()) {
+            Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(GregPacks.MOD_ID, id));
+            if (!(item instanceof UpgradeItem)) {
+                GregPacks.LOGGER.warn(
+                        "primitivePackBlockedModules contains '{}', which is not a GregPacks module. Use the module's item id, e.g. charging_module_1",
                         id);
             }
         }

@@ -1,6 +1,5 @@
 package com.astrogreg.gregpacks.common.data.inventory;
 
-import com.astrogreg.gregpacks.network.server.SPacketFluidSync;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -42,6 +41,7 @@ import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
 import com.astrogreg.gregpacks.common.data.util.helpers.CraftingToolHelper;
 import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.common.registry.GregPacksMenus;
+import com.astrogreg.gregpacks.network.server.SPacketFluidSync;
 
 import java.util.List;
 
@@ -205,7 +205,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return stack.getItem() instanceof UpgradeItem && !DisabledModules.isDisabled(stack) &&
-                            !conflictsWithInstalled(stack, slotIdx);
+                            !blockedByTier(stack) && !conflictsWithInstalled(stack, slotIdx);
                 }
 
                 @Override
@@ -243,6 +243,10 @@ public class OmniPackMenu extends AbstractContainerMenu {
     public int getFirstBlockingPackSlot(int slotId) {
         if (slotId < packSlots || slotId >= packSlots + maxUpgrades) return -1;
         return firstBlockingPackSlot(slotId - packSlots);
+    }
+
+    private boolean blockedByTier(ItemStack stack) {
+        return tier == OmniPackTier.PRIMITIVE && DisabledModules.isBlockedOnPrimitive(stack);
     }
 
     private boolean conflictsWithInstalled(ItemStack stack, int ignoreSlot) {
@@ -758,7 +762,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
             } else if (clickType == ClickType.SWAP && ((button >= 0 && button < 9) || button == 40)) {
                 incoming = player.getInventory().getItem(button);
             }
-            if (DisabledModules.isDisabled(incoming)) notifyModuleDisabled(player);
+            if (DisabledModules.isDisabled(incoming) || blockedByTier(incoming)) notifyModuleDisabled(player);
             else if (conflictsWithInstalled(incoming, slotId - packSlots)) notifyModuleLimit(player);
 
             Slot clickedSlot = slots.get(slotId);
@@ -836,7 +840,8 @@ public class OmniPackMenu extends AbstractContainerMenu {
                         if (slotStack.getItem() instanceof UpgradeItem) {
                             if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
                                 if (!player.level().isClientSide) {
-                                    if (DisabledModules.isDisabled(slotStack)) notifyModuleDisabled(player);
+                                    if (DisabledModules.isDisabled(slotStack) || blockedByTier(slotStack))
+                                        notifyModuleDisabled(player);
                                     else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
                                 }
                                 return ItemStack.EMPTY;

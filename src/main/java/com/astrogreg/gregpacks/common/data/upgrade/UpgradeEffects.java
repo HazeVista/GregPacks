@@ -108,6 +108,7 @@ public class UpgradeEffects {
         return switch (tier) {
             case ADVANCED -> base.advancedPack.advancedPackChargeRate;
             case ELITE -> base.elitePack.elitePackChargeRate;
+            case PRIMITIVE -> 0L;
             default -> base.basicPack.basicPackChargeRate;
         };
     }

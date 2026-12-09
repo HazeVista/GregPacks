@@ -97,6 +97,7 @@ public class PackCraftingMenuHandler implements StandardRecipeHandler<CraftingMe
     }
 
     private static final class Group {
+
         final Set<Item> items;
         long need;
 

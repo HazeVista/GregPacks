@@ -6,6 +6,7 @@ import net.minecraft.world.level.block.SoundType;
 
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.common.data.block.OmniPackBlock;
+import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.tterrag.registrate.util.entry.BlockEntry;
 
@@ -46,7 +47,6 @@ public class GregPacksBlocks {
             .lang("§cElite OmniPack")
             .register();
 
-    // gate this on a config flag once the PrimitivePack config block is added
     public static final BlockEntry<OmniPackBlock> PRIMITIVE_OMNIPACK_BLOCK = GregPacks.REGISTRATE
             .block("primitive_omnipack",
                     props -> new OmniPackBlock(OmniPackTier.PRIMITIVE, props))
@@ -69,7 +69,8 @@ public class GregPacksBlocks {
     }
 
     public static boolean isPrimitiveHidden(Item item) {
-        return item == PRIMITIVE_OMNIPACK_BLOCK.asItem();
+        return item == PRIMITIVE_OMNIPACK_BLOCK.asItem() &&
+                !GregPacksConfig.INSTANCE.OmniPackBaseValues.primitivePack.primitivePackEnabled;
     }
 
     public static void init() {}

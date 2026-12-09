@@ -42,6 +42,10 @@ public class GregPacksConfig {
         @Configurable
         @Configurable.Comment({ "Elite OmniPack Base Values" })
         public ElitePack elitePack = new ElitePack();
+        @Configurable
+        @Configurable.Comment({ "Primitive OmniPack Base Values",
+                "The Primitive OmniPack has no fluid or EU storage" })
+        public PrimitivePack primitivePack = new PrimitivePack();
 
         public static class BasicPack {
 
@@ -114,6 +118,31 @@ public class GregPacksConfig {
             @Configurable
             @Configurable.Comment({ "Charging slots on the Elite OmniPack (1-9)", "Default: 4" })
             public int elitePackChargingSlots = 4;
+        }
+
+        public static class PrimitivePack {
+
+            @Configurable
+            @Configurable.Synchronized
+            @Configurable.Comment({
+                    "Show the Primitive OmniPack in the creative tab, EMI and JEI",
+                    "Packs that already exist keep working when this is false",
+                    "Default: false" })
+            public boolean primitivePackEnabled = false;
+            @Configurable
+            @Configurable.Comment({ "Base number of slots for the Primitive OmniPack (1 or more)", "Default: 27" })
+            public int primitivePackItemSlots = 27;
+            @Configurable
+            @Configurable.Comment({ "Number of upgrade slots on the Primitive OmniPack (1 or more)", "Default: 4" })
+            public int primitivePackUpgradeSlots = 4;
+            @Configurable
+            @Configurable.Synchronized
+            @Configurable.Comment({
+                    "Comma-separated list of module IDs the Primitive OmniPack can't take, e.g. \"charging_module_1, jetpack_module_1\"",
+                    "Use the registry names (the part after gregpacks:). Unknown IDs will be logged as warnings.",
+                    "Default: " +
+                            "fluid_module_1, fluid_module_2, fluid_module_3, energy_module_1, energy_module_2, energy_module_3, charging_module_1, charging_module_2, charging_module_3, jetpack_module_1, jetpack_module_2" })
+            public String primitivePackBlockedModules = "fluid_module_1, fluid_module_2, fluid_module_3, energy_module_1, energy_module_2, energy_module_3, charging_module_1, charging_module_2, charging_module_3, jetpack_module_1, jetpack_module_2";
         }
     }
 

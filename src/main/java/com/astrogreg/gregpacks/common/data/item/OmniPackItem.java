@@ -58,8 +58,8 @@ public class OmniPackItem extends Item implements ICurioItem, Equipable {
 
     @Override
     public @NotNull InteractionResultHolder<ItemStack> use(
-            @NotNull Level level, @NotNull Player player,
-            @NotNull InteractionHand hand) {
+                                                           @NotNull Level level, @NotNull Player player,
+                                                           @NotNull InteractionHand hand) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             ItemStack stack = player.getItemInHand(hand);
             int slotIndex = OpenPackHelper.findSlot(player, stack);
@@ -81,10 +81,14 @@ public class OmniPackItem extends Item implements ICurioItem, Equipable {
         }
 
         tooltipComponents.add(Component.translatable("item.gregpacks.omnipack.tooltip.slots", effects.totalSlots));
-        tooltipComponents
-                .add(Component.translatable("item.gregpacks.omnipack.tooltip.fluid", effects.totalFluidStorage));
-        tooltipComponents
-                .add(Component.translatable("item.gregpacks.omnipack.tooltip.energy", effects.totalEnergyStorage));
+        if (effects.totalFluidStorage > 0) {
+            tooltipComponents
+                    .add(Component.translatable("item.gregpacks.omnipack.tooltip.fluid", effects.totalFluidStorage));
+        }
+        if (effects.totalEnergyStorage > 0) {
+            tooltipComponents
+                    .add(Component.translatable("item.gregpacks.omnipack.tooltip.energy", effects.totalEnergyStorage));
+        }
         tooltipComponents
                 .add(Component.translatable("item.gregpacks.omnipack.tooltip.upgrades", tier.defaultMaxUpgrades));
 
