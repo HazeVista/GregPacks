@@ -4,10 +4,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.fml.ModList;
 
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OpenPackHelper;
@@ -46,6 +48,12 @@ public class OmniPackItem extends Item implements ICurioItem, Equipable {
     @Override
     public EquipmentSlot getEquipmentSlot() {
         return EquipmentSlot.CHEST;
+    }
+
+    @Override
+    public boolean canEquip(ItemStack stack, EquipmentSlot armorType, Entity entity) {
+        if (ModList.get().isLoaded("curios")) return false;
+        return super.canEquip(stack, armorType, entity);
     }
 
     @Override
@@ -96,6 +104,8 @@ public class OmniPackItem extends Item implements ICurioItem, Equipable {
             }
         }
 
-        tooltipComponents.add(Component.literal("§7Shift-click to equip as chestplate"));
+        if (!ModList.get().isLoaded("curios")) {
+            tooltipComponents.add(Component.literal("§7Shift-click to equip as chestplate"));
+        }
     }
 }

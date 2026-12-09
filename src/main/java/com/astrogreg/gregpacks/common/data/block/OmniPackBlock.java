@@ -28,6 +28,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.network.NetworkHooks;
 
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
@@ -184,7 +185,7 @@ public class OmniPackBlock extends BaseEntityBlock {
 
     private static boolean tryEquipPack(Player player, ItemStack pack) {
         if (equipInCuriosBack(player, pack)) return true;
-        if (player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
+        if (!ModList.get().isLoaded("curios") && player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
             player.setItemSlot(EquipmentSlot.CHEST, pack);
             return true;
         }
