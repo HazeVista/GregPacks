@@ -60,7 +60,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         this.pickedUp = pickedUp;
     }
 
-    private final LazyOptional<IItemHandler> itemCap;
+    private LazyOptional<IItemHandler> itemCap;
     private final LazyOptional<IFluidHandler> fluidCap;
     private final LazyOptional<IEnergyContainer> gtEnergyCap;
     private final LazyOptional<IEnergyStorage> forgeEnergyCap;
@@ -72,7 +72,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         this.upgradeInventory = new OmniPackInventory(tier.defaultMaxUpgrades);
         bindOversize(packInventory);
 
-        this.itemCap = LazyOptional.of(() -> new InvWrapper(packInventory));
+        refreshItemCap();
 
         this.fluidCap = LazyOptional.of(() -> new OmniPackFluidStorage() {
 
@@ -143,6 +143,11 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         });
     }
 
+    private void refreshItemCap() {
+        if (itemCap != null) itemCap.invalidate();
+        itemCap = LazyOptional.of(() -> new InvWrapper(packInventory));
+    }
+
     private void bindOversize(OmniPackInventory inv) {
         inv.setOversizeAllowed(() -> UpgradeEffects.hasInstalled(upgradeInventory, UpgradeType.OVERSIZE));
     }
@@ -170,6 +175,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
                 resized.setItem(i, packInventory.getItem(i));
             }
             packInventory = resized;
+            refreshItemCap();
         }
 
         OmniPackMenu menu = new OmniPackMenu(windowId, playerInv, packInventory, upgradeInventory, chargingInventory,
@@ -202,6 +208,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         this.packInventory = OmniPackInventory.fromItem(stack, effects.totalSlots);
         this.upgradeInventory = OmniPackInventory.fromUpgradeItem(stack, tier.defaultMaxUpgrades);
         bindOversize(this.packInventory);
+        refreshItemCap();
         this.chargingInventory = OmniPackInventory.fromChargingItem(stack, OmniPackCharger.MAX_SLOTS);
         this.toolbeltInventory = OmniPackInventory.fromToolbeltItem(stack, ToolbeltHelper.SLOTS);
         this.stoneCutterInventory = OmniPackInventory.fromStoneCutterItem(stack, 1);
@@ -260,8 +267,14 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
-        packInventory.deserializeFromTag(tag.getList("Items", 10));
         upgradeInventory.deserializeFromTag(tag.getList("Upgrades", 10));
+        int expectedSlots = new UpgradeEffects(tier, upgradeInventory).totalSlots;
+        if (expectedSlots != packInventory.getContainerSize()) {
+            this.packInventory = new OmniPackInventory(expectedSlots);
+            bindOversize(this.packInventory);
+            refreshItemCap();
+        }
+        packInventory.deserializeFromTag(tag.getList("Items", 10));
         chargingInventory.deserializeFromTag(tag.getList("ChargingItems", 10));
         toolbeltInventory.deserializeFromTag(tag.getList("ToolbeltItems", 10));
         stoneCutterInventory.deserializeFromTag(tag.getList("StoneCutterItems", 10));
