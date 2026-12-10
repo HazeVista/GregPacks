@@ -43,19 +43,20 @@ public class CPacketOpenOmniPack {
             }
 
             if (net.minecraftforge.fml.ModList.get().isLoaded("curios")) {
-                top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).ifPresent(inv -> {
+                boolean opened = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).map(inv -> {
                     var slots = inv.getCurios();
-                    if (!slots.containsKey("back")) return;
+                    if (!slots.containsKey("back")) return false;
                     var handler = slots.get("back").getStacks();
                     for (int i = 0; i < handler.getSlots(); i++) {
                         ItemStack stack = handler.getStackInSlot(i);
                         OmniPackTier tier = getTier(stack);
                         if (tier == null) continue;
                         OpenPackHelper.open(player, stack, tier, -1);
-                        return;
+                        return true;
                     }
-                });
-                return;
+                    return false;
+                }).orElse(false);
+                if (opened) return;
             }
 
             // Fallback
