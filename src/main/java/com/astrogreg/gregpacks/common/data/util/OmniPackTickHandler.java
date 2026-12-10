@@ -85,7 +85,13 @@ public class OmniPackTickHandler {
             top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).ifPresent(inv -> {
                 var slots = inv.getCurios();
                 if (slots.containsKey("back")) {
-                    slots.get("back").getStacks().setStackInSlot(0, packStack);
+                    var stacks = slots.get("back").getStacks();
+                    for (int i = 0; i < stacks.getSlots(); i++) {
+                        if (stacks.getStackInSlot(i) == packStack) {
+                            stacks.setStackInSlot(i, packStack);
+                            break;
+                        }
+                    }
                 }
             });
         }
