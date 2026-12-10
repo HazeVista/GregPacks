@@ -871,9 +871,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             boolean active = p == laidOut;
             if (active) g.fill(b.getX() + 2, b.getY() + 2, b.getX() + BTN - 2, b.getY() + BTN - 2, 0x50000000);
 
-            int off = active ? 1 : 0;
-            int ix = b.getX() + (BTN - ICON) / 2 + off;
-            int iy = b.getY() + (BTN - ICON) / 2 + off;
+            int ix = b.getX() + (BTN - ICON) / 2;
+            int iy = b.getY() + (BTN - ICON) / 2;
 
             g.blit(p.icon, ix, iy, 0, 0, ICON, ICON, ICON, ICON);
 
