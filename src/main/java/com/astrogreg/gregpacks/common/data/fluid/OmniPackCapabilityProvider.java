@@ -6,26 +6,32 @@ import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.items.IItemHandler;
 
 import com.astrogreg.gregpacks.common.data.energy.OmniPackEnergyHandler;
+import com.astrogreg.gregpacks.common.data.inventory.OmniPackItemHandler;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-// Attaches both IFluidHandlerItem and IEnergyStorage to OmniPack ItemStacks.
+// Attaches IFluidHandlerItem, IEnergyStorage, and IItemHandler to OmniPack ItemStacks.
 public class OmniPackCapabilityProvider implements ICapabilityProvider {
 
     private final OmniPackFluidHandler fluidHandler;
     private final OmniPackEnergyHandler energyHandler;
+    private final OmniPackItemHandler itemHandler;
 
     private final LazyOptional<OmniPackFluidHandler> fluidOptional;
     private final LazyOptional<OmniPackEnergyHandler> energyOptional;
+    private final LazyOptional<IItemHandler> itemOptional;
 
     public OmniPackCapabilityProvider(ItemStack stack, OmniPackTier tier) {
         this.fluidHandler = new OmniPackFluidHandler(stack, tier);
         this.energyHandler = new OmniPackEnergyHandler(stack, tier);
+        this.itemHandler = new OmniPackItemHandler(stack, tier);
         this.fluidOptional = LazyOptional.of(() -> fluidHandler);
         this.energyOptional = LazyOptional.of(() -> energyHandler);
+        this.itemOptional = LazyOptional.of(() -> itemHandler);
     }
 
     @Override
@@ -33,6 +39,7 @@ public class OmniPackCapabilityProvider implements ICapabilityProvider {
                                                       @NotNull Capability<T> cap, @Nullable Direction side) {
         if (cap == ForgeCapabilities.FLUID_HANDLER_ITEM) return fluidOptional.cast();
         if (cap == ForgeCapabilities.ENERGY) return energyOptional.cast();
+        if (cap == ForgeCapabilities.ITEM_HANDLER) return itemOptional.cast();
         return LazyOptional.empty();
     }
 }
