@@ -62,17 +62,7 @@ public class MaintenanceModuleHandler {
         }
 
         if (changed) packInv.saveToItem(packStack);
-
-        boolean anyToolFound = false;
-        for (int i = 0; i < 6; i++) {
-            if (((problems >> i) & 1) == 1) continue;
-            GTToolType required = getToolForProblem(i);
-            if (findToolInPack(packInv, required) != null) {
-                anyToolFound = true;
-                break;
-            }
-        }
-        if (!anyToolFound) return;
+        if (!changed) return;
 
         event.setCanceled(true);
 

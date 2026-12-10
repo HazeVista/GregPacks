@@ -10,6 +10,10 @@ import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 import top.theillusivec4.curios.api.CuriosApi;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 public final class WornPackHelper {
 
     private WornPackHelper() {}
@@ -38,6 +42,23 @@ public final class WornPackHelper {
                     return ItemStack.EMPTY;
                 })
                 .orElse(ItemStack.EMPTY);
+    }
+
+    public static List<ItemStack> findAllCurios(Player player) {
+        if (player == null || !ModList.get().isLoaded("curios")) return Collections.emptyList();
+        return CuriosApi.getCuriosInventory(player)
+                .map(inv -> {
+                    var slots = inv.getCurios();
+                    if (!slots.containsKey("back")) return Collections.<ItemStack>emptyList();
+                    var handler = slots.get("back").getStacks();
+                    List<ItemStack> result = new ArrayList<>();
+                    for (int i = 0; i < handler.getSlots(); i++) {
+                        ItemStack s = handler.getStackInSlot(i);
+                        if (getTier(s) != null) result.add(s);
+                    }
+                    return result;
+                })
+                .orElse(Collections.emptyList());
     }
 
     public static OmniPackTier getTier(ItemStack stack) {

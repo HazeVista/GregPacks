@@ -54,6 +54,18 @@ public class OmniPackInventory extends SimpleContainer {
         return inv;
     }
 
+    public static ItemStack getItemFromItemStack(ItemStack stack, int slot) {
+        if (!stack.hasTag()) return ItemStack.EMPTY;
+        ListTag list = stack.getTag().getList(TAG_ITEMS, Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag t = list.getCompound(i);
+            if ((t.getByte(TAG_SLOT) & 0xFF) == slot) {
+                return ItemStack.of(t);
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
     public void saveUpgradesToItem(ItemStack stack) {
         stack.getOrCreateTag().put(TAG_UPGRADES, serializeToTag());
     }
