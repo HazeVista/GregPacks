@@ -1,5 +1,6 @@
 package com.astrogreg.gregpacks;
 
+import com.astrogreg.gregpacks.common.registry.*;
 import com.gregtechceu.gtceu.api.GTCEuAPI;
 import com.gregtechceu.gtceu.api.data.chemical.material.event.MaterialEvent;
 import com.gregtechceu.gtceu.api.data.chemical.material.event.MaterialRegistryEvent;
@@ -25,16 +26,11 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
 import com.astrogreg.gregpacks.client.OmniPackChestplate;
 import com.astrogreg.gregpacks.client.OmniPackCurioRenderer;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
-import com.astrogreg.gregpacks.common.data.inventory.GregPacksMenus;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackKeybind;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackScreen;
 import com.astrogreg.gregpacks.common.data.item.GregPacksItems;
 import com.astrogreg.gregpacks.common.data.recipe.CopyNbtModifier;
 import com.astrogreg.gregpacks.common.data.recipe.GregPacksRecipeConditions;
-import com.astrogreg.gregpacks.common.registry.GregPacksBlockEntities;
-import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
-import com.astrogreg.gregpacks.common.registry.GregPacksCreativeTabs;
-import com.astrogreg.gregpacks.common.registry.GregPacksUpgrades;
 import com.astrogreg.gregpacks.datagen.GregPacksDataGenerators;
 import com.astrogreg.gregpacks.datagen.GregPacksDatagen;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;

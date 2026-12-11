@@ -1,11 +1,11 @@
 package com.astrogreg.gregpacks.integration.emi;
 
+import com.astrogreg.gregpacks.common.registry.GregPacksMenus;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
-import com.astrogreg.gregpacks.common.data.inventory.GregPacksMenus;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackScreen;
 import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
 import dev.emi.emi.api.EmiEntrypoint;
