@@ -146,7 +146,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
         addDataSlots(voidData);
         addDataSlots(magnetData);
         addDataSlots(craftData);
-        syncFluidData();
+        syncFluidData(new UpgradeEffects(tier, upgradeInventory));
     }
 
     // the buffer layout must match what OpenPackHelper write
@@ -712,20 +712,19 @@ public class OmniPackMenu extends AbstractContainerMenu {
         if (!packStack.isEmpty()) chargingInventory.saveChargingToItem(packStack);
     }
 
-    private void syncChargeData() {
+    private void syncChargeData(UpgradeEffects effects) {
         if (serverPlayer == null) return;
-        long rate = new UpgradeEffects(tier, upgradeInventory).chargeRatePerItem;
+        long rate = effects.chargeRatePerItem;
         int r = (int) Math.min(rate, Integer.MAX_VALUE);
         chargeData.set(0, (r >> 16) & 0xFFFF);
         chargeData.set(1, r & 0xFFFF);
     }
 
-    private void syncVoidData() {
+    private void syncVoidData(UpgradeEffects effects) {
         if (serverPlayer == null) return;
-        UpgradeEffects effects = new UpgradeEffects(tier, upgradeInventory);
         voidData.set(0, effects.voidSlots);
         voidData.set(1, effects.voidRules);
-        magnetData.set(0, hasMagnet2() ? MagnetConfigHelper.configuredRules() : 0);
+        magnetData.set(0, !effects.magnetModule.isEmpty() ? MagnetConfigHelper.configuredRules() : 0);
     }
 
     private void updateCraftingResult() {
@@ -1013,8 +1012,10 @@ public class OmniPackMenu extends AbstractContainerMenu {
     }
 
     private String lastSentFluidKey = null;
+    private Fluid lastSentFluid = null;
+    private boolean fluidKeySent = false;
 
-    private void syncFluidData() {
+    private void syncFluidData(UpgradeEffects effects) {
         if (serverPlayer == null) return;
 
         FluidStack fluid;
@@ -1027,12 +1028,17 @@ public class OmniPackMenu extends AbstractContainerMenu {
         }
 
         int amount = fluid.getAmount();
-        int capacity = getTankCapacity();
+        int capacity = effects.totalFluidStorage;
 
         fluidData.set(0, (amount >> 16) & 0xFFFF);
         fluidData.set(1, amount & 0xFFFF);
         fluidData.set(2, (capacity >> 16) & 0xFFFF);
         fluidData.set(3, capacity & 0xFFFF);
+
+        Fluid current = fluid.isEmpty() ? null : fluid.getFluid();
+        if (fluidKeySent && current == lastSentFluid) return;
+        lastSentFluid = current;
+        fluidKeySent = true;
 
         String key = fluid.isEmpty() ? "" :
                 net.minecraftforge.registries.ForgeRegistries.FLUIDS
@@ -1054,7 +1060,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
         return stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).orElse(null);
     }
 
-    private void syncEnergyData() {
+    private void syncEnergyData(UpgradeEffects effects) {
         if (serverPlayer == null) return;
 
         long storedEU;
@@ -1067,7 +1073,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
             ItemStack packStack = getActiveStack();
             if (packStack.isEmpty()) return;
             storedEU = OmniPackTickHandler.getStoredEU(packStack);
-            maxEU = new UpgradeEffects(tier, upgradeInventory).totalEnergyStorage;
+            maxEU = effects.totalEnergyStorage;
         }
 
         int euScaled = (int) Math.min(storedEU / 100, Integer.MAX_VALUE);
@@ -1151,10 +1157,11 @@ public class OmniPackMenu extends AbstractContainerMenu {
             craftData.set(1, replaceStone ? 1 : 0);
             keepPackSlotQuiet();
         }
-        syncFluidData();
-        syncEnergyData();
-        syncChargeData();
-        syncVoidData();
+        UpgradeEffects effects = serverPlayer != null ? new UpgradeEffects(tier, upgradeInventory) : null;
+        syncFluidData(effects);
+        syncEnergyData(effects);
+        syncChargeData(effects);
+        syncVoidData(effects);
         super.broadcastChanges();
 
         ItemStack jetpack = JetpackConfigHelper.findModule(upgradeInventory);

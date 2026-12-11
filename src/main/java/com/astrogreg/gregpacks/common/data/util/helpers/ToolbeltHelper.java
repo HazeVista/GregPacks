@@ -111,10 +111,13 @@ public final class ToolbeltHelper {
         if (player.containerMenu instanceof OmniPackMenu) return false;
 
         WornPack worn = findWornPack(player);
-        if (worn == null || !hasToolbelt(worn)) return false;
+        if (worn == null) return false;
+        UpgradeEffects fx = new UpgradeEffects(worn.tier(),
+                OmniPackInventory.fromUpgradeItem(worn.stack(), worn.tier().defaultMaxUpgrades));
+        if (!fx.hasToolbelt) return false;
 
         ItemStack held = player.getMainHandItem();
-        if (!canHold(held) || (!held.isEmpty() && PackTags.isPackBlocked(held, hasOversize(worn)))) {
+        if (!canHold(held) || (!held.isEmpty() && PackTags.isPackBlocked(held, fx.hasOversize))) {
             if (notify) notifyBlocked(player);
             return false;
         }

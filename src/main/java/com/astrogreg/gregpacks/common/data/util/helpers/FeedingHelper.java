@@ -29,8 +29,12 @@ public final class FeedingHelper {
         return Math.max(1, Math.min(20, GregPacksConfig.INSTANCE.ModuleValues.feedingModuleHungerThreshold));
     }
 
+    public static boolean needsFood(Player player) {
+        return player.getFoodData().getFoodLevel() < threshold();
+    }
+
     public static boolean feed(Player player, UpgradeEffects effects, OmniPackInventory packInv) {
-        if (player.getFoodData().getFoodLevel() >= threshold()) return false;
+        if (!needsFood(player)) return false;
 
         boolean tfc = TFCCompat.feedingActive(player);
         Item priority = FeedingConfigHelper.priorityItemOf(effects.feedingModule);

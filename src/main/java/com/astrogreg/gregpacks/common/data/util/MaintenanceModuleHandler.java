@@ -29,15 +29,15 @@ public class MaintenanceModuleHandler {
         Player player = event.getEntity();
         if (player.level().isClientSide) return;
 
-        ItemStack packStack = findPackWithMaintenance(player);
-        if (packStack == null) return;
-
-        // Check if the block is a maintenance hatch with problems
+        // check if the block is a maintenance hatch with problems
         BlockEntity be = player.level().getBlockEntity(event.getPos());
         if (!(be instanceof IMachineBlockEntity machineBE)) return;
         MetaMachine machine = machineBE.getMetaMachine();
         if (!(machine instanceof MaintenanceHatchPartMachine hatch)) return;
         if (!hatch.hasMaintenanceProblems()) return;
+
+        ItemStack packStack = findPackWithMaintenance(player);
+        if (packStack == null) return;
 
         byte problems = hatch.getMaintenanceProblems();
         OmniPackTier tier = getTier(packStack);
