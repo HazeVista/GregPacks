@@ -18,13 +18,13 @@ import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.common.data.block.OmniPackBlockEntity;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
 import com.astrogreg.gregpacks.common.data.config.helpers.JetpackConfigHelper;
-import com.astrogreg.gregpacks.common.data.config.helpers.MagnetConfigHelper;
 import com.astrogreg.gregpacks.common.data.energy.OmniPackCharger;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 import com.astrogreg.gregpacks.common.data.item.OmniPackItem;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffectsCache;
 import com.astrogreg.gregpacks.common.data.util.helpers.FeedingHelper;
 import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
@@ -46,10 +46,16 @@ public class OmniPackTickHandler {
     private static final String TAG_EU = "StoredEU";
     private static final String TAG_JETPACK_FLIGHT = "gregpacks_jetpack_flight";
 
+    // Jetpack state, per player. A player is in JETPACK_TICKS while the jetpack is engaged (value = ticks engaged).
+    // It ends on touching the ground, taking the pack off, a double tap on space or the toggle key.
     private static final Map<UUID, Integer> JETPACK_TICKS = new ConcurrentHashMap<>();
+    // Players who just stopped the jetpack while still holding space: no re-engaging until space is released
     private static final Set<UUID> JETPACK_LOCK = ConcurrentHashMap.newKeySet();
+    // A double tap only stops the jetpack after it has run this long (0.5 s), so tapping twice to lift off is safe
     private static final int JETPACK_DOUBLE_TAP_MIN_TICKS = 10;
+    // Ticks after engaging during which being on the ground doesn't end it (lifting off from the ground)
     private static final int JETPACK_GROUND_GRACE = 3;
+    // Jetpack II horizontal speed is reduced by this much at the maximum speed setting (5), ramping in from 3
     private static final float JETPACK_MAX_SPEED_REDUCTION = 0.20f;
 
     @SubscribeEvent
@@ -107,7 +113,7 @@ public class OmniPackTickHandler {
         setJetpackFlight(player, tickPack(player, player.level()));
     }
 
-    // returns true while the jetpack is actively flying the player this tick
+    // Returns true while the jetpack is actively flying the player this tick
     private static boolean tickPack(Player player, Level level) {
         ItemStack activeStack = WornPackHelper.find(player);
         boolean canJetpack = !activeStack.isEmpty();
@@ -128,10 +134,12 @@ public class OmniPackTickHandler {
             return false;
         }
 
-        OmniPackInventory upgInv = OmniPackInventory.fromUpgradeItem(activeStack, tier.defaultMaxUpgrades);
-        UpgradeEffects effects = new UpgradeEffects(tier, upgInv);
+        UpgradeEffectsCache.Entry cached = UpgradeEffectsCache.get(player, activeStack, tier);
+        UpgradeEffects effects = cached.effects();
+        OmniPackInventory upgInv = cached.upgradeInventory();
 
-        if (effects.magnetRadius > 0) applyMagnet(player, level, effects.magnetRadius, effects.magnetModule);
+        // Magnet works from anywhere
+        if (effects.magnetRadius > 0) applyMagnet(player, level, effects.magnetRadius, cached.magnetFilter());
 
         OmniPackMenu openMenu = null;
         if (player.containerMenu instanceof OmniPackMenu opm && opm.getSourceBlockEntity() == null &&
@@ -139,7 +147,7 @@ public class OmniPackTickHandler {
             openMenu = opm;
         }
 
-        // throttled
+        // throttled, works from anywhere
         if (player.tickCount % FeedingHelper.interval() == 0) {
             if (effects.hasFeeding) applyFeeding(player, activeStack, effects, openMenu);
         }
@@ -153,7 +161,7 @@ public class OmniPackTickHandler {
         return applyJetpack(player, activeStack, effects, upgInv);
     }
 
-    // pack finders
+    // Pack finders
     private static ItemStack findPackInInventory(Player player) {
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
@@ -181,13 +189,12 @@ public class OmniPackTickHandler {
         if (openMenu != null) openMenu.broadcastChanges();
     }
 
-    private static void applyMagnet(Player player, Level level, int radius, ItemStack magnetModule) {
-        Predicate<ItemStack> filter = MagnetConfigHelper.filterOf(magnetModule);
+    private static void applyMagnet(Player player, Level level, int radius, Predicate<ItemStack> filter) {
         AABB area = player.getBoundingBox().inflate(radius);
         List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, area);
         for (ItemEntity entity : items) {
             if (entity.hasPickUpDelay()) continue;
-            if (getTier(entity.getItem()) != null) continue;
+            if (getTier(entity.getItem()) != null) continue; // it doesn't attract other packs
             if (!filter.test(entity.getItem())) continue; // Magnet II filter
             entity.playerTouch(player);
         }
@@ -213,12 +220,17 @@ public class OmniPackTickHandler {
         JETPACK_LOCK.remove(id);
     }
 
+    // Stops the jetpack. If space is still held it can't re-engage until space is released.
     private static void stopJetpack(Player player) {
         UUID id = player.getUUID();
         JETPACK_TICKS.remove(id);
         if (CPacketKeyState.isJumping(player)) JETPACK_LOCK.add(id);
     }
 
+    /**
+     * Called by CPacketJetpackControl. DOUBLE_TAP stops a jetpack that has been running for at least half a second.
+     * TOGGLE stops a running jetpack, or starts hovering while in the air (on the ground use space to lift off).
+     */
     public static void handleJetpackControl(ServerPlayer player, int action) {
         ItemStack pack = WornPackHelper.find(player);
         if (pack.isEmpty()) {
@@ -243,12 +255,16 @@ public class OmniPackTickHandler {
         }
     }
 
+    // Levels up to 3 are unchanged. Above that the horizontal speed ramps down to (1 - reduction) at level 5.
     private static float jetpackSpeedFactor(int speedLevel) {
         float t = Math.max(0f, Math.min(1f, (speedLevel - 3) / 2f));
         return 1f - JETPACK_MAX_SPEED_REDUCTION * t;
     }
 
     // Jetpack
+    // Tier I: gentle lift (+0.12/tick, cap 0.30), low EU cost.
+    // Tier II: strong thrust (+0.20/tick, cap 0.50), higher EU cost.
+    // Only runs while engaged: space starts it, then it hovers until it is stopped (see JETPACK_TICKS).
     private static boolean applyJetpack(Player player, ItemStack packStack, UpgradeEffects effects,
                                         OmniPackInventory upgInv) {
         UUID id = player.getUUID();
@@ -261,14 +277,17 @@ public class OmniPackTickHandler {
         boolean sneaking = CPacketKeyState.isSneaking(player);
         boolean inAir = !player.onGround();
 
+        // after a stop the lock ends as soon as space is released
         if (!jumping) JETPACK_LOCK.remove(id);
 
         Integer engagedTicks = JETPACK_TICKS.get(id);
         if (engagedTicks == null) {
+            // not engaged: pressing space starts it
             if (!jumping || JETPACK_LOCK.contains(id)) return false;
             JETPACK_TICKS.put(id, 0);
         } else {
             int ticks = engagedTicks + 1;
+            // touching the ground ends it (skipped for the first ticks so lifting off the ground works)
             if (!inAir && !jumping && ticks > JETPACK_GROUND_GRACE) {
                 JETPACK_TICKS.remove(id);
                 return false;
@@ -276,6 +295,7 @@ public class OmniPackTickHandler {
             JETPACK_TICKS.put(id, ticks);
         }
 
+        // Jetpack II settings live on the module stack, Jetpack I is fixed at 3/3
         ItemStack jetpackModule = effects.hasJetpack2 ? JetpackConfigHelper.findModule(upgInv) : ItemStack.EMPTY;
         int speedLevel = jetpackModule.isEmpty() ? 3 : JetpackConfigHelper.getSpeed(jetpackModule);
         int thrustLevel = jetpackModule.isEmpty() ? 3 : JetpackConfigHelper.getThrust(jetpackModule);
@@ -357,8 +377,7 @@ public class OmniPackTickHandler {
         OmniPackTier tier = getTier(worn);
         if (tier == null) return;
 
-        UpgradeEffects effects = new UpgradeEffects(tier,
-                OmniPackInventory.fromUpgradeItem(worn, tier.defaultMaxUpgrades));
+        UpgradeEffects effects = UpgradeEffectsCache.get(player, worn, tier).effects();
         if (effects.hasJetpack1 || effects.hasJetpack2) event.setNewSpeed(event.getNewSpeed() * 5.0f);
     }
 

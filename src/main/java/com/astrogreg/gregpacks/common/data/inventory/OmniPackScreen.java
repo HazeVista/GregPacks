@@ -183,6 +183,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private final int[] partialSlots = new int[COLS * 2];
     private final int[] partialY = new int[COLS * 2];
     private int partialCount = 0;
+    private List<Rect2i> exclusionCache = null;
     private int stoneScroll = 0;
     private boolean draggingStoneScroll = false;
 
@@ -205,6 +206,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     @Override
     protected void init() {
         super.init();
+        exclusionCache = null;
         scrollbar.setBounds(leftPos + imageWidth + OmniPackScrollbar.EDGE, topPos + PAD + 10,
                 OmniPackScrollbar.TRACK_W, visibleRows * SLOT_S);
         scrollbar.setScrollOffset(scrollbar.getTargetOffset());
@@ -311,6 +313,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         updateRailSide();
         positionRailButtons();
         layoutPanel(eff);
+        exclusionCache = null;
     }
 
     private int[] panelSize(Panel p) {
@@ -1654,6 +1657,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
 
     // Areas that recipe viewers (EMI, JEI) must keep clear
     public List<Rect2i> getExclusionAreas() {
+        List<Rect2i> cached = exclusionCache;
+        if (cached != null) return cached;
+
         List<Rect2i> areas = new ArrayList<>();
         if (hasTanks()) areas.add(new Rect2i(tankX(), topPos, TANK_MODULE_W + 1, TANK_MODULE_H + 1));
         if (scrollbar.isActive()) {
@@ -1663,7 +1669,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         int railH = visiblePanels().size() * (BTN + BTN_GAP);
         areas.add(new Rect2i(railX, topPos, BTN, railH));
         if (laidOut != null) areas.add(new Rect2i(panelX, panelY, panelW + 1, panelH + 1));
-        return areas;
+        exclusionCache = List.copyOf(areas);
+        return exclusionCache;
     }
 
     @Override

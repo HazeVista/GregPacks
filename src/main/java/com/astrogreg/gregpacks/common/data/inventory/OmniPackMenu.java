@@ -17,6 +17,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.StonecutterRecipe;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
@@ -1127,7 +1128,10 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return true;
+        OmniPackBlockEntity be = sourceBlockEntity;
+        if (be == null) return true;
+        return !be.isRemoved() && be.getLevel() == player.level() &&
+                player.distanceToSqr(Vec3.atCenterOf(be.getBlockPos())) <= 64.0D;
     }
 
     public ItemStack getMagnetModule() {

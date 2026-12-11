@@ -34,6 +34,7 @@ import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 import com.astrogreg.gregpacks.common.data.inventory.PackNbtBudget;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
+import com.astrogreg.gregpacks.common.data.upgrade.PlacedPackEffects;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeType;
 import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
@@ -54,6 +55,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     private OmniPackInventory stoneCutterInventory = new OmniPackInventory(1);
     private FluidStack fluid = FluidStack.EMPTY;
     private long storedEU = 0L;
+    private final PlacedPackEffects effectsCache;
     private final PackNbtBudget nbtBudget = PackNbtBudget
             .lazy(() -> PackNbtBudget.payloadSize(saveWithoutMetadata()));
 
@@ -71,6 +73,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     public OmniPackBlockEntity(BlockPos pos, BlockState state, OmniPackTier tier) {
         super(GregPacksBlockEntities.getTypeForTier(tier), pos, state);
         this.tier = tier;
+        this.effectsCache = new PlacedPackEffects(tier);
         this.packInventory = new OmniPackInventory(tier.defaultSlots);
         this.upgradeInventory = new OmniPackInventory(tier.defaultMaxUpgrades);
         bindOversize(packInventory);
@@ -88,12 +91,17 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
             @Override
             protected void writeFluid(@NotNull FluidStack stack) {
                 fluid = stack.isEmpty() ? FluidStack.EMPTY : stack;
-                setChanged();
+                markDirty();
+            }
+
+            @Override
+            protected @NotNull FluidStack peekFluid() {
+                return fluid.isEmpty() ? FluidStack.EMPTY : fluid;
             }
 
             @Override
             protected int capacity() {
-                int total = new UpgradeEffects(tier, upgradeInventory).totalFluidStorage;
+                int total = getEffects().totalFluidStorage;
                 return total <= 0 ? 0 : Math.max(1000, total);
             }
         });
@@ -110,12 +118,12 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
 
             @Override
             public int getMaxEnergyStored() {
-                return toFe(new UpgradeEffects(tier, upgradeInventory).totalEnergyStorage);
+                return toFe(getEffects().totalEnergyStorage);
             }
 
             @Override
             public int receiveEnergy(int max, boolean sim) {
-                long cap = new UpgradeEffects(tier, upgradeInventory).totalEnergyStorage;
+                long cap = getEffects().totalEnergyStorage;
                 long space = cap - storedEU;
                 if (space <= 0 || max <= 0) return 0;
 
@@ -125,7 +133,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
 
                 if (!sim) {
                     storedEU += euAccepted;
-                    setChanged();
+                    markDirty();
                 }
                 return (int) (euAccepted * feToEu); // never more than max
             }
@@ -153,7 +161,22 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     private void bindOversize(OmniPackInventory inv) {
-        inv.setOversizeAllowed(() -> UpgradeEffects.hasInstalled(upgradeInventory, UpgradeType.OVERSIZE));
+        inv.setOversizeAllowed(this::oversizeInstalled);
+    }
+
+    private boolean oversizeInstalled() {
+        Level l = getLevel();
+        if (l == null || l.isClientSide) return UpgradeEffects.hasInstalled(upgradeInventory, UpgradeType.OVERSIZE);
+        return getEffects().hasOversize;
+    }
+
+    public UpgradeEffects getEffects() {
+        return effectsCache.get(upgradeInventory, getLevel());
+    }
+
+    private void markDirty() {
+        Level l = getLevel();
+        if (l != null) l.blockEntityChanged(worldPosition);
     }
 
     private void bindBudget() {
@@ -222,11 +245,11 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     public void loadFromItemStack(ItemStack stack) {
-        UpgradeEffects effects = new UpgradeEffects(tier,
-                OmniPackInventory.fromUpgradeItem(stack, tier.defaultMaxUpgrades));
+        OmniPackInventory upgrades = OmniPackInventory.fromUpgradeItem(stack, tier.defaultMaxUpgrades);
+        UpgradeEffects effects = new UpgradeEffects(tier, upgrades);
 
         this.packInventory = OmniPackInventory.fromItem(stack, effects.totalSlots);
-        this.upgradeInventory = OmniPackInventory.fromUpgradeItem(stack, tier.defaultMaxUpgrades);
+        this.upgradeInventory = upgrades;
         bindOversize(this.packInventory);
         refreshItemCap();
         this.chargingInventory = OmniPackInventory.fromChargingItem(stack, OmniPackCharger.MAX_SLOTS);
@@ -264,14 +287,14 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
 
     // EU helpers
     public void addStoredEU(long amount) {
-        long cap = new UpgradeEffects(tier, upgradeInventory).totalEnergyStorage;
+        long cap = getEffects().totalEnergyStorage;
         storedEU = Math.min(storedEU + amount, cap);
-        setChanged();
+        markDirty();
     }
 
     public void setStoredEUDirect(long value) {
         storedEU = value;
-        setChanged();
+        markDirty();
     }
 
     @Override
@@ -349,13 +372,13 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, OmniPackBlockEntity be) {
         if (level.isClientSide || be.storedEU <= 0 || be.chargingInventory.isEmpty()) return;
-        UpgradeEffects effects = new UpgradeEffects(be.tier, be.upgradeInventory);
+        UpgradeEffects effects = be.getEffects();
         if (!effects.hasCharging || effects.chargeRatePerItem <= 0) return;
         long used = OmniPackCharger.chargeSlots(be.chargingInventory, effects.chargingSlots, be.storedEU,
                 effects.chargeRatePerItem);
         if (used > 0) {
             be.storedEU -= used;
-            be.setChanged();
+            be.markDirty();
         }
     }
 

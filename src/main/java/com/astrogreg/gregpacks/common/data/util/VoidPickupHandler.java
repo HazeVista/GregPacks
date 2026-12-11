@@ -11,9 +11,8 @@ import net.minecraftforge.fml.common.Mod;
 
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.common.data.config.helpers.VoidConfigHelper;
-import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
-import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffectsCache;
 import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 
 @Mod.EventBusSubscriber(modid = GregPacks.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -41,12 +40,10 @@ public class VoidPickupHandler {
         OmniPackTier tier = WornPackHelper.getTier(pack);
         if (tier == null) return;
 
-        UpgradeEffects effects = new UpgradeEffects(tier,
-                OmniPackInventory.fromUpgradeItem(pack, tier.defaultMaxUpgrades));
-        if (!effects.hasVoid) return;
+        UpgradeEffectsCache.Entry cached = UpgradeEffectsCache.get(player, pack, tier);
+        if (!cached.effects().hasVoid) return;
 
-        if (VoidConfigHelper.voidFilter(effects.voidModule, effects.voidSlots, effects.voidRules,
-                effects.hasVoidInverse).test(stack)) {
+        if (cached.voidFilter().test(stack)) {
             event.setCanceled(true);
             entity.discard();
         }

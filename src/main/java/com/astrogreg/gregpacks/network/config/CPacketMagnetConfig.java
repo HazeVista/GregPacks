@@ -1,5 +1,6 @@
 package com.astrogreg.gregpacks.network.config;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -10,17 +11,19 @@ import com.astrogreg.gregpacks.common.data.config.helpers.MagnetConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.helpers.VoidConfigHelper;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.network.PacketGuards;
 
+import java.util.Objects;
 import java.util.function.Supplier;
 
 public class CPacketMagnetConfig {
 
-    public static final int RANGE = 0; // value = delta
+    public static final int RANGE = 0;
     public static final int TOGGLE_FILTER = 1;
     public static final int TOGGLE_MODE = 2;
-    public static final int SET_SLOT = 3; // value = slot, item = what the player is carrying (read server side)
-    public static final int CLEAR_SLOT = 4; // value = slot
-    public static final int SET_RULE = 5; // value = rule line, text = pattern
+    public static final int SET_SLOT = 3;
+    public static final int CLEAR_SLOT = 4;
+    public static final int SET_RULE = 5;
 
     private final int action;
     private final int value;
@@ -51,14 +54,16 @@ public class CPacketMagnetConfig {
     public static void handle(CPacketMagnetConfig msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null) return;
-            if (!(player.containerMenu instanceof OmniPackMenu menu)) return;
+            OmniPackMenu menu = PacketGuards.menu(player);
+            if (menu == null) return;
 
             OmniPackInventory upgrades = menu.getUpgradeInventory();
             ItemStack module = MagnetConfigHelper.findModule(upgrades);
             if (module.isEmpty()) return;
 
             int maxRange = GregPacksConfig.INSTANCE.ModuleValues.magnetModule2Radius;
+
+            CompoundTag before = module.hasTag() ? module.getTag().copy() : null;
 
             switch (msg.action) {
                 case RANGE -> {
@@ -83,7 +88,8 @@ public class CPacketMagnetConfig {
                 }
             }
 
-            // saves the upgrades onto the pack stack and syncs the changed module to the client
+            if (Objects.equals(before, module.getTag())) return;
+
             upgrades.setChanged();
             if (menu.getSourceBlockEntity() != null) menu.getSourceBlockEntity().setChanged();
         });

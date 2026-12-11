@@ -1,5 +1,6 @@
 package com.astrogreg.gregpacks.network.config;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -8,8 +9,10 @@ import net.minecraftforge.network.NetworkEvent;
 import com.astrogreg.gregpacks.common.data.config.helpers.VoidConfigHelper;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.network.PacketGuards;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 
+import java.util.Objects;
 import java.util.function.Supplier;
 
 public class CPacketVoidConfig {
@@ -48,7 +51,8 @@ public class CPacketVoidConfig {
 
     public static void handle(CPacketVoidConfig msg, Supplier<NetworkEvent.Context> ctx) {
         ServerPlayer player = ctx.get().getSender();
-        if (player == null || !(player.containerMenu instanceof OmniPackMenu menu)) return;
+        OmniPackMenu menu = PacketGuards.menu(player);
+        if (menu == null) return;
 
         OmniPackInventory upgrades = menu.getUpgradeInventory();
         UpgradeEffects effects = new UpgradeEffects(menu.getTier(), upgrades);
@@ -56,6 +60,8 @@ public class CPacketVoidConfig {
 
         ItemStack module = VoidConfigHelper.findModule(upgrades);
         if (module.isEmpty()) return;
+
+        CompoundTag before = module.hasTag() ? module.getTag().copy() : null;
 
         if (msg.action == TOGGLE_ON) {
             VoidConfigHelper.setOn(module, !VoidConfigHelper.isOn(module));
@@ -77,6 +83,9 @@ public class CPacketVoidConfig {
             return;
         }
 
+        if (Objects.equals(before, module.getTag())) return;
+
         upgrades.setChanged();
+        if (menu.getSourceBlockEntity() != null) menu.getSourceBlockEntity().setChanged();
     }
 }

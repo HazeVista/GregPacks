@@ -15,10 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * Client asks the server to move missing recipe ingredients from the worn pack into the player inventory.
- * The server always answers with SPacketPackTopUpAck, even when nothing moved.
- */
 public class CPacketPackTopUp {
 
     private final int syncId;
@@ -63,7 +59,9 @@ public class CPacketPackTopUp {
             ServerPlayer player = ctx.get().getSender();
             if (player == null) return;
             try {
-                PackTopUp.perform(player, msg.syncId, msg.requests);
+                if (PacketGuards.allow(player, PacketGuards.Limit.TOP_UP)) {
+                    PackTopUp.perform(player, msg.syncId, msg.requests);
+                }
             } finally {
                 GregPacksNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
                         new SPacketPackTopUp(msg.syncId));

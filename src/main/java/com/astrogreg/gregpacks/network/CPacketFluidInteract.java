@@ -33,7 +33,8 @@ public class CPacketFluidInteract {
     public static void handle(CPacketFluidInteract msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null || !(player.containerMenu instanceof OmniPackMenu menu)) return;
+            OmniPackMenu menu = PacketGuards.menu(player);
+            if (menu == null) return;
 
             ItemStack carried = menu.getCarried();
             if (carried.isEmpty()) return;
@@ -41,13 +42,14 @@ public class CPacketFluidInteract {
             IFluidHandler packHandler = menu.getFluidHandler();
             if (packHandler == null) return;
 
+            ItemStack single = carried.copyWithCount(1);
             FluidActionResult result = FluidActionResult.FAILURE;
 
             if (msg.isLeftClick) {
-                result = FluidUtil.tryEmptyContainer(carried, packHandler, Integer.MAX_VALUE, player, true);
+                result = FluidUtil.tryEmptyContainer(single, packHandler, Integer.MAX_VALUE, player, true);
 
                 if (!result.isSuccess()) {
-                    result = carried.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).map(itemHandler -> {
+                    result = single.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).map(itemHandler -> {
                         // source = itemHandler (drum), destination = pack
                         int moved = FluidUtil.tryFluidTransfer(packHandler, itemHandler, Integer.MAX_VALUE, true)
                                 .getAmount();
@@ -56,19 +58,26 @@ public class CPacketFluidInteract {
                     }).orElse(FluidActionResult.FAILURE);
                 }
             } else {
-                result = carried.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).map(itemHandler -> {
+                result = single.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).map(itemHandler -> {
                     int moved = FluidUtil.tryFluidTransfer(itemHandler, packHandler, Integer.MAX_VALUE, true)
                             .getAmount();
                     return moved > 0 ? new FluidActionResult(itemHandler.getContainer()) : FluidActionResult.FAILURE;
                 }).orElse(FluidActionResult.FAILURE);
 
                 if (!result.isSuccess()) {
-                    result = FluidUtil.tryFillContainer(carried, packHandler, Integer.MAX_VALUE, player, true);
+                    result = FluidUtil.tryFillContainer(single, packHandler, Integer.MAX_VALUE, player, true);
                 }
             }
 
             if (result.isSuccess()) {
-                menu.setCarried(result.getResult());
+                if (carried.getCount() == 1) {
+                    menu.setCarried(result.getResult());
+                } else {
+                    carried.shrink(1);
+                    menu.setCarried(carried);
+                    ItemStack out = result.getResult();
+                    if (!out.isEmpty()) player.getInventory().placeItemBackInInventory(out);
+                }
                 menu.broadcastChanges();
 
                 OmniPackBlockEntity be = menu.getSourceBlockEntity();

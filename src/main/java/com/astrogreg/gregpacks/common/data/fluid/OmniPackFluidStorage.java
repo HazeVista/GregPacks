@@ -13,6 +13,11 @@ public abstract class OmniPackFluidStorage implements IFluidHandler {
 
     protected abstract int capacity();
 
+    // Read-only view. Callers must not mutate the result
+    protected @NotNull FluidStack peekFluid() {
+        return readFluid();
+    }
+
     @Override
     public int getTanks() {
         return 1;
@@ -30,7 +35,7 @@ public abstract class OmniPackFluidStorage implements IFluidHandler {
 
     @Override
     public boolean isFluidValid(int tank, @NotNull FluidStack stack) {
-        FluidStack current = readFluid();
+        FluidStack current = peekFluid();
         return current.isEmpty() || current.isFluidEqual(stack);
     }
 
@@ -38,7 +43,7 @@ public abstract class OmniPackFluidStorage implements IFluidHandler {
     public int fill(FluidStack resource, FluidAction action) {
         if (resource.isEmpty()) return 0;
 
-        FluidStack current = readFluid();
+        FluidStack current = peekFluid();
         if (!current.isEmpty() && !current.isFluidEqual(resource)) return 0;
 
         int space = capacity() - current.getAmount();
@@ -55,7 +60,7 @@ public abstract class OmniPackFluidStorage implements IFluidHandler {
 
     @Override
     public @NotNull FluidStack drain(FluidStack resource, FluidAction action) {
-        if (resource.isEmpty() || !resource.isFluidEqual(readFluid())) {
+        if (resource.isEmpty() || !resource.isFluidEqual(peekFluid())) {
             return FluidStack.EMPTY;
         }
         return drain(resource.getAmount(), action);
@@ -63,7 +68,7 @@ public abstract class OmniPackFluidStorage implements IFluidHandler {
 
     @Override
     public @NotNull FluidStack drain(int maxDrain, FluidAction action) {
-        FluidStack current = readFluid();
+        FluidStack current = peekFluid();
         if (current.isEmpty() || maxDrain <= 0) return FluidStack.EMPTY;
 
         int drained = Math.min(current.getAmount(), maxDrain);

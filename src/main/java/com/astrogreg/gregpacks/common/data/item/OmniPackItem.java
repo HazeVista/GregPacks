@@ -14,6 +14,7 @@ import net.minecraftforge.fml.ModList;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OpenPackHelper;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffectsCache;
 import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -58,8 +59,8 @@ public class OmniPackItem extends Item implements ICurioItem, Equipable {
 
     @Override
     public @NotNull InteractionResultHolder<ItemStack> use(
-                                                           @NotNull Level level, @NotNull Player player,
-                                                           @NotNull InteractionHand hand) {
+            @NotNull Level level, @NotNull Player player,
+            @NotNull InteractionHand hand) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             ItemStack stack = player.getItemInHand(hand);
             int slotIndex = OpenPackHelper.findSlot(player, stack);
@@ -71,9 +72,9 @@ public class OmniPackItem extends Item implements ICurioItem, Equipable {
     @Override
     public void appendHoverText(@NotNull ItemStack stack, @Nullable Level level,
                                 @NotNull List<Component> tooltipComponents, @NotNull TooltipFlag isAdvanced) {
-        // read the upgrades saved on the stack and show the real (upgrade-adjusted) values
-        OmniPackInventory upgradeInv = OmniPackInventory.fromUpgradeItem(stack, tier.defaultMaxUpgrades);
-        UpgradeEffects effects = new UpgradeEffects(tier, upgradeInv);
+        UpgradeEffectsCache.Entry entry = UpgradeEffectsCache.forTooltip(stack, tier, level);
+        OmniPackInventory upgradeInv = entry.upgradeInventory();
+        UpgradeEffects effects = entry.effects();
 
         int installed = 0;
         for (int i = 0; i < upgradeInv.getContainerSize(); i++) {

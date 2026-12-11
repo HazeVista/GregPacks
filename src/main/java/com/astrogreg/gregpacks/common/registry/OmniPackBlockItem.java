@@ -30,6 +30,7 @@ import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OpenPackHelper;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffectsCache;
 import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -73,8 +74,8 @@ public class OmniPackBlockItem extends BlockItem implements ICurioItem, Equipabl
 
     @Override
     public @NotNull InteractionResultHolder<ItemStack> use(
-                                                           @NotNull Level level, @NotNull Player player,
-                                                           @NotNull InteractionHand hand) {
+            @NotNull Level level, @NotNull Player player,
+            @NotNull InteractionHand hand) {
         if (!player.isShiftKeyDown()) {
             if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
                 ItemStack stack = player.getItemInHand(hand);
@@ -102,9 +103,10 @@ public class OmniPackBlockItem extends BlockItem implements ICurioItem, Equipabl
                                 @NotNull List<Component> tooltip, @NotNull TooltipFlag flag) {
         var tier = getBlock().getTier();
 
-        // read the upgrades saved on the stack so the values reflect installed value
-        OmniPackInventory upgradeInv = OmniPackInventory.fromUpgradeItem(stack, tier.defaultMaxUpgrades);
-        UpgradeEffects effects = new UpgradeEffects(tier, upgradeInv);
+        // read upgrades saved on the stack so values reflect installed value
+        UpgradeEffectsCache.Entry entry = UpgradeEffectsCache.forTooltip(stack, tier, level);
+        OmniPackInventory upgradeInv = entry.upgradeInventory();
+        UpgradeEffects effects = entry.effects();
 
         int installed = 0;
         for (int i = 0; i < upgradeInv.getContainerSize(); i++) {
@@ -114,7 +116,6 @@ public class OmniPackBlockItem extends BlockItem implements ICurioItem, Equipabl
         tooltip.add(Component.translatable("item.gregpacks.omnipack.tooltip.slots", effects.totalSlots));
         tooltip.add(Component.translatable("item.gregpacks.omnipack.tooltip.upgrades", tier.defaultMaxUpgrades));
 
-        // Fluid: [name] amount / capacity mB, with "(empty)" after the mB only when empty
         if (effects.totalFluidStorage > 0) {
             FluidStack fluid = FluidNBTHelper.getFluid(stack);
             String fluidAmounts = fmt(fluid.getAmount()) + " / " + fmt(effects.totalFluidStorage) + " mB";
@@ -156,7 +157,6 @@ public class OmniPackBlockItem extends BlockItem implements ICurioItem, Equipabl
         tooltip.add(Component.literal("Shift to show upgrades").withStyle(ChatFormatting.GRAY));
     }
 
-    // client side only, guarded so the server never touches client Screen class
     private static boolean shiftHeld() {
         return FMLEnvironment.dist == Dist.CLIENT && net.minecraft.client.gui.screens.Screen.hasShiftDown();
     }

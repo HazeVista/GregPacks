@@ -28,6 +28,8 @@ import org.jetbrains.annotations.NotNull;
 public class OpenPackHelper {
 
     public static void open(ServerPlayer player, ItemStack stack, OmniPackTier tier, int slotIndex) {
+        if (player.containerMenu != player.inventoryMenu) player.doCloseContainer();
+
         OmniPackInventory upgradeInv = OmniPackInventory.fromUpgradeItem(stack, tier.defaultMaxUpgrades);
         UpgradeEffects effects = new UpgradeEffects(tier, upgradeInv);
 

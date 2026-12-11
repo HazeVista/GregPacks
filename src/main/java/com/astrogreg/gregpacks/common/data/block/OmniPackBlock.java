@@ -83,7 +83,7 @@ public class OmniPackBlock extends BaseEntityBlock {
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state,
                                                                   BlockEntityType<T> type) {
-        if (level.isClientSide) return null;
+        if (level.isClientSide || tier == OmniPackTier.PRIMITIVE) return null;
         return createTickerHelper(type, GregPacksBlockEntities.getTypeForTier(tier),
                 OmniPackBlockEntity::serverTick);
     }

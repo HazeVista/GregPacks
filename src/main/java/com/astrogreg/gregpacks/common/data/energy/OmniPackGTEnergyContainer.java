@@ -6,7 +6,6 @@ import net.minecraft.core.Direction;
 
 import com.astrogreg.gregpacks.common.data.block.OmniPackBlockEntity;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
-import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 
 public class OmniPackGTEnergyContainer implements IEnergyContainer {
 
@@ -23,7 +22,6 @@ public class OmniPackGTEnergyContainer implements IEnergyContainer {
 
     @Override
     public long acceptEnergyFromNetwork(Direction side, long voltage, long amperage) {
-        // voltage = EU per packet, amperage = number of packets this tick
         long toAdd = voltage * amperage;
         long stored = be.getStoredEU();
         long cap = getEnergyCapacity();
@@ -65,7 +63,7 @@ public class OmniPackGTEnergyContainer implements IEnergyContainer {
 
     @Override
     public long getEnergyCapacity() {
-        return new UpgradeEffects(tier, be.getUpgradeInventory()).totalEnergyStorage;
+        return be.getEffects().totalEnergyStorage;
     }
 
     @Override

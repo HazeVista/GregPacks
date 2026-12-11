@@ -1,5 +1,6 @@
 package com.astrogreg.gregpacks.network.config;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -8,12 +9,14 @@ import net.minecraftforge.network.NetworkEvent;
 import com.astrogreg.gregpacks.common.data.config.helpers.FeedingConfigHelper;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.network.PacketGuards;
 
+import java.util.Objects;
 import java.util.function.Supplier;
 
 public class CPacketFeedingConfig {
 
-    public static final int SET_PRIORITY = 0; // item = what the player is carrying (read server side)
+    public static final int SET_PRIORITY = 0;
     public static final int CLEAR_PRIORITY = 1;
 
     private final int action;
@@ -33,12 +36,14 @@ public class CPacketFeedingConfig {
     public static void handle(CPacketFeedingConfig msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null) return;
-            if (!(player.containerMenu instanceof OmniPackMenu menu)) return;
+            OmniPackMenu menu = PacketGuards.menu(player);
+            if (menu == null) return;
 
             OmniPackInventory upgrades = menu.getUpgradeInventory();
             ItemStack module = FeedingConfigHelper.findModule(upgrades);
             if (module.isEmpty()) return;
+
+            CompoundTag before = module.hasTag() ? module.getTag().copy() : null;
 
             switch (msg.action) {
                 case SET_PRIORITY -> {
@@ -52,7 +57,8 @@ public class CPacketFeedingConfig {
                 }
             }
 
-            // saves the upgrades onto the pack stack and syncs the changed module to the client
+            if (Objects.equals(before, module.getTag())) return;
+
             upgrades.setChanged();
             if (menu.getSourceBlockEntity() != null) menu.getSourceBlockEntity().setChanged();
         });

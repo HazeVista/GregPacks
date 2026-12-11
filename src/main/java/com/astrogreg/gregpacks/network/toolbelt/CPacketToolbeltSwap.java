@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
 import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
+import com.astrogreg.gregpacks.network.PacketGuards;
 
 import java.util.function.Supplier;
 
@@ -27,7 +28,7 @@ public class CPacketToolbeltSwap {
     public static void handle(CPacketToolbeltSwap msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null) return;
+            if (player == null || !PacketGuards.allow(player, PacketGuards.Limit.SWAP)) return;
             ToolbeltHelper.swap(player, msg.slot);
         });
         ctx.get().setPacketHandled(true);

@@ -13,11 +13,6 @@ import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 
 import java.util.function.Supplier;
 
-/**
- * This packet is sent from the client to the server when the player wants to open an OmniPack GUI from their inventory.
- * The server will search the player's inventory for the first OmniPack item, and open the GUI for that item.
- * This allows the player to open the OmniPack GUI without having to place the block or use the item in hand.
- */
 public class CPacketOpenOmniPack {
 
     public CPacketOpenOmniPack() {}
@@ -31,7 +26,7 @@ public class CPacketOpenOmniPack {
     public static void handle(CPacketOpenOmniPack msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null) return;
+            if (player == null || !PacketGuards.allow(player, PacketGuards.Limit.OPEN)) return;
 
             var Inv = player.getInventory();
             int chestIndex = Inv.items.size() + EquipmentSlot.CHEST.getIndex();

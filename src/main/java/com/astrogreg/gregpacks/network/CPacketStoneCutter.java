@@ -27,7 +27,10 @@ public class CPacketStoneCutter {
     public static void handle(CPacketStoneCutter msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null || !(player.containerMenu instanceof OmniPackMenu menu)) return;
+            OmniPackMenu menu = PacketGuards.menu(player);
+            if (menu == null) return;
+            int result = menu.getStoneCutterResultSlot();
+            if (msg.index == menu.getSelectedStoneRecipe() && result >= 0 && menu.getSlot(result).hasItem()) return;
             if (menu.selectStoneRecipe(msg.index)) menu.broadcastChanges();
         });
         ctx.get().setPacketHandled(true);

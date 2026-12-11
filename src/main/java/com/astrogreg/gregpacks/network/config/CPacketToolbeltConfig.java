@@ -10,6 +10,7 @@ import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
 import com.astrogreg.gregpacks.common.data.config.helpers.ToolbeltConfigHelper;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.network.PacketGuards;
 
 import java.util.function.Supplier;
 
@@ -35,8 +36,8 @@ public class CPacketToolbeltConfig {
     public static void handle(CPacketToolbeltConfig msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null) return;
-            if (!(player.containerMenu instanceof OmniPackMenu menu)) return;
+            OmniPackMenu menu = PacketGuards.menu(player);
+            if (menu == null) return;
 
             OmniPackInventory upgrades = menu.getUpgradeInventory();
             ItemStack module = ToolbeltConfigHelper.findModule(upgrades);
@@ -51,7 +52,6 @@ public class CPacketToolbeltConfig {
                 return;
             }
 
-            // saves the upgrades onto the pack stack and syncs the changed module to the client
             upgrades.setChanged();
             if (menu.getSourceBlockEntity() != null) menu.getSourceBlockEntity().setChanged();
         });

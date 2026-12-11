@@ -7,6 +7,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import com.astrogreg.gregpacks.common.data.config.helpers.JetpackConfigHelper;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.network.PacketGuards;
 
 import java.util.function.Supplier;
 
@@ -32,22 +33,25 @@ public class CPacketJetpackConfig {
     public static void handle(CPacketJetpackConfig msg, Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
-            if (player == null) return;
-            if (!(player.containerMenu instanceof OmniPackMenu menu)) return;
+            OmniPackMenu menu = PacketGuards.menu(player);
+            if (menu == null) return;
 
             // only the Jetpack II module inside the pack this player has open can be edited
             ItemStack module = JetpackConfigHelper.findModule(menu.getUpgradeInventory());
             if (module.isEmpty()) return;
 
             int delta = Integer.signum(msg.delta);
+            int speed = JetpackConfigHelper.getSpeed(module);
+            int thrust = JetpackConfigHelper.getThrust(module);
             if (msg.isSpeed) {
-                JetpackConfigHelper.setSpeed(module, JetpackConfigHelper.getSpeed(module) + delta);
+                JetpackConfigHelper.setSpeed(module, speed + delta);
             } else {
-                JetpackConfigHelper.setThrust(module, JetpackConfigHelper.getThrust(module) + delta);
+                JetpackConfigHelper.setThrust(module, thrust + delta);
             }
+            if (JetpackConfigHelper.getSpeed(module) == speed && JetpackConfigHelper.getThrust(module) == thrust) return;
 
-            // saves the upgrades to the pack and syncs changed module stack to the client
             menu.getUpgradeInventory().setChanged();
+            if (menu.getSourceBlockEntity() != null) menu.getSourceBlockEntity().setChanged();
         });
         ctx.get().setPacketHandled(true);
     }

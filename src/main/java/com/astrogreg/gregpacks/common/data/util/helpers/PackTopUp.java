@@ -11,7 +11,9 @@ import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public final class PackTopUp {
 
@@ -45,6 +47,7 @@ public final class PackTopUp {
     public static void perform(ServerPlayer player, int syncId, List<Request> requests) {
         if (!(player.containerMenu instanceof CraftingMenu menu) || menu.containerId != syncId) return;
         if (requests.isEmpty() || player.isCreative() || player.isSpectator() || !player.isAlive()) return;
+        if (!menu.stillValid(player)) return;
 
         ToolbeltHelper.WornPack worn = ToolbeltHelper.findWornPack(player);
         if (worn == null) return;
@@ -59,14 +62,15 @@ public final class PackTopUp {
         boolean beltChanged = false;
 
         for (Request r : requests) {
-            int missing = Math.min(r.need(), MAX_NEED) - count(menu, r);
+            Set<Item> wanted = new HashSet<>(r.items());
+            int missing = Math.max(0, Math.min(r.need(), MAX_NEED)) - count(menu, wanted);
             if (missing <= 0) continue;
 
-            int left = pull(inv, r, missing, player.getInventory());
+            int left = pull(inv, wanted, missing, player.getInventory());
             if (left < missing) invChanged = true;
 
             if (belt != null && left > 0) {
-                int beltLeft = pull(belt, r, left, player.getInventory());
+                int beltLeft = pull(belt, wanted, left, player.getInventory());
                 if (beltLeft < left) beltChanged = true;
             }
         }
@@ -79,25 +83,25 @@ public final class PackTopUp {
         menu.broadcastChanges();
     }
 
-    private static int count(CraftingMenu menu, Request r) {
+    private static int count(CraftingMenu menu, Set<Item> wanted) {
         int total = 0;
         for (int i = 1; i < menu.slots.size(); i++) {
             ItemStack s = menu.slots.get(i).getItem();
-            if (!s.isEmpty() && r.items().contains(s.getItem())) total += s.getCount();
+            if (!s.isEmpty() && wanted.contains(s.getItem())) total += s.getCount();
         }
         return total;
     }
 
-    // Returns how much is still missing after pulling
-    private static int pull(OmniPackInventory src, Request r, int missing, Inventory dest) {
+    // returns how much is still missing after pulling
+    private static int pull(OmniPackInventory src, Set<Item> wanted, int missing, Inventory dest) {
         for (int i = 0; i < src.getContainerSize() && missing > 0; i++) {
             ItemStack s = src.getItem(i);
-            if (s.isEmpty() || !r.items().contains(s.getItem())) continue;
+            if (s.isEmpty() || !wanted.contains(s.getItem())) continue;
 
             ItemStack taken = s.copyWithCount(Math.min(missing, s.getCount()));
-            int wanted = taken.getCount();
+            int offered = taken.getCount();
             dest.add(taken);
-            int moved = wanted - taken.getCount();
+            int moved = offered - taken.getCount();
             if (moved <= 0) continue;
 
             s.shrink(moved);

@@ -124,9 +124,7 @@ public class OmniPackInventory extends SimpleContainer implements PackNbtBudget.
         }
     }
 
-    /**
-     * OmniPacks and items with the backpack_not_allowed tag can't go into a pack
-     */
+    // OmniPacks and items with the backpack_not_allowed tag can't go into a pack
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
         return !PackTags.isPackBlocked(stack, oversizeAllowed.getAsBoolean()) && super.canPlaceItem(slot, stack) &&
@@ -159,6 +157,12 @@ public class OmniPackInventory extends SimpleContainer implements PackNbtBudget.
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    public static ListTag peekUpgrades(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.contains(TAG_UPGRADES, Tag.TAG_LIST)) return null;
+        return tag.getList(TAG_UPGRADES, Tag.TAG_COMPOUND);
     }
 
     public void saveUpgradesToItem(ItemStack stack) {
