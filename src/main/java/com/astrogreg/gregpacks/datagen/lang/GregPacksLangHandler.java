@@ -37,7 +37,7 @@ public class GregPacksLangHandler {
         provider.add("container.gregpacks.feeding.priority", "Priority:");
         provider.add("container.gregpacks.feeding.tooltip.priority",
                 "§7Food of this type is eaten before anything else");
-        provider.add("container.gregpacks.toolbelt.auto_replace", "Auto-Replace:");
+        provider.add("container.gregpacks.toolbelt.auto_replace", "Auto-replace:");
         provider.add("container.gregpacks.toolbelt.tooltip.auto_replace.1",
                 "§7Replaces a broken tool in your hand");
         provider.add("container.gregpacks.toolbelt.tooltip.auto_replace.2",

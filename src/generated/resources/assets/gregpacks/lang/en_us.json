@@ -23,7 +23,7 @@
   "container.gregpacks.tab.toolbelt": "Toolbelt",
   "container.gregpacks.tab.upgrades": "Upgrade Modules",
   "container.gregpacks.tab.voiding": "Voiding Settings",
-  "container.gregpacks.toolbelt.auto_replace": "Auto-Replace:",
+  "container.gregpacks.toolbelt.auto_replace": "Auto-replace:",
   "container.gregpacks.toolbelt.auto_swap": "Auto-swap:",
   "container.gregpacks.toolbelt.tooltip.auto_replace.1": "§7Replaces a broken tool in your hand",
   "container.gregpacks.toolbelt.tooltip.auto_replace.2": "§7with one of the same type from the belt, inventory or pack",
