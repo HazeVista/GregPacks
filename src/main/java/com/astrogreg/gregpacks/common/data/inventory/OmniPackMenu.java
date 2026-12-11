@@ -1,6 +1,7 @@
 package com.astrogreg.gregpacks.common.data.inventory;
 
 import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -72,9 +73,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
     public static final int BUTTON_TOGGLE_REPLACE = 100;
     public static final int BUTTON_TOGGLE_STONE_REPLACE = 101;
     private static final String TAG_REPLACE_ITEMS = "CraftingReplaceItems";
-    private boolean replaceItems = false;
     private static final String TAG_REPLACE_STONE = "StoneCutterReplaceItems";
-    private boolean replaceStone = false;
     private final OmniPackInventory chargingInventory;
     private final int chargingSlots;
     private int chargingSlotStart = -1;
@@ -331,7 +330,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
             @Override
             public void onTake(Player player, ItemStack stack) {
-                CraftingToolHelper.Tool[] tools = replaceItems && player instanceof ServerPlayer ?
+                CraftingToolHelper.Tool[] tools = isReplaceItemsOn() && player instanceof ServerPlayer ?
                         CraftingToolHelper.snapshot(craftingContainer) : null;
                 takeCraftedItem(player, stack);
                 if (tools != null) CraftingToolHelper.replaceDestroyed(craftingContainer, tools, packInventory);
@@ -486,7 +485,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
         stoneInputBatch = true;
         try {
             taken = stoneCutterInventory.removeItem(0, 1);
-            if (!taken.isEmpty() && replaceStone && !player.level().isClientSide &&
+            if (!taken.isEmpty() && isReplaceStoneOn() && !player.level().isClientSide &&
                     stoneCutterInventory.getItem(0).isEmpty()) {
                 refillStoneCutterInput(taken);
                 refilled = true;
@@ -980,25 +979,25 @@ public class OmniPackMenu extends AbstractContainerMenu {
             }
         } else if (chargingSlotStart >= 0 && index >= chargingSlotStart &&
                 index < chargingSlotStart + chargingSlots) {
-                    if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-                } else
-            if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
-                    index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
-                        if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-                    } else {
-                        if (slotStack.getItem() instanceof UpgradeItem) {
-                            if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
-                                if (!player.level().isClientSide) {
-                                    if (DisabledModules.isDisabled(slotStack) || blockedByTier(slotStack))
-                                        notifyModuleDisabled(player);
-                                    else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
-                                }
-                                return ItemStack.EMPTY;
-                            }
-                        } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
-                            return ItemStack.EMPTY;
-                        }
+            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+        } else
+        if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
+                index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
+            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+        } else {
+            if (slotStack.getItem() instanceof UpgradeItem) {
+                if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
+                    if (!player.level().isClientSide) {
+                        if (DisabledModules.isDisabled(slotStack) || blockedByTier(slotStack))
+                            notifyModuleDisabled(player);
+                        else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
                     }
+                    return ItemStack.EMPTY;
+                }
+            } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
+                return ItemStack.EMPTY;
+            }
+        }
 
         if (slotStack.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();
@@ -1158,8 +1157,8 @@ public class OmniPackMenu extends AbstractContainerMenu {
         if (serverPlayer != null) {
             if (craftResultDirty) updateCraftingResult();
             flushPendingSaves();
-            craftData.set(0, replaceItems ? 1 : 0);
-            craftData.set(1, replaceStone ? 1 : 0);
+            craftData.set(0, isReplaceItemsOn() ? 1 : 0);
+            craftData.set(1, isReplaceStoneOn() ? 1 : 0);
             keepPackSlotQuiet();
         }
         UpgradeEffects effects = serverPlayer != null ? new UpgradeEffects(tier, upgradeInventory) : null;
@@ -1177,27 +1176,82 @@ public class OmniPackMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (id == BUTTON_TOGGLE_REPLACE && craftingInstalled) {
-            replaceItems = !replaceItems;
-            if (sourceStack != null && !sourceStack.isEmpty()) {
-                if (replaceItems) sourceStack.getOrCreateTag().putBoolean(TAG_REPLACE_ITEMS, true);
-                else if (sourceStack.hasTag()) sourceStack.getTag().remove(TAG_REPLACE_ITEMS);
-                player.getInventory().setChanged();
-            }
-            craftData.set(0, replaceItems ? 1 : 0);
+            if (!toggleModuleFlag(findCraftingModule(), TAG_REPLACE_ITEMS)) return false;
+            craftData.set(0, isReplaceItemsOn() ? 1 : 0);
             return true;
         }
         if (id == BUTTON_TOGGLE_STONE_REPLACE) {
             if (!hasStoneCutter()) return false;
-            replaceStone = !replaceStone;
-            if (sourceStack != null && !sourceStack.isEmpty()) {
-                if (replaceStone) sourceStack.getOrCreateTag().putBoolean(TAG_REPLACE_STONE, true);
-                else if (sourceStack.hasTag()) sourceStack.getTag().remove(TAG_REPLACE_STONE);
-                player.getInventory().setChanged();
-            }
-            craftData.set(1, replaceStone ? 1 : 0);
+            if (!toggleModuleFlag(findStoneCutterModule(), TAG_REPLACE_STONE)) return false;
+            craftData.set(1, isReplaceStoneOn() ? 1 : 0);
             return true;
         }
         return super.clickMenuButton(player, id);
+    }
+
+    // Replace settings live on the module stacks, so they travel with the pack like every other setting
+    private ItemStack findCraftingModule() {
+        for (int i = 0; i < maxUpgrades; i++) {
+            ItemStack s = upgradeInventory.getItem(i);
+            if (!s.isEmpty() && s.getItem() instanceof UpgradeItem u &&
+                    u.getUpgradeType() == UpgradeType.CRAFTING && !DisabledModules.isDisabled(s))
+                return s;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private ItemStack findStoneCutterModule() {
+        for (int i = 0; i < maxUpgrades; i++) {
+            ItemStack s = upgradeInventory.getItem(i);
+            if (!s.isEmpty() && s.getItem() instanceof UpgradeItem u &&
+                    u.getUpgradeType().category() == UpgradeCategory.STONECUTTER && !DisabledModules.isDisabled(s))
+                return s;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static boolean moduleFlag(ItemStack module, String key) {
+        return !module.isEmpty() && module.hasTag() && module.getTag().getBoolean(key);
+    }
+
+    private boolean isReplaceItemsOn() {
+        return moduleFlag(findCraftingModule(), TAG_REPLACE_ITEMS);
+    }
+
+    private boolean isReplaceStoneOn() {
+        return moduleFlag(findStoneCutterModule(), TAG_REPLACE_STONE);
+    }
+
+    private boolean toggleModuleFlag(ItemStack module, String key) {
+        if (module.isEmpty()) return false;
+        if (!moduleFlag(module, key)) {
+            module.getOrCreateTag().putBoolean(key, true);
+        } else {
+            CompoundTag tag = module.getTag();
+            tag.remove(key);
+            if (tag.isEmpty()) module.setTag(null);
+        }
+        // same path as the other module settings: saves a worn pack's item and marks a placed pack dirty
+        upgradeInventory.setChanged();
+        if (sourceBlockEntity != null) sourceBlockEntity.setChanged();
+        return true;
+    }
+
+    // Older packs kept the flags on the pack item. Move them onto the modules once.
+    private void migrateLegacyReplace(ItemStack stack) {
+        if (stack == null || !stack.hasTag()) return;
+        CompoundTag tag = stack.getTag();
+        boolean moved = migrateFlag(tag, TAG_REPLACE_ITEMS, findCraftingModule());
+        moved |= migrateFlag(tag, TAG_REPLACE_STONE, findStoneCutterModule());
+        if (moved) upgradeInventory.saveUpgradesToItem(stack);
+    }
+
+    private static boolean migrateFlag(CompoundTag packTag, String key, ItemStack module) {
+        if (!packTag.contains(key) || module.isEmpty()) return false;
+        boolean on = packTag.getBoolean(key);
+        packTag.remove(key);
+        if (on && !(module.hasTag() && module.getTag().contains(key))) module.getOrCreateTag().putBoolean(key, true);
+        return true;
     }
 
     public boolean isReplaceItems() {
@@ -1240,8 +1294,48 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
     @Override
     public void removed(Player player) {
-        if (serverPlayer != null) flushPendingSaves();
+        if (serverPlayer != null) {
+            flushPendingSaves();
+            returnGridItems();
+        }
         super.removed(player);
+    }
+
+    // A placed pack has nowhere to keep the crafting grid, so what is left goes back to the pack,
+    // then the player's inventory, then the ground
+    private void returnGridItems() {
+        if (sourceBlockEntity == null || craftingContainer == null) return;
+        boolean any = false;
+        for (int i = 0; i < 9; i++) {
+            ItemStack stack = craftingContainer.removeItemNoUpdate(i);
+            if (stack.isEmpty()) continue;
+            any = true;
+            stack = insertIntoPack(stack);
+            if (!stack.isEmpty()) serverPlayer.getInventory().placeItemBackInInventory(stack);
+        }
+        if (any) sourceBlockEntity.setChanged();
+    }
+
+    private ItemStack insertIntoPack(ItemStack stack) {
+        if (stack.getItem() instanceof UpgradeItem) return stack;
+        int limit = packInventory.getMaxStackSize();
+        for (int j = 0; j < packInventory.getContainerSize() && !stack.isEmpty(); j++) {
+            ItemStack s = packInventory.getItem(j);
+            if (s.isEmpty() || !ItemStack.isSameItemSameTags(s, stack)) continue;
+            int room = Math.min(s.getMaxStackSize(), limit) - s.getCount();
+            if (room <= 0) continue;
+            int moved = Math.min(room, stack.getCount());
+            ItemStack grown = s.copy();
+            grown.grow(moved);
+            packInventory.setItem(j, grown);
+            stack.shrink(moved);
+        }
+        for (int j = 0; j < packInventory.getContainerSize() && !stack.isEmpty(); j++) {
+            if (!packInventory.getItem(j).isEmpty() || !packInventory.canPlaceItem(j, stack)) continue;
+            packInventory.setItem(j, stack);
+            return ItemStack.EMPTY;
+        }
+        return stack;
     }
 
     public void setServerPlayer(ServerPlayer player) {
@@ -1255,8 +1349,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
     public void setSourceStack(ItemStack stack) {
         this.sourceStack = stack;
-        this.replaceItems = stack != null && stack.hasTag() && stack.getTag().getBoolean(TAG_REPLACE_ITEMS);
-        this.replaceStone = stack != null && stack.hasTag() && stack.getTag().getBoolean(TAG_REPLACE_STONE);
+        migrateLegacyReplace(stack);
         if (craftingContainer != null) craftingContainer.rebind(stack);
     }
 
