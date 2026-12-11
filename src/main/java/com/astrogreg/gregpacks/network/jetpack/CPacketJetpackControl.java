@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.network.config;
+package com.astrogreg.gregpacks.network.jetpack;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
