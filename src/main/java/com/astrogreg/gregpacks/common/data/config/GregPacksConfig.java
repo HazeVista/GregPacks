@@ -219,6 +219,13 @@ public class GregPacksConfig {
         @Configurable
         @Configurable.Synchronized
         @Configurable.Comment({
+                "Allow the Toolbelt Module's Auto-swap, which puts the best belt tool in your hand when you start mining",
+                "False hides the toggle and turns the feature off. Auto-replace is not affected.",
+                "Default: true" })
+        public boolean toolbeltAutoSwapEnabled = true;
+        @Configurable
+        @Configurable.Synchronized
+        @Configurable.Comment({
                 "Comma-separated list of module IDs to disable, e.g. \"crafting_module, jetpack_module_1, jetpack_module_2\"",
                 "Disabled modules can't be installed, installed copies stop working, and they are hidden from EMI/JEI.",
                 "Use the registry names (the part after gregpacks:). Unknown IDs will be logged as warnings.",

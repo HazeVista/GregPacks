@@ -6,6 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkEvent;
 
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
+import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
 import com.astrogreg.gregpacks.common.data.config.helpers.ToolbeltConfigHelper;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
@@ -14,7 +15,8 @@ import java.util.function.Supplier;
 
 public class CPacketToolbeltConfig {
 
-    public static final int TOGGLE_AUTO_SWAP = 0;
+    public static final int TOGGLE_AUTO_REPLACE = 0;
+    public static final int TOGGLE_AUTO_SWAP = 1;
 
     private final int action;
 
@@ -40,7 +42,10 @@ public class CPacketToolbeltConfig {
             ItemStack module = ToolbeltConfigHelper.findModule(upgrades);
             if (module.isEmpty() || DisabledModules.isDisabled(module)) return;
 
-            if (msg.action == TOGGLE_AUTO_SWAP) {
+            if (msg.action == TOGGLE_AUTO_REPLACE) {
+                ToolbeltConfigHelper.setAutoReplace(module, !ToolbeltConfigHelper.isAutoReplace(module));
+            } else if (msg.action == TOGGLE_AUTO_SWAP) {
+                if (!GregPacksConfig.INSTANCE.ModuleValues.toolbeltAutoSwapEnabled) return;
                 ToolbeltConfigHelper.setAutoSwap(module, !ToolbeltConfigHelper.isAutoSwap(module));
             } else {
                 return;

@@ -13,7 +13,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import com.astrogreg.gregpacks.network.CPacketKeyState;
 import com.astrogreg.gregpacks.network.CPacketOpenOmniPack;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
-import com.astrogreg.gregpacks.network.config.CPacketJetpackControl;
+import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackControl;
 import com.mojang.blaze3d.platform.InputConstants;
 import org.lwjgl.glfw.GLFW;
 

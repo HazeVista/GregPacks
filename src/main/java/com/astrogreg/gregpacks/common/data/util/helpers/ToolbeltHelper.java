@@ -101,6 +101,10 @@ public final class ToolbeltHelper {
     }
 
     public static boolean swap(ServerPlayer player, int slot) {
+        return swap(player, slot, true);
+    }
+
+    public static boolean swap(ServerPlayer player, int slot, boolean notify) {
         if (slot < 0 || slot >= SLOTS) return false;
         if (!player.isAlive() || player.isSpectator()) return false;
         if (player.containerMenu instanceof OmniPackMenu) return false;
@@ -110,7 +114,7 @@ public final class ToolbeltHelper {
 
         ItemStack held = player.getMainHandItem();
         if (!canHold(held) || (!held.isEmpty() && PackTags.isPackBlocked(held, hasOversize(worn)))) {
-            notifyBlocked(player);
+            if (notify) notifyBlocked(player);
             return false;
         }
 

@@ -52,8 +52,14 @@ public class UpgradeItem extends Item {
         }
 
         if (upgradeType == UpgradeType.TOOLBELT) {
-            tooltipComponents.add(Component.translatable(ToolbeltConfigHelper.isAutoSwap(stack) ?
-                    "item.gregpacks.module.tooltip.auto_swap_on" : "item.gregpacks.module.tooltip.auto_swap_off"));
+            tooltipComponents.add(Component.translatable(ToolbeltConfigHelper.isAutoReplace(stack) ?
+                    "item.gregpacks.module.tooltip.auto_replace_on" :
+                    "item.gregpacks.module.tooltip.auto_replace_off"));
+            if (GregPacksConfig.INSTANCE != null && GregPacksConfig.INSTANCE.ModuleValues.toolbeltAutoSwapEnabled) {
+                tooltipComponents.add(Component.translatable(ToolbeltConfigHelper.isAutoSwap(stack) ?
+                        "item.gregpacks.module.tooltip.auto_swap_on" :
+                        "item.gregpacks.module.tooltip.auto_swap_off"));
+            }
         }
 
         // Jetpack II: live drain from the module's own speed/thrust settings (client config values)

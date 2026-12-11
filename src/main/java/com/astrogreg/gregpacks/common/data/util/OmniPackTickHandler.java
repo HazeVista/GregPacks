@@ -30,7 +30,7 @@ import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 import com.astrogreg.gregpacks.network.CPacketKeyState;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
-import com.astrogreg.gregpacks.network.config.CPacketJetpackControl;
+import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackControl;
 import com.astrogreg.gregpacks.network.jetpack.SPacketJetpackThrust;
 
 import java.util.List;

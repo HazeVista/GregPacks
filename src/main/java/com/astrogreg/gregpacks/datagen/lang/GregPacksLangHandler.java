@@ -37,11 +37,16 @@ public class GregPacksLangHandler {
         provider.add("container.gregpacks.feeding.priority", "Priority:");
         provider.add("container.gregpacks.feeding.tooltip.priority",
                 "§7Food of this type is eaten before anything else");
+        provider.add("container.gregpacks.toolbelt.auto_replace", "Auto-Replace:");
+        provider.add("container.gregpacks.toolbelt.tooltip.auto_replace.1",
+                "§7Replaces a broken tool in your hand");
+        provider.add("container.gregpacks.toolbelt.tooltip.auto_replace.2",
+                "§7with one of the same type from the belt, inventory or pack");
         provider.add("container.gregpacks.toolbelt.auto_swap", "Auto-swap:");
         provider.add("container.gregpacks.toolbelt.tooltip.auto_swap.1",
-                "§7Replaces a broken tool in your hand");
+                "§7Swaps the best tool from the belt into your hand");
         provider.add("container.gregpacks.toolbelt.tooltip.auto_swap.2",
-                "§7with one of the same type from the belt, inventory or pack");
+                "§7when you start mining a block, and the old tool goes in its slot");
         provider.add("container.gregpacks.void.state", "Voiding:");
         provider.add("container.gregpacks.void.mode", "Mode:");
         provider.add("container.gregpacks.void.on", "On");
@@ -133,6 +138,8 @@ public class GregPacksLangHandler {
         provider.add("item.gregpacks.module.tooltip.void_slots", "§dFilter Slots:§r %s");
         provider.add("item.gregpacks.module.tooltip.jetpack_ascend", "§cMax Consumption:§r %s EU/t");
         provider.add("item.gregpacks.module.tooltip.jetpack_hover", "§cHover Consumption:§r %s EU/t");
+        provider.add("item.gregpacks.module.tooltip.auto_replace_on", "\u00a7aAuto-replace On");
+        provider.add("item.gregpacks.module.tooltip.auto_replace_off", "\u00a77Auto-replace Off");
         provider.add("item.gregpacks.module.tooltip.auto_swap_on", "\u00a7aAuto-swap On");
         provider.add("item.gregpacks.module.tooltip.auto_swap_off", "\u00a77Auto-swap Off");
 

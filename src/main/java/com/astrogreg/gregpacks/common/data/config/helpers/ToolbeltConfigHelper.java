@@ -8,7 +8,9 @@ import com.astrogreg.gregpacks.common.data.upgrade.UpgradeType;
 
 public class ToolbeltConfigHelper {
 
-    private static final String KEY_AUTO_SWAP = "ToolbeltAutoSwap";
+    // the old autoswap setting is now autoreplace... hence why the keys are like this
+    private static final String KEY_AUTO_REPLACE = "ToolbeltAutoSwap";
+    private static final String KEY_AUTO_SWAP = "ToolbeltSwapBestTool";
 
     public static ItemStack findModule(Container upgrades) {
         for (int i = 0; i < upgrades.getContainerSize(); i++) {
@@ -19,6 +21,14 @@ public class ToolbeltConfigHelper {
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    public static boolean isAutoReplace(ItemStack module) {
+        return !module.isEmpty() && module.hasTag() && module.getTag().getBoolean(KEY_AUTO_REPLACE);
+    }
+
+    public static void setAutoReplace(ItemStack module, boolean on) {
+        module.getOrCreateTag().putBoolean(KEY_AUTO_REPLACE, on);
     }
 
     public static boolean isAutoSwap(ItemStack module) {
