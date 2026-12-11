@@ -179,7 +179,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private final int invTop;
     private final int hotbarTop;
     private final OmniPackScrollbar scrollbar;
-    private int scrollRow = 0;
+    private int scrollPx = 0;
+    private final int[] partialSlots = new int[COLS * 2];
+    private final int[] partialY = new int[COLS * 2];
+    private int partialCount = 0;
     private int stoneScroll = 0;
     private boolean draggingStoneScroll = false;
 
@@ -192,8 +195,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         hotbarTop = invTop + 3 * SLOT_S + 4;
         imageWidth = PAD + COLS * SLOT_S + PAD;
         imageHeight = hotbarTop + SLOT_S + PAD;
-        scrollbar = new OmniPackScrollbar(visibleRows, () -> Math.max(0, packRows - visibleRows), row -> {
-            scrollRow = row;
+        scrollbar = new OmniPackScrollbar(visibleRows * SLOT_S, SLOT_S,
+                () -> Math.max(0, packRows - visibleRows) * SLOT_S, px -> {
+            scrollPx = px;
             applyMainLayout();
         });
     }
@@ -201,10 +205,11 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     @Override
     protected void init() {
         super.init();
-        applyMainLayout();
         scrollbar.setBounds(leftPos + imageWidth + OmniPackScrollbar.EDGE, topPos + PAD + 10,
                 OmniPackScrollbar.TRACK_W, visibleRows * SLOT_S);
-        scrollbar.setScrollOffset(scrollRow);
+        scrollbar.setScrollOffset(scrollbar.getTargetOffset());
+        scrollPx = scrollbar.getScrollOffset();
+        applyMainLayout();
         updateRailSide();
 
         for (Panel p : Panel.values()) {
@@ -804,6 +809,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     // Render
     @Override
     public void render(@NotNull GuiGraphics g, int mx, int my, float pt) {
+        scrollbar.animate();
         refreshPanel();
         renderBackground(g);
         renderPanel(g, mx, my);
@@ -834,8 +840,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         int toolEnd = toolStart >= 0 ? toolStart + ToolbeltHelper.SLOTS : -1;
         int stoneIn = menu.getStoneCutterInputSlot(), stoneOut = menu.getStoneCutterResultSlot();
 
+        renderPackGridFrames(g);
         for (int i = 0; i < menu.slots.size(); i++) {
-            if (i >= uStart && i < uEnd) continue;
+            if (i < uEnd) continue;
             if (craftStart >= 0 && i >= craftStart && i < craftEnd) continue;
             if (chargeStart >= 0 && i >= chargeStart && i < chargeEnd) continue;
             if (toolStart >= 0 && i >= toolStart && i < toolEnd) continue;
@@ -853,6 +860,47 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         g.drawString(font, title, PAD, titleY, C_TEXT, false);
         int invLabelY = packGridBottom + (LABEL_H - font.lineHeight) / 2;
         g.drawString(font, Component.translatable("container.inventory"), PAD, invLabelY, C_TEXT, false);
+        renderPartialPackRows(g);
+    }
+
+    // Pack grid
+    private void renderPackGridFrames(GuiGraphics g) {
+        int left = leftPos + PAD - 1, top = topPos + PAD + 10 - 1;
+        int bottom = top + visibleRows * SLOT_S;
+        g.enableScissor(left, top, left + COLS * SLOT_S, bottom);
+        try {
+            int packSlots = menu.getPackSlots();
+            int firstRow = scrollPx / SLOT_S;
+            for (int row = firstRow; row <= firstRow + visibleRows && row < packRows; row++) {
+                int y = top + row * SLOT_S - scrollPx;
+                for (int col = 0; col < COLS && row * COLS + col < packSlots; col++) {
+                    slotInset(g, left + col * SLOT_S, y);
+                }
+            }
+        } finally {
+            g.disableScissor();
+        }
+    }
+
+    private void renderPartialPackRows(GuiGraphics g) {
+        if (partialCount == 0) return;
+        int left = leftPos + PAD - 1, top = topPos + PAD + 10 - 1;
+        g.enableScissor(left, top, left + COLS * SLOT_S, top + visibleRows * SLOT_S);
+        try {
+            for (int n = 0; n < partialCount; n++) {
+                int i = partialSlots[n];
+                ItemStack stack = menu.getHideableSlot(i).getItem();
+                if (stack.isEmpty()) continue;
+                int x = PAD + (i % COLS) * SLOT_S, y = partialY[n];
+                g.pose().pushPose();
+                g.pose().translate(0.0F, 0.0F, 100.0F);
+                g.renderItem(stack, x, y, x + y * imageWidth);
+                g.renderItemDecorations(font, stack, x, y);
+                g.pose().popPose();
+            }
+        } finally {
+            g.disableScissor();
+        }
     }
 
     // Rail
@@ -1587,10 +1635,11 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
 
     // Scrolls the pack grid to a slot that would otherwise stay out of view
     private void scrollToPackSlot(int packSlot) {
-        int row = packSlot / COLS;
-        if (row >= scrollRow && row < scrollRow + visibleRows) return;
-        scrollRow = Math.max(0, Math.min(packRows - visibleRows, row));
-        scrollbar.setScrollOffset(scrollRow);
+        int rowTop = (packSlot / COLS) * SLOT_S - scrollPx;
+        if (rowTop >= 0 && rowTop + SLOT_S <= visibleRows * SLOT_S) return;
+        int row = Math.max(0, Math.min(packRows - visibleRows, packSlot / COLS));
+        scrollbar.setScrollOffset(row * SLOT_S);
+        scrollPx = scrollbar.getScrollOffset();
         applyMainLayout();
     }
 
@@ -1636,11 +1685,21 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private void applyMainLayout() {
         int uStart = menu.getPackSlots(), uEnd = uStart + menu.getMaxUpgrades();
 
-        scrollRow = Math.max(0, Math.min(Math.max(0, packRows - visibleRows), scrollRow));
+        scrollPx = Math.max(0, Math.min(Math.max(0, packRows - visibleRows) * SLOT_S, scrollPx));
+        int top = PAD + 10, bottom = top + visibleRows * SLOT_S;
+        partialCount = 0;
         for (int i = 0; i < uStart; i++) {
-            int row = i / COLS - scrollRow;
-            if (row >= 0 && row < visibleRows) show(i, PAD + (i % COLS) * SLOT_S, PAD + 10 + row * SLOT_S);
-            else menu.getHideableSlot(i).hide();
+            int x = PAD + (i % COLS) * SLOT_S;
+            int y = top + (i / COLS) * SLOT_S - scrollPx;
+            if (y >= top && y + 16 <= bottom) {
+                show(i, x, y);
+                continue;
+            }
+            menu.getHideableSlot(i).hide();
+            if (y + 16 > top - 1 && y < bottom && partialCount < partialSlots.length) {
+                partialSlots[partialCount] = i;
+                partialY[partialCount++] = y;
+            }
         }
 
         for (int i = 0; i < 27; i++)

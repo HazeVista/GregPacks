@@ -19,7 +19,12 @@ final class OmniPackScrollbar {
     private static final int THUMB_COLOR = 0xFFD8D8D8;
     private static final int THUMB_COLOR_HIGHLIGHT = 0xFFFFFFFF;
 
-    private final int visibleRows;
+    // Tuning
+    private static final double GLIDE_SPEED = 20.0;
+    private static final boolean SNAP_TO_ROW_ON_RELEASE = true;
+
+    private final int viewSize;
+    private final int rowHeight;
     private final IntSupplier maxScrollSupplier;
     private final IntConsumer scrollListener;
     private int x;
@@ -27,10 +32,14 @@ final class OmniPackScrollbar {
     private int width;
     private int height;
     private int scrollOffset;
+    private int target;
+    private double position;
+    private long lastFrameNanos;
     private boolean dragging;
 
-    OmniPackScrollbar(int visibleRows, IntSupplier maxScrollSupplier, IntConsumer scrollListener) {
-        this.visibleRows = visibleRows;
+    OmniPackScrollbar(int viewSize, int rowHeight, IntSupplier maxScrollSupplier, IntConsumer scrollListener) {
+        this.viewSize = viewSize;
+        this.rowHeight = Math.max(1, rowHeight);
         this.maxScrollSupplier = maxScrollSupplier;
         this.scrollListener = scrollListener;
     }
@@ -44,10 +53,40 @@ final class OmniPackScrollbar {
 
     void setScrollOffset(int scrollOffset) {
         this.scrollOffset = clamp(scrollOffset);
+        this.target = this.scrollOffset;
+        this.position = this.scrollOffset;
+    }
+
+    int getScrollOffset() {
+        return scrollOffset;
+    }
+
+    int getTargetOffset() {
+        return target;
     }
 
     boolean isActive() {
         return maxScrollSupplier.getAsInt() > 0;
+    }
+
+    // Animation
+    void animate() {
+        long now = System.nanoTime();
+        double seconds = lastFrameNanos == 0 ? 0 : Math.min(0.1, (now - lastFrameNanos) / 1.0e9);
+        lastFrameNanos = now;
+
+        int max = maxScrollSupplier.getAsInt();
+        if (target > max) target = max;
+        if (scrollOffset > max) {
+            scrollOffset = max;
+            position = max;
+        }
+
+        if (position == target) return;
+        double next = position + (target - position) * (1 - Math.exp(-GLIDE_SPEED * seconds));
+        if (Math.abs(target - next) < 0.5) next = target;
+        position = next;
+        moveTo((int) Math.round(next));
     }
 
     // Rendering
@@ -68,7 +107,7 @@ final class OmniPackScrollbar {
         graphics.fill(x + 1, y + 2, x + width - 1, y + height - 2, TRACK_COLOR);
 
         int thumbHeight = thumbHeight(maxScroll);
-        int thumbY = y + Math.round((float) scrollOffset / maxScroll * (height - thumbHeight));
+        int thumbY = y + Math.round((float) Math.min(scrollOffset, maxScroll) / maxScroll * (height - thumbHeight));
 
         int verticalInset = 2;
         int thumbTop = thumbY + verticalInset;
@@ -86,7 +125,8 @@ final class OmniPackScrollbar {
     }
 
     boolean mouseScrolled(double delta) {
-        scrollTo(scrollOffset + (delta < 0 ? 1 : -1));
+        int row = delta < 0 ? target / rowHeight + 1 : (target + rowHeight - 1) / rowHeight - 1;
+        target = clamp(row * rowHeight);
         return true;
     }
 
@@ -100,6 +140,9 @@ final class OmniPackScrollbar {
     boolean mouseReleased(int button) {
         if (button != 0 || !dragging) return false;
         dragging = false;
+        if (SNAP_TO_ROW_ON_RELEASE) {
+            target = clamp((int) Math.round(scrollOffset / (double) rowHeight) * rowHeight);
+        }
         return true;
     }
 
@@ -117,10 +160,13 @@ final class OmniPackScrollbar {
         if (maxScroll == 0) return;
         int thumbHeight = thumbHeight(maxScroll);
         double ratio = (mouseY - y - thumbHeight / 2.0) / (height - thumbHeight);
-        scrollTo((int) Math.round(ratio * maxScroll));
+        int offset = clamp((int) Math.round(ratio * maxScroll));
+        target = offset;
+        position = offset;
+        moveTo(offset);
     }
 
-    private void scrollTo(int scrollOffset) {
+    private void moveTo(int scrollOffset) {
         int clamped = clamp(scrollOffset);
         if (clamped == this.scrollOffset) return;
         this.scrollOffset = clamped;
@@ -132,6 +178,6 @@ final class OmniPackScrollbar {
     }
 
     private int thumbHeight(int maxScroll) {
-        return Math.max(12, height * visibleRows / (maxScroll + visibleRows));
+        return Math.max(12, height * viewSize / (maxScroll + viewSize));
     }
 }
