@@ -6,6 +6,7 @@ import com.gregtechceu.gtceu.api.data.chemical.material.event.MaterialRegistryEv
 import com.gregtechceu.gtceu.api.data.chemical.material.event.PostMaterialEvent;
 import com.gregtechceu.gtceu.api.machine.MachineDefinition;
 import com.gregtechceu.gtceu.api.recipe.GTRecipeType;
+import com.gregtechceu.gtceu.api.recipe.condition.RecipeConditionType;
 import com.gregtechceu.gtceu.api.registry.registrate.GTRegistrate;
 import com.gregtechceu.gtceu.api.sound.SoundEntry;
 
@@ -17,6 +18,7 @@ import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
@@ -27,6 +29,8 @@ import com.astrogreg.gregpacks.common.data.inventory.GregPacksMenus;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackKeybind;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackScreen;
 import com.astrogreg.gregpacks.common.data.item.GregPacksItems;
+import com.astrogreg.gregpacks.common.data.recipe.CarryPackModifier;
+import com.astrogreg.gregpacks.common.data.recipe.GregPacksRecipeConditions;
 import com.astrogreg.gregpacks.common.registry.GregPacksBlockEntities;
 import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
 import com.astrogreg.gregpacks.common.registry.GregPacksCreativeTabs;
@@ -54,6 +58,7 @@ public class GregPacks {
 
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::clientSetup);
+        modEventBus.addListener(this::loadComplete);
 
         modEventBus.addListener(this::addMaterialRegistries);
         modEventBus.addListener(this::addMaterials);
@@ -61,6 +66,7 @@ public class GregPacks {
 
         modEventBus.addGenericListener(GTRecipeType.class, this::registerRecipeTypes);
         modEventBus.addGenericListener(MachineDefinition.class, this::registerMachines);
+        modEventBus.addGenericListener(RecipeConditionType.class, this::registerConditions);
         modEventBus.addGenericListener(SoundEntry.class, this::registerSounds);
 
         // Classload blocks FIRST so GregPacksBlockEntities can reference them
@@ -88,6 +94,10 @@ public class GregPacks {
         event.enqueueWork(() -> {
             GregPacksNetwork.init();
         });
+    }
+
+    private void loadComplete(final FMLLoadCompleteEvent event) {
+        event.enqueueWork(CarryPackModifier::install);
     }
 
     private void clientSetup(final FMLClientSetupEvent event) {
@@ -127,6 +137,10 @@ public class GregPacks {
     private void registerRecipeTypes(GTCEuAPI.RegisterEvent<ResourceLocation, GTRecipeType> event) {}
 
     private void registerMachines(GTCEuAPI.RegisterEvent<ResourceLocation, MachineDefinition> event) {}
+
+    private void registerConditions(GTCEuAPI.RegisterEvent<String, RecipeConditionType<?>> event) {
+        GregPacksRecipeConditions.register(event);
+    }
 
     public void registerSounds(GTCEuAPI.RegisterEvent<ResourceLocation, SoundEntry> event) {}
 }
