@@ -52,6 +52,7 @@ public class OmniPackBlockItem extends BlockItem implements ICurioItem, Equipabl
 
     @Override
     public EquipmentSlot getEquipmentSlot() {
+        if (ModList.get().isLoaded("curios")) return EquipmentSlot.MAINHAND;
         return EquipmentSlot.CHEST;
     }
 
