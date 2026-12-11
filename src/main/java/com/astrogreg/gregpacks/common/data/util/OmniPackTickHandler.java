@@ -31,7 +31,7 @@ import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 import com.astrogreg.gregpacks.network.CPacketKeyState;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
 import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackControl;
-import com.astrogreg.gregpacks.network.jetpack.SPacketJetpackThrust;
+import com.astrogreg.gregpacks.network.server.SPacketJetpackThrust;
 
 import java.util.List;
 import java.util.Map;

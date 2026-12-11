@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.integration.emi;
+package com.astrogreg.gregpacks.client;
 
 public final class PackTopUpClient {
 

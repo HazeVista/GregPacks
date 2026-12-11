@@ -1,5 +1,6 @@
 package com.astrogreg.gregpacks.integration.emi;
 
+import com.astrogreg.gregpacks.client.PackTopUpClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.CraftingMenu;

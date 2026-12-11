@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.network.jetpack;
+package com.astrogreg.gregpacks.network.server;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.api.distmarker.Dist;

@@ -3,7 +3,7 @@ package com.astrogreg.gregpacks.network.server;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.network.NetworkEvent;
 
-import com.astrogreg.gregpacks.integration.emi.PackTopUpClient;
+import com.astrogreg.gregpacks.client.PackTopUpClient;
 
 import java.util.function.Supplier;
 
