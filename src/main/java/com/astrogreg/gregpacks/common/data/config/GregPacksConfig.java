@@ -198,6 +198,14 @@ public class GregPacksConfig {
                 "Traveling at max speed will cost 4x this value", "Default: 18" })
         public int jetpackModule2EUCost = 18;
         @Configurable
+        @Configurable.Comment({ "Horizontal speed of the Jetpack Module I (0.0-1.0)",
+                "Not blocks per tick: actual speed grows much faster than this number", "Default: 0.15" })
+        public double jetpackModule1Speed = 0.15;
+        @Configurable
+        @Configurable.Comment({ "Horizontal speed of the Jetpack Module II at speed setting 3 (0.0-1.0)",
+                "Not blocks per tick: actual speed grows much faster than this number", "Default: 0.35" })
+        public double jetpackModule2Speed = 0.35;
+        @Configurable
         @Configurable.Comment({ "Pickup radius in blocks of the Magnet Module I", "Default: 5" })
         public int magnetModule1Radius = 5;
         @Configurable

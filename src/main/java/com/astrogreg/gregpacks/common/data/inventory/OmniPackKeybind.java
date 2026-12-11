@@ -22,7 +22,7 @@ import java.util.Arrays;
 @OnlyIn(Dist.CLIENT)
 public class OmniPackKeybind {
 
-    // Two space presses within this many ticks count as a double tap
+    // two space presses within this many ticks count as a double tap
     private static final int DOUBLE_TAP_TICKS = 7;
 
     private static boolean[] lastKeys = new boolean[6];
@@ -44,13 +44,11 @@ public class OmniPackKeybind {
             GLFW.GLFW_KEY_G,
             "key.categories.gregpacks");
 
-    // Call this from RegisterKeyMappingsEvent,
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(OPEN_PACK);
         event.register(TOGGLE_JETPACK);
     }
 
-    // Tick handler — runs on the client each tick to check if the key was pressed.
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
@@ -82,12 +80,10 @@ public class OmniPackKeybind {
             }
         }
 
-        // Double tap on space. Sent after the key state, so the server sees both in order.
-        // The server decides whether it does anything (jetpack running for long enough).
         boolean jump = mc.options.keyJump.isDown();
         if (jump && !jumpWasDown && focused && mc.screen == null) {
             int now = mc.player.tickCount;
-            if (now - lastJumpPressTick <= DOUBLE_TAP_TICKS) {
+            if (now >= lastJumpPressTick && now - lastJumpPressTick <= DOUBLE_TAP_TICKS) {
                 lastJumpPressTick = -100;
                 GregPacksNetwork.CHANNEL.sendToServer(new CPacketJetpackControl(CPacketJetpackControl.DOUBLE_TAP));
             } else {
