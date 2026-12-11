@@ -8,9 +8,10 @@ import net.minecraft.world.item.ItemStack;
 
 import com.astrogreg.gregpacks.common.data.tag.PackTags;
 
+import java.util.Arrays;
 import java.util.function.BooleanSupplier;
 
-public class OmniPackInventory extends SimpleContainer {
+public class OmniPackInventory extends SimpleContainer implements PackNbtBudget.Section {
 
     private static final String TAG_ITEMS = "Items";
     private static final String TAG_UPGRADES = "Upgrades";
@@ -30,12 +31,106 @@ public class OmniPackInventory extends SimpleContainer {
         this.oversizeAllowed = supplier == null ? () -> false : supplier;
     }
 
+    // NBT budget
+    private PackNbtBudget budget;
+    private boolean enforceBudget = true;
+    private int[] sizes;
+
+    public void bindBudget(PackNbtBudget budget, boolean enforce) {
+        this.budget = budget;
+        this.enforceBudget = enforce;
+        this.sizes = null;
+        if (budget != null) budget.register(this);
+    }
+
+    @Override
+    public void resetSizes() {
+        sizes = null;
+    }
+
+    private int knownSize(int slot) {
+        if (sizes == null) {
+            sizes = new int[getContainerSize()];
+            Arrays.fill(sizes, -1);
+        }
+        if (sizes[slot] < 0) sizes[slot] = PackNbtBudget.entrySize(getItem(slot));
+        return sizes[slot];
+    }
+
+    private boolean tracking(int slot) {
+        if (budget == null || slot < 0 || slot >= getContainerSize()) return false;
+        if (!budget.isReady()) {
+            sizes = null;
+            return false;
+        }
+        return true;
+    }
+
+    public boolean fitsNbt(int slot, ItemStack stack) {
+        if (budget == null || !enforceBudget || slot < 0 || slot >= getContainerSize()) return true;
+        ItemStack current = getItem(slot);
+        return budget.canReplace(current, current.isEmpty() ? 0 : knownSize(slot), stack);
+    }
+
+    @Override
+    public void setItem(int slot, ItemStack stack) {
+        boolean track = tracking(slot);
+        int old = track ? knownSize(slot) : 0;
+        super.setItem(slot, stack);
+        if (track) {
+            int fresh = PackNbtBudget.entrySize(stack);
+            sizes[slot] = fresh;
+            budget.add((long) fresh - old);
+        }
+    }
+
+    @Override
+    public ItemStack removeItem(int slot, int amount) {
+        boolean track = tracking(slot);
+        int old = track ? knownSize(slot) : 0;
+        ItemStack removed = super.removeItem(slot, amount);
+        if (track && getItem(slot).isEmpty()) {
+            sizes[slot] = 0;
+            budget.add(-old);
+        }
+        return removed;
+    }
+
+    @Override
+    public ItemStack removeItemNoUpdate(int slot) {
+        boolean track = tracking(slot);
+        int old = track ? knownSize(slot) : 0;
+        ItemStack removed = super.removeItemNoUpdate(slot);
+        if (track) {
+            sizes[slot] = 0;
+            budget.add(-old);
+        }
+        return removed;
+    }
+
+    @Override
+    public void clearContent() {
+        boolean track = budget != null && budget.isReady();
+        long freed = 0L;
+        if (track) {
+            for (int i = 0; i < getContainerSize(); i++) freed += knownSize(i);
+        } else if (budget != null) {
+            sizes = null;
+        }
+        super.clearContent();
+        if (track) {
+            Arrays.fill(sizes, 0);
+            budget.add(-freed);
+        }
+    }
+
     /**
-     * Backpacks and items in the backpack_not_allowed can't be inserted into a pack.
+     * OmniPacks and items with the backpack_not_allowed tag can't go into a pack
      */
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return !PackTags.isPackBlocked(stack, oversizeAllowed.getAsBoolean()) && super.canPlaceItem(slot, stack);
+        return !PackTags.isPackBlocked(stack, oversizeAllowed.getAsBoolean()) && super.canPlaceItem(slot, stack) &&
+                fitsNbt(slot, stack);
     }
 
     // ItemStack nbt

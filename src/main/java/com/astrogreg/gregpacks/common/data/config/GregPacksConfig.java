@@ -46,6 +46,14 @@ public class GregPacksConfig {
         @Configurable.Comment({ "Primitive OmniPack Base Values",
                 "The Primitive OmniPack has no fluid or EU storage" })
         public PrimitivePack primitivePack = new PrimitivePack();
+        @Configurable
+        @Configurable.Synchronized
+        @Configurable.Comment({
+                "Maximum NBT size in bytes of one OmniPack: items, modules, charging, toolbelt, stonecutter and crafting grid together",
+                "Inserts that would go over it are refused, items can always be taken out",
+                "A pack already over the limit keeps working and accepts items again once it is under",
+                "0 or less turns the limit off", "Default: 524288 (512 KiB)" })
+        public int maxPackNbtBytes = 524_288;
 
         public static class BasicPack {
 

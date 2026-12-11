@@ -99,6 +99,9 @@ public class OmniPackMenu extends AbstractContainerMenu {
     private OmniPackBlockEntity sourceBlockEntity = null;
     private Inventory playerInventory = null;
 
+    private boolean nbtRefused = false;
+    private boolean internalMove = false;
+
     private String syncedFluidKey = "";
 
     public void setSyncedFluidKey(String key) {
@@ -184,6 +187,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
         for (int i = 0; i < packSlots; i++) {
             int col = i % COLS;
             int row = i / COLS;
+            final int idx = i;
             addSlot(new HideableSlot(packInventory, i,
                     PACK_START_X + col * SLOT_SIZE,
                     PACK_START_Y + row * SLOT_SIZE) {
@@ -191,7 +195,8 @@ public class OmniPackMenu extends AbstractContainerMenu {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return !(stack.getItem() instanceof UpgradeItem) &&
-                            !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack);
+                            !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack) &&
+                            nbtFits(packInventory, idx, stack);
                 }
             });
         }
@@ -286,11 +291,13 @@ public class OmniPackMenu extends AbstractContainerMenu {
         craftingGridStart = slots.size();
 
         for (int i = 0; i < 9; i++) {
+            final int idx = i;
             addSlot(new HideableSlot(craftingContainer, i, 0, 0) {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack);
+                    return !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack) &&
+                            nbtFitsGrid(idx, stack);
                 }
 
                 @Override
@@ -331,12 +338,14 @@ public class OmniPackMenu extends AbstractContainerMenu {
     private void addChargingSlots() {
         chargingSlotStart = slots.size();
         for (int i = 0; i < chargingSlots; i++) {
+            final int idx = i;
             addSlot(new HideableSlot(chargingInventory, i, 0, 0) {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return hasCharging() && !PackTags.isPackBlocked(stack, hasOversize()) &&
-                            OmniPackCharger.isChargeable(stack) && super.mayPlace(stack);
+                            OmniPackCharger.isChargeable(stack) && super.mayPlace(stack) &&
+                            nbtFits(chargingInventory, idx, stack);
                 }
             });
         }
@@ -351,7 +360,8 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return hasStoneCutter() && !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack);
+                return hasStoneCutter() && !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack) &&
+                        nbtFits(stoneCutterInventory, 0, stack);
             }
         });
 
@@ -516,13 +526,14 @@ public class OmniPackMenu extends AbstractContainerMenu {
     private void addToolbeltSlots() {
         toolbeltSlotStart = slots.size();
         for (int i = 0; i < ToolbeltHelper.SLOTS; i++) {
+            final int idx = i;
             addSlot(new HideableSlot(toolbeltInventory, i, 0, 0) {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return hasToolbelt() && !PackTags.isPackBlocked(stack, hasOversize()) &&
                             ToolbeltHelper.isAllowed(stack) &&
-                            super.mayPlace(stack);
+                            super.mayPlace(stack) && nbtFits(toolbeltInventory, idx, stack);
                 }
             });
         }
@@ -825,7 +836,12 @@ public class OmniPackMenu extends AbstractContainerMenu {
             if (!incoming.isEmpty() && !ToolbeltHelper.isAllowed(incoming)) ToolbeltHelper.notifyBlocked(player);
         }
 
+        nbtRefused = false;
         super.clicked(slotId, button, clickType, player);
+        if (nbtRefused) {
+            nbtRefused = false;
+            if (!player.level().isClientSide) PackNbtBudget.notifyFull(player);
+        }
     }
 
     @Override
@@ -836,6 +852,15 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        internalMove = isPackSectionSlot(index);
+        try {
+            return quickMoveInner(player, index);
+        } finally {
+            internalMove = false;
+        }
+    }
+
+    private ItemStack quickMoveInner(Player player, int index) {
         Slot slot = slots.get(index);
         if (!slot.hasItem()) return ItemStack.EMPTY;
 
@@ -873,25 +898,25 @@ public class OmniPackMenu extends AbstractContainerMenu {
             }
         } else if (chargingSlotStart >= 0 && index >= chargingSlotStart &&
                 index < chargingSlotStart + chargingSlots) {
-                    if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-                } else
-            if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
-                    index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
-                        if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-                    } else {
-                        if (slotStack.getItem() instanceof UpgradeItem) {
-                            if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
-                                if (!player.level().isClientSide) {
-                                    if (DisabledModules.isDisabled(slotStack) || blockedByTier(slotStack))
-                                        notifyModuleDisabled(player);
-                                    else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
-                                }
-                                return ItemStack.EMPTY;
-                            }
-                        } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
-                            return ItemStack.EMPTY;
-                        }
+            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+        } else
+        if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
+                index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
+            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+        } else {
+            if (slotStack.getItem() instanceof UpgradeItem) {
+                if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
+                    if (!player.level().isClientSide) {
+                        if (DisabledModules.isDisabled(slotStack) || blockedByTier(slotStack))
+                            notifyModuleDisabled(player);
+                        else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
                     }
+                    return ItemStack.EMPTY;
+                }
+            } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
+                return ItemStack.EMPTY;
+            }
+        }
 
         if (slotStack.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();
@@ -1085,6 +1110,36 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
     public boolean isStoneReplace() {
         return craftData.get(1) != 0;
+    }
+
+    // NBT budget
+    public void setNbtBudget(PackNbtBudget budget) {
+        packInventory.bindBudget(budget, true);
+        upgradeInventory.bindBudget(budget, false);
+        chargingInventory.bindBudget(budget, true);
+        toolbeltInventory.bindBudget(budget, true);
+        stoneCutterInventory.bindBudget(budget, true);
+        if (craftingContainer != null) craftingContainer.bindBudget(budget);
+    }
+
+    private boolean nbtFits(OmniPackInventory inv, int slot, ItemStack stack) {
+        if (internalMove || inv.fitsNbt(slot, stack)) return true;
+        nbtRefused = true;
+        return false;
+    }
+
+    private boolean nbtFitsGrid(int slot, ItemStack stack) {
+        if (internalMove || craftingContainer == null || craftingContainer.fitsNbt(slot, stack)) return true;
+        nbtRefused = true;
+        return false;
+    }
+
+    private boolean isPackSectionSlot(int index) {
+        if (craftingGridStart >= 0 && index >= craftingGridStart && index < craftingGridStart + 9) return true;
+        if (stoneCutterInputSlot >= 0 && index == stoneCutterInputSlot) return true;
+        if (chargingSlotStart >= 0 && index >= chargingSlotStart && index < chargingSlotStart + chargingSlots)
+            return true;
+        return toolbeltSlotStart >= 0 && index >= toolbeltSlotStart && index < toolbeltSlotStart + ToolbeltHelper.SLOTS;
     }
 
     public void setServerPlayer(ServerPlayer player) {

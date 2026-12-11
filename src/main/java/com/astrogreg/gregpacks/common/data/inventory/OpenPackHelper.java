@@ -35,6 +35,7 @@ public class OpenPackHelper {
         OmniPackInventory chargingInv = OmniPackInventory.fromChargingItem(stack, OmniPackCharger.MAX_SLOTS);
         OmniPackInventory toolbeltInv = OmniPackInventory.fromToolbeltItem(stack, ToolbeltHelper.SLOTS);
         OmniPackInventory stoneCutterInv = OmniPackInventory.fromStoneCutterItem(stack, 1);
+        PackNbtBudget budget = PackNbtBudget.enabled() ? PackNbtBudget.forStack(stack) : null;
 
         NetworkHooks.openScreen(player, new MenuProvider() {
 
@@ -49,6 +50,7 @@ public class OpenPackHelper {
                         stoneCutterInv, tier);
                 menu.setPackSlotIndex(slotIndex);
                 menu.setSourceStack(stack);
+                menu.setNbtBudget(budget);
                 menu.setServerPlayer((ServerPlayer) p);
                 return menu;
             }

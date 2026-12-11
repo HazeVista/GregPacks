@@ -12,6 +12,7 @@ import net.minecraftforge.fml.ModList;
 
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.common.data.inventory.PackNbtBudget;
 import com.astrogreg.gregpacks.common.data.item.OmniPackItem;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.tag.PackTags;
@@ -121,6 +122,12 @@ public final class ToolbeltHelper {
         OmniPackInventory belt = OmniPackInventory.fromToolbeltItem(worn.stack(), SLOTS);
         ItemStack inSlot = belt.getItem(slot);
         if (held.isEmpty() && inSlot.isEmpty()) return false;
+
+        long growth = (long) PackNbtBudget.entrySize(held) - PackNbtBudget.entrySize(inSlot);
+        if (growth > 0 && PackNbtBudget.wouldExceed(worn.stack().getTag(), growth)) {
+            if (notify) PackNbtBudget.notifyFull(player);
+            return false;
+        }
 
         ItemStack heldCopy = held.copy();
         player.setItemInHand(InteractionHand.MAIN_HAND, inSlot.copy());

@@ -153,6 +153,8 @@ public class GregPacksLangHandler {
         provider.add("message.gregpacks.module_disabled", "§cThis module has been disabled in configs");
         provider.add("message.gregpacks.capacity_blocked",
                 "§cEmpty the extra item slots this module adds before removing it");
+        provider.add("message.gregpacks.pack_nbt_full",
+                "§cThis OmniPack's NBT data limit has been reached. Take something out first");
         provider.add("message.gregpacks.pack_equipped", "Omnipack equipped to your back slot");
         provider.add("message.gregpacks.toolbelt_blocked", "\u00a7cItem blacklisted from toolbelt");
 

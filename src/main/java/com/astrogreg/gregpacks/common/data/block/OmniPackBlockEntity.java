@@ -32,6 +32,7 @@ import com.astrogreg.gregpacks.common.data.fluid.FluidNBTHelper;
 import com.astrogreg.gregpacks.common.data.fluid.OmniPackFluidStorage;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.common.data.inventory.PackNbtBudget;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeType;
@@ -53,6 +54,8 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     private OmniPackInventory stoneCutterInventory = new OmniPackInventory(1);
     private FluidStack fluid = FluidStack.EMPTY;
     private long storedEU = 0L;
+    private final PackNbtBudget nbtBudget = PackNbtBudget
+            .lazy(() -> PackNbtBudget.payloadSize(saveWithoutMetadata()));
 
     private boolean pickedUp = false;
 
@@ -71,6 +74,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         this.packInventory = new OmniPackInventory(tier.defaultSlots);
         this.upgradeInventory = new OmniPackInventory(tier.defaultMaxUpgrades);
         bindOversize(packInventory);
+        bindBudget();
 
         refreshItemCap();
 
@@ -152,6 +156,14 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         inv.setOversizeAllowed(() -> UpgradeEffects.hasInstalled(upgradeInventory, UpgradeType.OVERSIZE));
     }
 
+    private void bindBudget() {
+        packInventory.bindBudget(nbtBudget, true);
+        upgradeInventory.bindBudget(nbtBudget, false);
+        chargingInventory.bindBudget(nbtBudget, true);
+        toolbeltInventory.bindBudget(nbtBudget, true);
+        stoneCutterInventory.bindBudget(nbtBudget, true);
+    }
+
     private static int toFe(long eu) {
         long ratio = Math.max(1, ConfigHolder.INSTANCE.compat.energy.euToFeRatio);
         if (eu > Integer.MAX_VALUE / ratio) return Integer.MAX_VALUE;
@@ -173,6 +185,8 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
                 resized.setItem(i, packInventory.getItem(i));
             }
             packInventory = resized;
+            bindBudget();
+            nbtBudget.invalidate();
             refreshItemCap();
             setChanged();
         }
@@ -181,10 +195,12 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     @Override
     public AbstractContainerMenu createMenu(int windowId, @NotNull Inventory playerInv, @NotNull Player player) {
         syncPackSize();
+        nbtBudget.invalidate();
 
         OmniPackMenu menu = new OmniPackMenu(windowId, playerInv, packInventory, upgradeInventory, chargingInventory,
                 toolbeltInventory, stoneCutterInventory, tier);
         menu.setSourceBlockEntity(this);
+        menu.setNbtBudget(nbtBudget);
         if (player instanceof ServerPlayer sp) menu.setServerPlayer(sp);
         return menu;
     }
@@ -216,6 +232,8 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         this.chargingInventory = OmniPackInventory.fromChargingItem(stack, OmniPackCharger.MAX_SLOTS);
         this.toolbeltInventory = OmniPackInventory.fromToolbeltItem(stack, ToolbeltHelper.SLOTS);
         this.stoneCutterInventory = OmniPackInventory.fromStoneCutterItem(stack, 1);
+        bindBudget();
+        nbtBudget.invalidate();
         this.storedEU = OmniPackTickHandler.getStoredEU(stack);
         this.fluid = FluidNBTHelper.getFluid(stack);
         setChanged();
@@ -276,6 +294,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         if (expectedSlots != packInventory.getContainerSize()) {
             this.packInventory = new OmniPackInventory(expectedSlots);
             bindOversize(this.packInventory);
+            bindBudget();
             refreshItemCap();
         }
         packInventory.deserializeFromTag(tag.getList("Items", 10));
@@ -284,6 +303,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         stoneCutterInventory.deserializeFromTag(tag.getList("StoneCutterItems", 10));
         storedEU = tag.getLong("StoredEU");
         fluid = tag.contains("Fluid") ? FluidStack.loadFluidStackFromNBT(tag.getCompound("Fluid")) : FluidStack.EMPTY;
+        nbtBudget.invalidate();
     }
 
     @Override
