@@ -148,7 +148,8 @@ public final class CarryPackModifier implements RecipeModifier {
     }
 
     private static boolean isPack(ItemStack stack) {
-        return !stack.isEmpty() && (stack.getItem() instanceof OmniPackBlockItem || stack.getItem() instanceof OmniPackItem);
+        return !stack.isEmpty() &&
+                (stack.getItem() instanceof OmniPackBlockItem || stack.getItem() instanceof OmniPackItem);
     }
 
     private static OmniPackTier tierOf(ItemStack stack) {

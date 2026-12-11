@@ -7,11 +7,11 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.network.config.CPacketFeedingConfig;
-import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackControl;
+import com.astrogreg.gregpacks.network.config.CPacketJetpackConfig;
 import com.astrogreg.gregpacks.network.config.CPacketMagnetConfig;
 import com.astrogreg.gregpacks.network.config.CPacketToolbeltConfig;
 import com.astrogreg.gregpacks.network.config.CPacketVoidConfig;
-import com.astrogreg.gregpacks.network.config.CPacketJetpackConfig;
+import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackControl;
 import com.astrogreg.gregpacks.network.jetpack.SPacketJetpackThrust;
 import com.astrogreg.gregpacks.network.server.SPacketFluidSync;
 import com.astrogreg.gregpacks.network.server.SPacketPackTopUp;

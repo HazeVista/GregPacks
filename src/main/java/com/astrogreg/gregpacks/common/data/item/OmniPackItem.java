@@ -59,8 +59,8 @@ public class OmniPackItem extends Item implements ICurioItem, Equipable {
 
     @Override
     public @NotNull InteractionResultHolder<ItemStack> use(
-            @NotNull Level level, @NotNull Player player,
-            @NotNull InteractionHand hand) {
+                                                           @NotNull Level level, @NotNull Player player,
+                                                           @NotNull InteractionHand hand) {
         if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
             ItemStack stack = player.getItemInHand(hand);
             int slotIndex = OpenPackHelper.findSlot(player, stack);

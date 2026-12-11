@@ -48,7 +48,8 @@ public class CPacketJetpackConfig {
             } else {
                 JetpackConfigHelper.setThrust(module, thrust + delta);
             }
-            if (JetpackConfigHelper.getSpeed(module) == speed && JetpackConfigHelper.getThrust(module) == thrust) return;
+            if (JetpackConfigHelper.getSpeed(module) == speed && JetpackConfigHelper.getThrust(module) == thrust)
+                return;
 
             menu.getUpgradeInventory().setChanged();
             if (menu.getSourceBlockEntity() != null) menu.getSourceBlockEntity().setChanged();

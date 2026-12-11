@@ -347,7 +347,8 @@ public class OmniPackMenu extends AbstractContainerMenu {
                 try {
                     CraftingRecipe recipe = findCraftRecipe(level);
                     remaining = recipe != null ? recipe.getRemainingItems(craftingContainer) :
-                            level.getRecipeManager().getRemainingItemsFor(RecipeType.CRAFTING, craftingContainer, level);
+                            level.getRecipeManager().getRemainingItemsFor(RecipeType.CRAFTING, craftingContainer,
+                                    level);
                 } finally {
                     net.minecraftforge.common.ForgeHooks.setCraftingPlayer(null);
                 }
@@ -979,25 +980,25 @@ public class OmniPackMenu extends AbstractContainerMenu {
             }
         } else if (chargingSlotStart >= 0 && index >= chargingSlotStart &&
                 index < chargingSlotStart + chargingSlots) {
-            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-        } else
-        if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
-                index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
-            if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
-        } else {
-            if (slotStack.getItem() instanceof UpgradeItem) {
-                if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
-                    if (!player.level().isClientSide) {
-                        if (DisabledModules.isDisabled(slotStack) || blockedByTier(slotStack))
-                            notifyModuleDisabled(player);
-                        else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
+                    if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+                } else
+            if (toolbeltSlotStart >= 0 && index >= toolbeltSlotStart &&
+                    index < toolbeltSlotStart + ToolbeltHelper.SLOTS) {
+                        if (!moveItemStackTo(slotStack, playerStart, playerEnd, true)) return ItemStack.EMPTY;
+                    } else {
+                        if (slotStack.getItem() instanceof UpgradeItem) {
+                            if (!moveItemStackTo(slotStack, upgradeStart, upgradeEnd, false)) {
+                                if (!player.level().isClientSide) {
+                                    if (DisabledModules.isDisabled(slotStack) || blockedByTier(slotStack))
+                                        notifyModuleDisabled(player);
+                                    else if (conflictsWithInstalled(slotStack, -1)) notifyModuleLimit(player);
+                                }
+                                return ItemStack.EMPTY;
+                            }
+                        } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
+                            return ItemStack.EMPTY;
+                        }
                     }
-                    return ItemStack.EMPTY;
-                }
-            } else if (!moveItemStackTo(slotStack, packStart, packEnd, false)) {
-                return ItemStack.EMPTY;
-            }
-        }
 
         if (slotStack.isEmpty()) slot.set(ItemStack.EMPTY);
         else slot.setChanged();

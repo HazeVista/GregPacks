@@ -9,8 +9,8 @@ import net.minecraftforge.network.NetworkEvent;
 import com.astrogreg.gregpacks.common.data.config.helpers.VoidConfigHelper;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
-import com.astrogreg.gregpacks.network.PacketGuards;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.network.PacketGuards;
 
 import java.util.Objects;
 import java.util.function.Supplier;
