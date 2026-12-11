@@ -39,7 +39,7 @@ public class GregPacksOmniPacksRecipes {
                 .inputItems(CustomTags.MV_CIRCUITS)
                 .inputItems(cableGtSingle, Copper, 4)
                 .outputItems(GregPacksBlocks.ADVANCED_OMNIPACK_BLOCK)
-                .addCondition(new CarryPackCondition())
+                .addCondition(new CopyNbtCondition())
                 .duration(400)
                 .EUt(120)
                 .save(provider);
@@ -56,7 +56,7 @@ public class GregPacksOmniPacksRecipes {
                 .inputFluids(SolderingAlloy.getFluid(L * 4))
                 .scannerResearch(GregPacksBlocks.ADVANCED_OMNIPACK_BLOCK.asStack())
                 .outputItems(GregPacksBlocks.ELITE_OMNIPACK_BLOCK)
-                .addCondition(new CarryPackCondition())
+                .addCondition(new CopyNbtCondition())
                 .duration(400)
                 .EUt(7680)
                 .save(provider);

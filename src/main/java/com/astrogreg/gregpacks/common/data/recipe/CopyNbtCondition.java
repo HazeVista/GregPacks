@@ -10,26 +10,26 @@ import net.minecraft.network.chat.Component;
 import com.mojang.serialization.Codec;
 import org.jetbrains.annotations.NotNull;
 
-public class CarryPackCondition extends RecipeCondition<CarryPackCondition> {
+public class CopyNbtCondition extends RecipeCondition<CopyNbtCondition> {
 
-    public static final Codec<CarryPackCondition> CODEC = RecipeCondition.simpleCodec(CarryPackCondition::new);
+    public static final Codec<CopyNbtCondition> CODEC = RecipeCondition.simpleCodec(CopyNbtCondition::new);
 
-    public CarryPackCondition() {
+    public CopyNbtCondition() {
         super();
     }
 
-    public CarryPackCondition(boolean isReverse) {
+    public CopyNbtCondition(boolean isReverse) {
         super(isReverse);
     }
 
     @Override
-    public RecipeConditionType<CarryPackCondition> getType() {
-        return GregPacksRecipeConditions.CARRY_PACK;
+    public RecipeConditionType<CopyNbtCondition> getType() {
+        return GregPacksRecipeConditions.COPY_NBT;
     }
 
     @Override
     public Component getTooltips() {
-        return Component.translatableWithFallback("recipe.condition.gregpacks.carry_pack.tooltip",
+        return Component.translatableWithFallback("recipe.condition.gregpacks.copy_nbt.tooltip",
                 "Keeps the OmniPack's contents");
     }
 
@@ -39,7 +39,7 @@ public class CarryPackCondition extends RecipeCondition<CarryPackCondition> {
     }
 
     @Override
-    public CarryPackCondition createTemplate() {
-        return new CarryPackCondition();
+    public CopyNbtCondition createTemplate() {
+        return new CopyNbtCondition();
     }
 }

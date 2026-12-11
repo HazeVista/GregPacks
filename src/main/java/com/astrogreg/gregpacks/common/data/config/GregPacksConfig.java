@@ -56,11 +56,11 @@ public class GregPacksConfig {
         public int maxPackNbtBytes = 524_288;
         @Configurable
         @Configurable.Comment({
-                "Max OmniPack NBT size in bytes that a recipe using the carry-pack condition can carry from input to output",
-                "The carried data is stored in the machine's running recipe and synced to nearby players, so keep it small",
+                "Max OmniPack NBT size in bytes that a recipe using the copy_nbt condition can copy from input to output",
+                "The copied data is stored in the machine's running recipe and synced to nearby players, so keep it small",
                 "Packs with NBT size greater than the limit will fail the recipe condition with a message. Nothing is lost",
                 "0 or less turns the limit off", "Default: 65536 (64 KiB)" })
-        public int maxCarryNbtBytes = 65_536;
+        public int maxCopyNbtBytes = 65_536;
 
         public static class BasicPack {
 

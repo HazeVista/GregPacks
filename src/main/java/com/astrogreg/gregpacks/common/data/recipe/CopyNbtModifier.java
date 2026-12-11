@@ -37,15 +37,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-public final class CarryPackModifier implements RecipeModifier {
+public final class CopyNbtModifier implements RecipeModifier {
 
-    public static final CarryPackModifier INSTANCE = new CarryPackModifier();
+    public static final CopyNbtModifier INSTANCE = new CopyNbtModifier();
 
     private static final String TAG_ITEMS = "Items";
     private static final String TAG_CHARGING = "ChargingItems";
     private static final String TAG_SLOT = "Slot";
 
-    private CarryPackModifier() {}
+    private CopyNbtModifier() {}
 
     // Install
     public static void install() {
@@ -67,7 +67,7 @@ public final class CarryPackModifier implements RecipeModifier {
             }
             patched++;
         }
-        GregPacks.LOGGER.info("Carry-pack recipe modifier installed on {} machine definitions", patched);
+        GregPacks.LOGGER.info("Copy-NBT recipe modifier installed on {} machine definitions", patched);
     }
 
     // Modifier
@@ -119,7 +119,7 @@ public final class CarryPackModifier implements RecipeModifier {
     // Recipe analysis
     private static boolean isMarked(GTRecipe recipe) {
         for (var condition : recipe.conditions) {
-            if (condition instanceof CarryPackCondition) return true;
+            if (condition instanceof CopyNbtCondition) return true;
         }
         return false;
     }
@@ -175,13 +175,13 @@ public final class CarryPackModifier implements RecipeModifier {
     }
 
     private static Component checkFits(ItemStack out, CompoundTag merged) {
-        long carryLimit = GregPacksConfig.INSTANCE.OmniPackBaseValues.maxCarryNbtBytes;
+        long copyLimit = GregPacksConfig.INSTANCE.OmniPackBaseValues.maxCopyNbtBytes;
         boolean packCap = PackNbtBudget.enabled();
-        if (carryLimit > 0L || packCap) {
+        if (copyLimit > 0L || packCap) {
             int size = PackNbtBudget.payloadSize(merged);
-            if (carryLimit > 0L && size > carryLimit) {
-                return Component.translatableWithFallback("recipe.gregpacks.carry_pack.too_big",
-                        "The OmniPack holds too much data to carry through a recipe");
+            if (copyLimit > 0L && size > copyLimit) {
+                return Component.translatableWithFallback("recipe.gregpacks.copy_nbt.too_big",
+                        "The OmniPack holds too much data to copy through a recipe");
             }
             if (packCap && size > PackNbtBudget.limit()) return noFit();
         }
@@ -209,12 +209,12 @@ public final class CarryPackModifier implements RecipeModifier {
 
     // Messages
     private static Component invalid() {
-        return Component.translatableWithFallback("recipe.gregpacks.carry_pack.invalid",
+        return Component.translatableWithFallback("recipe.gregpacks.copy_nbt.invalid",
                 "Needs exactly one OmniPack as a consumed input and one as the output");
     }
 
     private static Component noFit() {
-        return Component.translatableWithFallback("recipe.gregpacks.carry_pack.no_fit",
+        return Component.translatableWithFallback("recipe.gregpacks.copy_nbt.no_fit",
                 "The output OmniPack can't hold the input pack's contents");
     }
 }

@@ -29,7 +29,7 @@ import com.astrogreg.gregpacks.common.data.inventory.GregPacksMenus;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackKeybind;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackScreen;
 import com.astrogreg.gregpacks.common.data.item.GregPacksItems;
-import com.astrogreg.gregpacks.common.data.recipe.CarryPackModifier;
+import com.astrogreg.gregpacks.common.data.recipe.CopyNbtModifier;
 import com.astrogreg.gregpacks.common.data.recipe.GregPacksRecipeConditions;
 import com.astrogreg.gregpacks.common.registry.GregPacksBlockEntities;
 import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
@@ -97,7 +97,7 @@ public class GregPacks {
     }
 
     private void loadComplete(final FMLLoadCompleteEvent event) {
-        event.enqueueWork(CarryPackModifier::install);
+        event.enqueueWork(CopyNbtModifier::install);
     }
 
     private void clientSetup(final FMLClientSetupEvent event) {
