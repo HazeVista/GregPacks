@@ -23,7 +23,9 @@ public final class CraftingToolHelper {
         Tool[] out = new Tool[grid.getContainerSize()];
         for (int i = 0; i < out.length; i++) {
             ItemStack s = grid.getItem(i);
-            if (isCraftingTool(s)) out[i] = new Tool(s.copy(), new HashSet<>(ToolHelper.getCraftingToolTypes(s)));
+            if (s.isEmpty()) continue;
+            Set<GTToolType> types = ToolHelper.getCraftingToolTypes(s);
+            if (!types.isEmpty()) out[i] = new Tool(new ItemStack(s.getItem()), new HashSet<>(types));
         }
         return out;
     }

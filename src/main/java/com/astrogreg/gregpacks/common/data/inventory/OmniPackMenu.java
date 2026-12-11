@@ -1,5 +1,6 @@
 package com.astrogreg.gregpacks.common.data.inventory;
 
+import net.minecraft.core.NonNullList;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -94,6 +95,13 @@ public class OmniPackMenu extends AbstractContainerMenu {
     private int craftingResultSlot = -1;
     private HideableResultSlot craftingResultSlotObj = null;
     private boolean craftingInstalled = false;
+
+    // Batched crafting and stonecutter work
+    private CraftingRecipe cachedCraftRecipe = null;
+    private boolean craftResultDirty = false;
+    private boolean craftSavePending = false;
+    private boolean stoneSavePending = false;
+    private boolean stoneInputBatch = false;
 
     private ServerPlayer serverPlayer = null;
     private OmniPackBlockEntity sourceBlockEntity = null;
@@ -303,7 +311,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
                 @Override
                 public void setChanged() {
                     super.setChanged();
-                    updateCraftingResult();
+                    craftResultDirty = true;
                 }
             });
         }
@@ -324,11 +332,43 @@ public class OmniPackMenu extends AbstractContainerMenu {
             public void onTake(Player player, ItemStack stack) {
                 CraftingToolHelper.Tool[] tools = replaceItems && player instanceof ServerPlayer ?
                         CraftingToolHelper.snapshot(craftingContainer) : null;
-                super.onTake(player, stack);
+                takeCraftedItem(player, stack);
                 if (tools != null) CraftingToolHelper.replaceDestroyed(craftingContainer, tools, packInventory);
-                craftingContainer.save();
-                if (sourceBlockEntity != null) sourceBlockEntity.setChanged();
+                if (player instanceof ServerPlayer) craftSavePending = true;
                 updateCraftingResult();
+            }
+
+            private void takeCraftedItem(Player player, ItemStack stack) {
+                checkTakeAchievements(stack);
+                Level level = player.level();
+                net.minecraftforge.common.ForgeHooks.setCraftingPlayer(player);
+                NonNullList<ItemStack> remaining;
+                try {
+                    CraftingRecipe recipe = findCraftRecipe(level);
+                    remaining = recipe != null ? recipe.getRemainingItems(craftingContainer) :
+                            level.getRecipeManager().getRemainingItemsFor(RecipeType.CRAFTING, craftingContainer, level);
+                } finally {
+                    net.minecraftforge.common.ForgeHooks.setCraftingPlayer(null);
+                }
+
+                for (int i = 0; i < remaining.size(); i++) {
+                    ItemStack inGrid = craftingContainer.getItem(i);
+                    ItemStack leftover = remaining.get(i);
+                    if (!inGrid.isEmpty()) {
+                        craftingContainer.removeItem(i, 1);
+                        inGrid = craftingContainer.getItem(i);
+                    }
+                    if (leftover.isEmpty()) continue;
+
+                    if (inGrid.isEmpty()) {
+                        craftingContainer.setItem(i, leftover);
+                    } else if (ItemStack.isSameItemSameTags(inGrid, leftover)) {
+                        leftover.grow(inGrid.getCount());
+                        craftingContainer.setItem(i, leftover);
+                    } else if (!player.getInventory().add(leftover)) {
+                        player.drop(leftover, false);
+                    }
+                }
             }
         };
         craftingResultSlotObj = resultSlotObj;
@@ -353,7 +393,9 @@ public class OmniPackMenu extends AbstractContainerMenu {
     }
 
     private void addStoneCutterSlots() {
-        stoneCutterInventory.addListener(c -> onStoneCutterInputChanged());
+        stoneCutterInventory.addListener(c -> {
+            if (!stoneInputBatch) onStoneCutterInputChanged();
+        });
 
         stoneCutterInputSlot = slots.size();
         addSlot(new HideableSlot(stoneCutterInventory, 0, 0, 0) {
@@ -396,7 +438,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
             lastStoneInput = input.copy();
             rebuildStoneRecipes(input);
         }
-        saveStoneCutterInventory();
+        if (serverPlayer != null) stoneSavePending = true;
     }
 
     private void rebuildStoneRecipes(ItemStack input) {
@@ -431,20 +473,30 @@ public class OmniPackMenu extends AbstractContainerMenu {
         } else {
             stoneCutterResult.setItem(0, ItemStack.EMPTY);
         }
-        if (serverPlayer != null) broadcastChanges();
     }
 
     private void takeStoneCutterResult(Player player, ItemStack stack) {
         stack.onCraftedBy(player.level(), player, stack.getCount());
 
         int previousSelection = selectedStoneRecipe.get();
-        ItemStack taken = stoneCutterInventory.removeItem(0, 1);
-        if (!taken.isEmpty() && replaceStone && !player.level().isClientSide &&
-                stoneCutterInventory.getItem(0).isEmpty()) {
-            refillStoneCutterInput(taken);
-            if (isValidStoneRecipeIndex(previousSelection)) selectedStoneRecipe.set(previousSelection);
+        boolean refilled = false;
+        ItemStack taken;
+        stoneInputBatch = true;
+        try {
+            taken = stoneCutterInventory.removeItem(0, 1);
+            if (!taken.isEmpty() && replaceStone && !player.level().isClientSide &&
+                    stoneCutterInventory.getItem(0).isEmpty()) {
+                refillStoneCutterInput(taken);
+                refilled = true;
+            }
+        } finally {
+            stoneInputBatch = false;
         }
-        if (!taken.isEmpty()) setupStoneCutterResult();
+        if (!taken.isEmpty()) {
+            onStoneCutterInputChanged();
+            if (refilled && isValidStoneRecipeIndex(previousSelection)) selectedStoneRecipe.set(previousSelection);
+            setupStoneCutterResult();
+        }
 
         if (!player.level().isClientSide) {
             player.level().playSound(null, player.blockPosition(), SoundEvents.UI_STONECUTTER_TAKE_RESULT,
@@ -677,17 +729,46 @@ public class OmniPackMenu extends AbstractContainerMenu {
     }
 
     private void updateCraftingResult() {
+        craftResultDirty = false;
         if (craftingContainer == null || serverPlayer == null) return;
-        var level = serverPlayer.level();
-        var optional = level.getRecipeManager()
-                .getRecipeFor(RecipeType.CRAFTING, craftingContainer, level);
-        if (optional.isPresent()) {
-            CraftingRecipe recipe = optional.get();
-            craftingResult.setItem(0, recipe.assemble(craftingContainer, level.registryAccess()));
-        } else {
-            craftingResult.setItem(0, ItemStack.EMPTY);
+        Level level = serverPlayer.level();
+        CraftingRecipe recipe = findCraftRecipe(level);
+        craftingResult.setItem(0,
+                recipe == null ? ItemStack.EMPTY : recipe.assemble(craftingContainer, level.registryAccess()));
+    }
+
+    @Nullable
+    private CraftingRecipe findCraftRecipe(Level level) {
+        if (craftingContainer == null) return null;
+        CraftingRecipe cached = cachedCraftRecipe;
+        if (cached != null && level.getRecipeManager().byKey(cached.getId()).orElse(null) == cached &&
+                cached.matches(craftingContainer, level)) {
+            return cached;
         }
-        broadcastChanges();
+        CraftingRecipe found = level.getRecipeManager()
+                .getRecipeFor(RecipeType.CRAFTING, craftingContainer, level).orElse(null);
+        if (found != null) cachedCraftRecipe = found;
+        return found;
+    }
+
+    private void flushPendingSaves() {
+        if (craftSavePending) {
+            craftSavePending = false;
+            if (craftingContainer != null) craftingContainer.save();
+            if (sourceBlockEntity != null) sourceBlockEntity.setChanged();
+        }
+        if (stoneSavePending) {
+            stoneSavePending = false;
+            saveStoneCutterInventory();
+        }
+    }
+
+    private void keepPackSlotQuiet() {
+        if (packSlotIndex < 0 || packSlotIndex >= 36) return;
+        int menuIndex = packSlots + maxUpgrades + (packSlotIndex < 9 ? 27 + packSlotIndex : packSlotIndex - 9);
+        if (menuIndex < 0 || menuIndex >= slots.size()) return;
+        ItemStack live = slots.get(menuIndex).getItem();
+        if (!live.isEmpty() && live == getActiveStack()) setRemoteSlotNoCopy(menuIndex, live);
     }
 
     private static int itemCapacityBonus(UpgradeType type) {
@@ -1064,8 +1145,11 @@ public class OmniPackMenu extends AbstractContainerMenu {
     @Override
     public void broadcastChanges() {
         if (serverPlayer != null) {
+            if (craftResultDirty) updateCraftingResult();
+            flushPendingSaves();
             craftData.set(0, replaceItems ? 1 : 0);
             craftData.set(1, replaceStone ? 1 : 0);
+            keepPackSlotQuiet();
         }
         syncFluidData();
         syncEnergyData();
@@ -1140,6 +1224,12 @@ public class OmniPackMenu extends AbstractContainerMenu {
         if (chargingSlotStart >= 0 && index >= chargingSlotStart && index < chargingSlotStart + chargingSlots)
             return true;
         return toolbeltSlotStart >= 0 && index >= toolbeltSlotStart && index < toolbeltSlotStart + ToolbeltHelper.SLOTS;
+    }
+
+    @Override
+    public void removed(Player player) {
+        if (serverPlayer != null) flushPendingSaves();
+        super.removed(player);
     }
 
     public void setServerPlayer(ServerPlayer player) {
