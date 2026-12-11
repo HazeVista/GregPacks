@@ -47,6 +47,7 @@ public class GregPacksCuriosProvider implements DataProvider {
         JsonObject backTag = new JsonObject();
         backTag.addProperty("replace", false);
         JsonArray values = new JsonArray();
+        values.add("gregpacks:primitive_omnipack");
         values.add("gregpacks:basic_omnipack");
         values.add("gregpacks:advanced_omnipack");
         values.add("gregpacks:elite_omnipack");

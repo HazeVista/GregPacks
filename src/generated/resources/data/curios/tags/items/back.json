@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
+    "gregpacks:primitive_omnipack",
     "gregpacks:basic_omnipack",
     "gregpacks:advanced_omnipack",
     "gregpacks:elite_omnipack"
