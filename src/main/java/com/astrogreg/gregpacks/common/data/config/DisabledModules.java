@@ -7,6 +7,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.common.data.item.UpgradeItem;
+import com.astrogreg.gregpacks.integration.tfc.TFCCompat;
 
 import java.util.HashSet;
 import java.util.Locale;
@@ -16,6 +17,8 @@ import java.util.regex.Pattern;
 public final class DisabledModules {
 
     private record Parsed(String raw, Set<String> ids) {}
+
+    private static final String OVERSIZE_ID = "oversize_module";
 
     private static final Pattern ARRAY_TEXT = Pattern.compile("\\[L[\\w.$]+;@[0-9a-fA-F]+");
 
@@ -80,7 +83,16 @@ public final class DisabledModules {
     // ---- queries ----
 
     public static boolean isDisabled(String id) {
+        if (OVERSIZE_ID.equals(id) && !oversizeUsable()) return true;
         return ids().contains(id);
+    }
+
+    // ---- oversize ----
+
+    private static boolean oversizeUsable() {
+        if (!TFCCompat.isTFCLoaded()) return false;
+        GregPacksConfig cfg = GregPacksConfig.INSTANCE;
+        return cfg == null || cfg.TFCCompatibility.blockHugeItems;
     }
 
     public static boolean isDisabled(Item item) {
