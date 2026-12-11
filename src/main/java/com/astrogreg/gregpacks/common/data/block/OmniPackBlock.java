@@ -132,21 +132,26 @@ public class OmniPackBlock extends BaseEntityBlock {
         }
 
         if (level.getBlockEntity(pos) instanceof OmniPackBlockEntity be) {
-            UpgradeEffects effects = new UpgradeEffects(
-                    tier, be.getUpgradeInventory());
-            int realSlots = effects.totalSlots;
-
-            NetworkHooks.openScreen(serverPlayer, be,
-                    buf -> {
-                        buf.writeShort(realSlots);
-                        buf.writeByte(tier.defaultMaxUpgrades);
-                        buf.writeByte(tier.ordinal());
-                        buf.writeBoolean(effects.hasCrafting);
-                        buf.writeByte(UpgradeEffects.chargingSlotsFor(tier));
-                        buf.writeInt(-1);
-                    });
+            openMenu(serverPlayer, be);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    // Also used to reopen the menu after a module change resizes the pack
+    public static void openMenu(ServerPlayer serverPlayer, OmniPackBlockEntity be) {
+        OmniPackTier beTier = be.getTier();
+        UpgradeEffects effects = new UpgradeEffects(beTier, be.getUpgradeInventory());
+        int realSlots = effects.totalSlots;
+
+        NetworkHooks.openScreen(serverPlayer, be,
+                buf -> {
+                    buf.writeShort(realSlots);
+                    buf.writeByte(beTier.defaultMaxUpgrades);
+                    buf.writeByte(beTier.ordinal());
+                    buf.writeBoolean(effects.hasCrafting);
+                    buf.writeByte(UpgradeEffects.chargingSlotsFor(beTier));
+                    buf.writeInt(-1);
+                });
     }
 
     @Override

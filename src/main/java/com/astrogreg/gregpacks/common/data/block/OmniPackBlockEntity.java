@@ -163,11 +163,9 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         return Component.translatable("container.gregpacks.omnipack");
     }
 
-    @Override
-    public AbstractContainerMenu createMenu(int windowId, @NotNull Inventory playerInv, @NotNull Player player) {
+    // resizes the inventory to match item capacity modules
+    public void syncPackSize() {
         UpgradeEffects effects = new UpgradeEffects(tier, upgradeInventory);
-
-        // Ensure inventory size matches upgrades before opening
         if (effects.totalSlots != packInventory.getContainerSize()) {
             OmniPackInventory resized = new OmniPackInventory(effects.totalSlots);
             bindOversize(resized);
@@ -176,7 +174,13 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
             }
             packInventory = resized;
             refreshItemCap();
+            setChanged();
         }
+    }
+
+    @Override
+    public AbstractContainerMenu createMenu(int windowId, @NotNull Inventory playerInv, @NotNull Player player) {
+        syncPackSize();
 
         OmniPackMenu menu = new OmniPackMenu(windowId, playerInv, packInventory, upgradeInventory, chargingInventory,
                 toolbeltInventory, stoneCutterInventory, tier);

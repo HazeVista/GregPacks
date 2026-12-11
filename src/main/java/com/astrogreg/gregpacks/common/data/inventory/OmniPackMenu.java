@@ -21,6 +21,7 @@ import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import com.astrogreg.gregpacks.common.data.block.OmniPackBlock;
 import com.astrogreg.gregpacks.common.data.block.OmniPackBlockEntity;
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
@@ -708,6 +709,17 @@ public class OmniPackMenu extends AbstractContainerMenu {
             }
             if (sourceBlockEntity.getStoredEU() > euCap) {
                 sourceBlockEntity.setStoredEUDirect(euCap);
+            }
+
+            // A placed pack resizes and reopens the same way a carried one does
+            if (effects.totalSlots != packSlots || effects.hasCrafting != craftingInstalled) {
+                OmniPackBlockEntity be = sourceBlockEntity;
+                be.syncPackSize();
+                be.setChanged();
+                serverPlayer.getServer().execute(() -> {
+                    if (serverPlayer.containerMenu == this) OmniPackBlock.openMenu(serverPlayer, be);
+                });
+                return;
             }
         } else {
             ItemStack packStack = getActiveStack();

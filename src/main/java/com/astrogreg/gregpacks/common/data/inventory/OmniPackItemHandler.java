@@ -10,9 +10,7 @@ import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * IItemHandlerModifiable implementation for OmniPack ItemStacks.
- * Evaluates installed upgrades and inventory contents lazily from NBT so capability
- * attachment does not read config or stale state prematurely.
+ * IItemHandlerModifiable implementation for OmniPack ItemStacks
  */
 public class OmniPackItemHandler implements IItemHandlerModifiable {
 
