@@ -330,10 +330,12 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
             @Override
             public void onTake(Player player, ItemStack stack) {
-                CraftingToolHelper.Tool[] tools = isReplaceItemsOn() && player instanceof ServerPlayer ?
-                        CraftingToolHelper.snapshot(craftingContainer) : null;
+                boolean replace = isReplaceItemsOn() && player instanceof ServerPlayer;
+                CraftingToolHelper.Tool[] tools = replace ? CraftingToolHelper.snapshot(craftingContainer) : null;
+                ItemStack[] before = replace ? snapshotGrid() : null;
                 takeCraftedItem(player, stack);
                 if (tools != null) CraftingToolHelper.replaceDestroyed(craftingContainer, tools, packInventory);
+                if (before != null) refillEmptiedGridSlots(player, before, tools);
                 if (player instanceof ServerPlayer) craftSavePending = true;
                 updateCraftingResult();
             }
@@ -1299,6 +1301,53 @@ public class OmniPackMenu extends AbstractContainerMenu {
             returnGridItems();
         }
         super.removed(player);
+    }
+
+    // Replace Items: a grid slot the craft emptied is refilled with the same item, from the pack first and then
+    // from the player's main inventory. Slots that held a crafting tool are left to the tool replacement.
+    private ItemStack[] snapshotGrid() {
+        ItemStack[] out = new ItemStack[9];
+        for (int i = 0; i < 9; i++) {
+            ItemStack s = craftingContainer.getItem(i);
+            out[i] = s.isEmpty() ? ItemStack.EMPTY : s.copyWithCount(1);
+        }
+        return out;
+    }
+
+    private void refillEmptiedGridSlots(Player player, ItemStack[] before, CraftingToolHelper.Tool[] tools) {
+        for (int i = 0; i < before.length; i++) {
+            ItemStack used = before[i];
+            if (used.isEmpty() || (tools != null && tools[i] != null)) continue;
+            if (!craftingContainer.getItem(i).isEmpty()) continue;
+
+            ItemStack found = takeMatching(packInventory, packInventory.getContainerSize(), used, i, false);
+            if (found.isEmpty()) {
+                found = takeMatching(player.getInventory(), player.getInventory().items.size(), used, i, true);
+            }
+            if (!found.isEmpty()) craftingContainer.setItem(i, found);
+        }
+    }
+
+    // Moves up to one stack of a matching item out of the source. Only the first size slots are searched.
+    private ItemStack takeMatching(Container source, int size, ItemStack like, int gridSlot, boolean checkNbt) {
+        ItemStack active = getActiveStack();
+        for (int j = 0; j < size; j++) {
+            ItemStack s = source.getItem(j);
+            if (s.isEmpty() || s == active || !ItemStack.isSameItemSameTags(s, like)) continue;
+            if (PackTags.isPackBlocked(s, hasOversize())) continue;
+
+            int moved = Math.min(s.getCount(), s.getMaxStackSize());
+            ItemStack part = s.copyWithCount(moved);
+            if (checkNbt && !craftingContainer.fitsNbt(gridSlot, part)) continue;
+
+            if (moved >= s.getCount()) {
+                source.setItem(j, ItemStack.EMPTY);
+            } else {
+                source.setItem(j, s.copyWithCount(s.getCount() - moved));
+            }
+            return part;
+        }
+        return ItemStack.EMPTY;
     }
 
     // A placed pack has nowhere to keep the crafting grid, so what is left goes back to the pack,
