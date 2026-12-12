@@ -41,7 +41,7 @@ public class GregPacksLangHandler {
         provider.add("container.gregpacks.toolbelt.tooltip.auto_replace.1",
                 "§7Replaces a broken tool in your hand");
         provider.add("container.gregpacks.toolbelt.tooltip.auto_replace.2",
-                "§7with one of the same type from the belt, inventory or pack");
+                "§7with one of the same type from the belt");
         provider.add("container.gregpacks.toolbelt.auto_swap", "Auto-swap:");
         provider.add("container.gregpacks.toolbelt.tooltip.auto_swap.1",
                 "§7Swaps the best tool from the belt into your hand");

@@ -1,6 +1,5 @@
 package com.astrogreg.gregpacks.integration.emi;
 
-import com.astrogreg.gregpacks.client.PackTopUpClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.CraftingMenu;
@@ -9,6 +8,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import com.astrogreg.gregpacks.client.PackTopUpClient;
 import com.astrogreg.gregpacks.common.data.util.helpers.PackTopUp;
 import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 import com.astrogreg.gregpacks.network.CPacketPackTopUp;
@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+// this class checks the backpack to see if it has valid items for crafting while its closed
 public class PackCraftingMenuHandler implements StandardRecipeHandler<CraftingMenu> {
 
     private static final int GRID_START = 1;
@@ -107,7 +108,6 @@ public class PackCraftingMenuHandler implements StandardRecipeHandler<CraftingMe
         }
     }
 
-    // One request per distinct ingredient, only where the menu is short and the pack has a match
     private static List<PackTopUp.Request> buildRequests(EmiRecipe recipe, int amount, CraftingMenu menu,
                                                          List<ItemStack> packStacks) {
         Map<String, Group> groups = new LinkedHashMap<>();
