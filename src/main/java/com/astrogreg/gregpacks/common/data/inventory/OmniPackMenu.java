@@ -334,7 +334,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
                 CraftingToolHelper.Tool[] tools = replace ? CraftingToolHelper.snapshot(craftingContainer) : null;
                 ItemStack[] before = replace ? snapshotGrid() : null;
                 takeCraftedItem(player, stack);
-                if (tools != null) CraftingToolHelper.replaceDestroyed(craftingContainer, tools, packInventory);
+                if (tools != null) replaceDestroyedTools(tools);
                 if (before != null) refillEmptiedGridSlots(player, before, tools);
                 if (player instanceof ServerPlayer) craftSavePending = true;
                 updateCraftingResult();
@@ -1312,6 +1312,14 @@ public class OmniPackMenu extends AbstractContainerMenu {
             out[i] = s.isEmpty() ? ItemStack.EMPTY : s.copyWithCount(1);
         }
         return out;
+    }
+
+    private void replaceDestroyedTools(CraftingToolHelper.Tool[] tools) {
+        if (!hasToolbelt()) {
+            CraftingToolHelper.replaceDestroyed(craftingContainer, tools, packInventory);
+        } else if (CraftingToolHelper.replaceDestroyed(craftingContainer, tools, packInventory, toolbeltInventory)) {
+            saveToolbeltInventory();
+        }
     }
 
     private void refillEmptiedGridSlots(Player player, ItemStack[] before, CraftingToolHelper.Tool[] tools) {

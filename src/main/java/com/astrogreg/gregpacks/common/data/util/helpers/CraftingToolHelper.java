@@ -9,9 +9,13 @@ import net.minecraft.world.item.ItemStack;
 import java.util.HashSet;
 import java.util.Set;
 
+import javax.annotation.Nullable;
+
 public final class CraftingToolHelper {
 
     public record Tool(ItemStack stack, Set<GTToolType> types) {}
+
+    private record Match(Container source, int slot) {}
 
     private CraftingToolHelper() {}
 
@@ -30,39 +34,45 @@ public final class CraftingToolHelper {
         return out;
     }
 
-    public static boolean replaceDestroyed(Container grid, Tool[] before, Container source) {
+    // sources are searched in the order given
+    public static boolean replaceDestroyed(Container grid, Tool[] before, Container... sources) {
         boolean changed = false;
         for (int i = 0; i < before.length && i < grid.getContainerSize(); i++) {
             Tool destroyed = before[i];
             if (destroyed == null || !grid.getItem(i).isEmpty()) continue;
 
-            int from = findReplacement(source, destroyed);
-            if (from < 0) continue;
+            Match match = findReplacement(sources, destroyed);
+            if (match == null) continue;
 
-            ItemStack candidate = source.getItem(from);
+            ItemStack candidate = match.source().getItem(match.slot());
             ItemStack moved = candidate.split(1);
-            source.setItem(from, candidate.isEmpty() ? ItemStack.EMPTY : candidate);
+            match.source().setItem(match.slot(), candidate.isEmpty() ? ItemStack.EMPTY : candidate);
             grid.setItem(i, moved);
             changed = true;
         }
         return changed;
     }
 
-    // First choice: the same item
-    // Second choice: any usable tool that shares a tool type
-    private static int findReplacement(Container source, Tool destroyed) {
-        for (int j = 0; j < source.getContainerSize(); j++) {
-            ItemStack c = source.getItem(j);
-            if (!c.isEmpty() && usable(c) && ItemStack.isSameItem(c, destroyed.stack())) return j;
-        }
-        for (int j = 0; j < source.getContainerSize(); j++) {
-            ItemStack c = source.getItem(j);
-            if (c.isEmpty() || !usable(c)) continue;
-            for (GTToolType type : ToolHelper.getCraftingToolTypes(c)) {
-                if (destroyed.types().contains(type)) return j;
+    @Nullable
+    private static Match findReplacement(Container[] sources, Tool destroyed) {
+        for (Container source : sources) {
+            for (int j = 0; j < source.getContainerSize(); j++) {
+                ItemStack c = source.getItem(j);
+                if (!c.isEmpty() && usable(c) && ItemStack.isSameItem(c, destroyed.stack())) {
+                    return new Match(source, j);
+                }
             }
         }
-        return -1;
+        for (Container source : sources) {
+            for (int j = 0; j < source.getContainerSize(); j++) {
+                ItemStack c = source.getItem(j);
+                if (c.isEmpty() || !usable(c)) continue;
+                for (GTToolType type : ToolHelper.getCraftingToolTypes(c)) {
+                    if (destroyed.types().contains(type)) return new Match(source, j);
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean usable(ItemStack stack) {
