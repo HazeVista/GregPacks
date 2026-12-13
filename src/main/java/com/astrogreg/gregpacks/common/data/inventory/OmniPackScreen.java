@@ -31,6 +31,7 @@ import com.astrogreg.gregpacks.common.data.config.helpers.ToolbeltConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.helpers.VoidConfigHelper;
 import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.network.CPacketFluidInteract;
+import com.astrogreg.gregpacks.network.CPacketSortPack;
 import com.astrogreg.gregpacks.network.CPacketStoneCutter;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
 import com.astrogreg.gregpacks.network.config.*;
@@ -122,6 +123,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private static final int TB_HEADER_H = 22;
     private static final int TB_ROW_H = 14;
     private static final int TB_BTN_W = 36;
+    private static final int SORT_BTN_W = 22;
+    private static final int SORT_BTN_ID = 15;
     private static final int FEEDING_PANEL_W = 90;
     private static final int FEEDING_PANEL_H = UP_PAD * 2 + SLOT_S;
     private static final int STONE_COLS = 4;
@@ -834,6 +837,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         renderToolbeltTooltip(g, mx, my);
         renderFeedingTooltip(g, mx, my);
         renderStoneCutterTooltip(g, mx, my);
+        renderSortTooltip(g, mx, my);
     }
 
     @Override
@@ -863,6 +867,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         }
 
         scrollbar.render(g);
+        renderWideButton(g, sortBtnX(), sortBtnY(), SORT_BTN_W, "A-Z", C_TEXT, SORT_BTN_ID);
     }
 
     @Override
@@ -1525,6 +1530,13 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     public boolean mouseClicked(double mx, double my, int btn) {
         if (scrollbar.mouseClicked(mx, my, btn)) return true;
 
+        if (btn == 0 && inRect(mx, my, sortBtnX(), sortBtnY(), SORT_BTN_W, MAGNET_BTN_H)) {
+            GregPacksNetwork.CHANNEL.sendToServer(new CPacketSortPack());
+            pressedButton = SORT_BTN_ID;
+            pressedUntil = System.currentTimeMillis() + 100;
+            return true;
+        }
+
         if (laidOut == Panel.JETPACK) {
             int px = panelX, py = panelY, pw = panelW;
             if (inButton(mx, my, px + pw - UP_PAD - 22, py + 4)) {
@@ -1664,6 +1676,21 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         }
 
         return super.mouseClicked(mx, my, btn);
+    }
+
+    // Sort button, top right of the pack panel
+    private int sortBtnX() {
+        return leftPos + imageWidth - PAD - SORT_BTN_W;
+    }
+
+    private int sortBtnY() {
+        return topPos + 2;
+    }
+
+    private void renderSortTooltip(GuiGraphics g, int mx, int my) {
+        if (!inRect(mx, my, sortBtnX(), sortBtnY(), SORT_BTN_W, MAGNET_BTN_H)) return;
+        g.renderTooltip(font, List.of(
+                Component.translatable("container.gregpacks.sort.tooltip")), Optional.empty(), mx, my);
     }
 
     private boolean inButton(double mx, double my, int x, int y) {

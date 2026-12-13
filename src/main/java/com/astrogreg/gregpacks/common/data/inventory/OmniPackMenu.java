@@ -212,8 +212,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
                 @Override
                 public boolean mayPlace(ItemStack stack) {
-                    return !(stack.getItem() instanceof UpgradeItem) &&
-                            !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack) &&
+                    return !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack) &&
                             nbtFits(packInventory, idx, stack);
                 }
             });
@@ -1396,7 +1395,6 @@ public class OmniPackMenu extends AbstractContainerMenu {
     }
 
     private ItemStack insertIntoPack(ItemStack stack) {
-        if (stack.getItem() instanceof UpgradeItem) return stack;
         int limit = packInventory.getMaxStackSize();
         for (int j = 0; j < packInventory.getContainerSize() && !stack.isEmpty(); j++) {
             ItemStack s = packInventory.getItem(j);

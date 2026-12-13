@@ -138,5 +138,11 @@ public class GregPacksNetwork {
                 .decoder(SPacketJetpackState::decode)
                 .consumerMainThread(SPacketJetpackState::handle)
                 .add();
+
+        CHANNEL.messageBuilder(CPacketSortPack.class, 18, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CPacketSortPack::encode)
+                .decoder(CPacketSortPack::decode)
+                .consumerMainThread(CPacketSortPack::handle)
+                .add();
     }
 }

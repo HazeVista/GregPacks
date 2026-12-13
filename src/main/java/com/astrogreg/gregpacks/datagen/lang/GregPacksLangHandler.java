@@ -25,6 +25,7 @@ public class GregPacksLangHandler {
                 "§7Refills used up crafting items from the pack with the same item");
         provider.add("container.gregpacks.crafting.tooltip.replace.2",
                 "§7Broken tools are replaced with a tool of the same type");
+        provider.add("container.gregpacks.sort.tooltip", "Sort Contents");
         provider.add("container.gregpacks.tab.charging", "Charging");
         provider.add("container.gregpacks.charging.per_item", "Charging Speed:");
         provider.add("container.gregpacks.charging.rate", "§e%s§r EU/t");
