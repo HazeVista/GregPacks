@@ -224,6 +224,12 @@ public class GregPacksConfig {
         @Configurable.Comment({ "Charge rate multiplier of the Charging Module III", "Default: 16.00" })
         public double chargingModule3Multiplier = 16.00;
         @Configurable
+        @Configurable.Synchronized
+        @Configurable.Comment({
+                "Lowest Charging Module tier that can charge electric tools in the toolbelt (1-3)",
+                "Default: 2" })
+        public int toolbeltChargingMinTier = 2;
+        @Configurable
         @Configurable.Comment({ "Number of filter slots of the Void Module I (1-81)", "Default: 16" })
         public int voidModule1Slots = 16;
         @Configurable

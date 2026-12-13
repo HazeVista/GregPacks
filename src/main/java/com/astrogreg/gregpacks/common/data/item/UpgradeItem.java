@@ -8,6 +8,7 @@ import net.minecraft.world.level.Level;
 
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
+import com.astrogreg.gregpacks.common.data.config.helpers.ChargingConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.helpers.JetpackConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.helpers.MagnetConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.helpers.ToolbeltConfigHelper;
@@ -62,7 +63,13 @@ public class UpgradeItem extends Item {
             }
         }
 
-        // Jetpack II: live drain from the module's own speed/thrust settings (client config values)
+        if (ChargingConfigHelper.offersBeltCharging(stack)) {
+            tooltipComponents.add(Component.translatable(ChargingConfigHelper.isBeltToggleOn(stack) ?
+                    "item.gregpacks.module.tooltip.belt_charging_on" :
+                    "item.gregpacks.module.tooltip.belt_charging_off"));
+        }
+
+        // Jetpack II: live drain from the module speed/thrust settings
         if (upgradeType == UpgradeType.JETPACK_II && GregPacksConfig.INSTANCE != null) {
             int cost = GregPacksConfig.INSTANCE.ModuleValues.jetpackModule2EUCost;
             int speed = JetpackConfigHelper.getSpeed(stack);

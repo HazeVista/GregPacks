@@ -15,8 +15,10 @@ import net.minecraftforge.energy.IEnergyStorage;
  */
 public final class OmniPackCharger {
 
-    // Charging inventories always hold this many slots so a lowered config never voids items
     public static final int MAX_SLOTS = 9;
+
+    // how often a toolbelt with nothing to charge is checked again
+    public static final int BELT_IDLE_INTERVAL = 20;
 
     private OmniPackCharger() {}
 
@@ -70,6 +72,25 @@ public final class OmniPackCharger {
             if (used > 0) remaining -= used;
         }
 
+        return availableEU - remaining;
+    }
+
+    // belt charging
+    // same per item rate as the charging slots
+    public static long chargeBelt(Container belt, long availableEU, long ratePerItem) {
+        if (availableEU <= 0 || ratePerItem <= 0) return 0L;
+
+        long remaining = availableEU;
+        for (int i = 0; i < belt.getContainerSize() && remaining > 0; i++) {
+            ItemStack stack = belt.getItem(i);
+            if (stack.isEmpty()) continue;
+
+            IElectricItem electric = stack.getCapability(GTCapability.CAPABILITY_ELECTRIC_ITEM).resolve().orElse(null);
+            if (electric == null || !electric.chargeable()) continue;
+
+            long charged = electric.charge(Math.min(remaining, ratePerItem), Integer.MAX_VALUE, true, false);
+            if (charged > 0) remaining -= charged;
+        }
         return availableEU - remaining;
     }
 }

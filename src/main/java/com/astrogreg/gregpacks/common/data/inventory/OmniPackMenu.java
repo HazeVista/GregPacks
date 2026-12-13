@@ -28,6 +28,7 @@ import com.astrogreg.gregpacks.common.data.block.OmniPackBlock;
 import com.astrogreg.gregpacks.common.data.block.OmniPackBlockEntity;
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
+import com.astrogreg.gregpacks.common.data.config.helpers.ChargingConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.helpers.JetpackConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.helpers.MagnetConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.helpers.ToolbeltConfigHelper;
@@ -75,6 +76,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
     private final ContainerData craftData = new SimpleContainerData(2);
     public static final int BUTTON_TOGGLE_REPLACE = 100;
     public static final int BUTTON_TOGGLE_STONE_REPLACE = 101;
+    public static final int BUTTON_TOGGLE_BELT_CHARGE = 102;
     private static final String TAG_REPLACE_ITEMS = "CraftingReplaceItems";
     private static final String TAG_REPLACE_STONE = "StoneCutterReplaceItems";
     private final OmniPackInventory chargingInventory;
@@ -633,6 +635,10 @@ public class OmniPackMenu extends AbstractContainerMenu {
                 return true;
         }
         return false;
+    }
+
+    public ItemStack getChargingModule() {
+        return ChargingConfigHelper.findModule(upgradeInventory);
     }
 
     public ItemStack getToolbeltModule() {
@@ -1197,6 +1203,11 @@ public class OmniPackMenu extends AbstractContainerMenu {
             if (!toggleModuleFlag(findStoneCutterModule(), TAG_REPLACE_STONE)) return false;
             craftData.set(1, isReplaceStoneOn() ? 1 : 0);
             return true;
+        }
+        if (id == BUTTON_TOGGLE_BELT_CHARGE) {
+            ItemStack module = getChargingModule();
+            if (!ChargingConfigHelper.offersBeltCharging(module)) return false;
+            return toggleModuleFlag(module, ChargingConfigHelper.KEY_CHARGE_BELT);
         }
         return super.clickMenuButton(player, id);
     }

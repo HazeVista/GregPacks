@@ -28,6 +28,9 @@ public class GregPacksLangHandler {
         provider.add("container.gregpacks.tab.charging", "Charging");
         provider.add("container.gregpacks.charging.per_item", "Charging Speed:");
         provider.add("container.gregpacks.charging.rate", "§e%s§r EU/t");
+        provider.add("container.gregpacks.charging.toolbelt", "Toolbelt:");
+        provider.add("container.gregpacks.charging.tooltip.toolbelt",
+                "§7Charges electric tools in your Toolbelt Module");
         provider.add("container.gregpacks.tab.jetpack", "Jetpack Settings");
         provider.add("container.gregpacks.tab.magnet", "Magnet Settings");
         provider.add("container.gregpacks.tab.voiding", "Voiding Settings");
@@ -142,6 +145,9 @@ public class GregPacksLangHandler {
         provider.add("item.gregpacks.module.tooltip.auto_replace_off", "\u00a77Auto-replace Off");
         provider.add("item.gregpacks.module.tooltip.auto_swap_on", "\u00a7aAuto-swap On");
         provider.add("item.gregpacks.module.tooltip.auto_swap_off", "\u00a77Auto-swap Off");
+
+        provider.add("item.gregpacks.module.tooltip.belt_charging_on", "\u00a7aToolbelt charging On");
+        provider.add("item.gregpacks.module.tooltip.belt_charging_off", "\u00a77Toolbelt charging Off");
 
         // Messages
         provider.add("message.gregpacks.maintenance_fixed",

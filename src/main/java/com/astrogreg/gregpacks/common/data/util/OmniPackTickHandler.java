@@ -18,6 +18,7 @@ import net.minecraftforge.network.PacketDistributor;
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.common.data.block.OmniPackBlockEntity;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
+import com.astrogreg.gregpacks.common.data.config.helpers.ChargingConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.helpers.JetpackConfigHelper;
 import com.astrogreg.gregpacks.common.data.energy.OmniPackCharger;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
@@ -27,6 +28,7 @@ import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffectsCache;
 import com.astrogreg.gregpacks.common.data.util.helpers.FeedingHelper;
+import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 import com.astrogreg.gregpacks.network.CPacketKeyState;
@@ -37,6 +39,7 @@ import com.astrogreg.gregpacks.network.server.SPacketJetpackThrust;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
@@ -52,9 +55,12 @@ public class OmniPackTickHandler {
     private static final int JETPACK_GROUND_GRACE = 3;
     private static final float JETPACK_MAX_SPEED_REDUCTION = 0.20f;
 
-    // last jetpack effect state sent to clients and the state it reached this tick
+    // last jetpack effect state sent to clients with the state it reached this tick
     private static final Map<UUID, Integer> JETPACK_FX_SENT = new ConcurrentHashMap<>();
     private static int jetpackFxNow = SPacketJetpackState.OFF;
+
+    // players whose belt had nothing to charge at the last check
+    private static final Set<UUID> BELT_IDLE = ConcurrentHashMap.newKeySet();
 
     @SubscribeEvent
     public static void onContainerClose(PlayerContainerEvent.Close event) {
@@ -100,6 +106,7 @@ public class OmniPackTickHandler {
         UUID id = event.getEntity().getUUID();
         clearJetpack(id);
         JETPACK_FX_SENT.remove(id);
+        BELT_IDLE.remove(id);
         CPacketKeyState.KEYS.remove(id);
     }
 
@@ -190,7 +197,7 @@ public class OmniPackTickHandler {
         if (player.tickCount % FeedingHelper.interval() == 0) {
             if (effects.hasFeeding) applyFeeding(player, activeStack, effects, openMenu);
         }
-        applyCharging(activeStack, effects, openMenu);
+        applyCharging(player, activeStack, effects, upgInv, openMenu);
 
         if (!canJetpack) {
             clearJetpack(player.getUUID());
@@ -208,23 +215,52 @@ public class OmniPackTickHandler {
         return null;
     }
 
-    private static void applyCharging(ItemStack packStack, UpgradeEffects effects, OmniPackMenu openMenu) {
+    private static void applyCharging(Player player, ItemStack packStack, UpgradeEffects effects,
+                                      OmniPackInventory upgInv, OmniPackMenu openMenu) {
         if (!effects.hasCharging || effects.chargeRatePerItem <= 0) return;
 
         long stored = getStoredEU(packStack);
         if (stored <= 0) return;
-        if (openMenu == null && !OmniPackInventory.hasChargingItems(packStack)) return;
+
+        boolean slotItems = openMenu != null || OmniPackInventory.hasChargingItems(packStack);
+        boolean belt = effects.hasToolbelt && beltDue(player) && ChargingConfigHelper
+                .chargesBelt(openMenu != null ? openMenu.getUpgradeInventory() : upgInv);
+        if (!slotItems && !belt) return;
 
         OmniPackInventory chargeInv = openMenu != null ? openMenu.getChargingInventory() :
                 OmniPackInventory.fromChargingItem(packStack, OmniPackCharger.MAX_SLOTS);
 
         long used = OmniPackCharger.chargeSlots(chargeInv, effects.chargingSlots, stored,
                 effects.chargeRatePerItem);
-        if (used <= 0) return;
+        if (used > 0) chargeInv.saveChargingToItem(packStack);
 
-        chargeInv.saveChargingToItem(packStack);
+        if (belt) used += chargeToolbelt(player, packStack, effects, openMenu, stored - used);
+
+        if (used <= 0) return;
         setStoredEU(packStack, stored - used, effects.totalEnergyStorage);
         if (openMenu != null) openMenu.broadcastChanges();
+    }
+
+    // checks less often once nothing in the toolbelt is charging
+    private static boolean beltDue(Player player) {
+        return !BELT_IDLE.contains(player.getUUID()) || player.tickCount % OmniPackCharger.BELT_IDLE_INTERVAL == 0;
+    }
+
+    private static long chargeToolbelt(Player player, ItemStack packStack, UpgradeEffects effects,
+                                       OmniPackMenu openMenu, long available) {
+        if (available <= 0) return 0L;
+
+        OmniPackInventory beltInv = openMenu != null ? openMenu.getToolbeltInventory() :
+                OmniPackInventory.fromToolbeltItem(packStack, ToolbeltHelper.SLOTS);
+        long used = OmniPackCharger.chargeBelt(beltInv, available, effects.chargeRatePerItem);
+
+        if (used <= 0) {
+            BELT_IDLE.add(player.getUUID());
+            return 0L;
+        }
+        BELT_IDLE.remove(player.getUUID());
+        beltInv.saveToolbeltToItem(packStack);
+        return used;
     }
 
     private static void applyMagnet(Player player, Level level, int radius, Predicate<ItemStack> filter) {
@@ -407,7 +443,7 @@ public class OmniPackTickHandler {
         stack.getOrCreateTag().putLong(TAG_EU, Math.max(0, Math.min(eu, max)));
     }
 
-    // Tier helper
+    // tier helper
     private static OmniPackTier getTier(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return null;
         if (stack.getItem() instanceof OmniPackItem item) return item.getTier();

@@ -26,6 +26,7 @@ import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.wrapper.InvWrapper;
 
+import com.astrogreg.gregpacks.common.data.config.helpers.ChargingConfigHelper;
 import com.astrogreg.gregpacks.common.data.energy.OmniPackCharger;
 import com.astrogreg.gregpacks.common.data.energy.OmniPackGTEnergyContainer;
 import com.astrogreg.gregpacks.common.data.fluid.FluidNBTHelper;
@@ -60,6 +61,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
             .lazy(() -> PackNbtBudget.payloadSize(saveWithoutMetadata()));
 
     private boolean pickedUp = false;
+    private boolean beltIdle = false;
 
     public void setPickedUp(boolean pickedUp) {
         this.pickedUp = pickedUp;
@@ -371,11 +373,24 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, OmniPackBlockEntity be) {
-        if (level.isClientSide || be.storedEU <= 0 || be.chargingInventory.isEmpty()) return;
+        if (level.isClientSide || be.storedEU <= 0) return;
+        boolean beltDue = !be.beltIdle || level.getGameTime() % OmniPackCharger.BELT_IDLE_INTERVAL == 0;
+        if (!beltDue && be.chargingInventory.isEmpty()) return;
+
         UpgradeEffects effects = be.getEffects();
         if (!effects.hasCharging || effects.chargeRatePerItem <= 0) return;
         long used = OmniPackCharger.chargeSlots(be.chargingInventory, effects.chargingSlots, be.storedEU,
                 effects.chargeRatePerItem);
+
+        // the charging slots go first then the belt gets what is left this tick
+        long left = be.storedEU - used;
+        if (beltDue && left > 0 && effects.hasToolbelt) {
+            long beltUsed = ChargingConfigHelper.chargesBelt(be.upgradeInventory) ?
+                    OmniPackCharger.chargeBelt(be.toolbeltInventory, left, effects.chargeRatePerItem) : 0L;
+            be.beltIdle = beltUsed <= 0;
+            used += beltUsed;
+        }
+
         if (used > 0) {
             be.storedEU -= used;
             be.markDirty();
