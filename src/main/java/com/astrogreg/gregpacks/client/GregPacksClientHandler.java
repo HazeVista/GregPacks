@@ -1,8 +1,9 @@
 package com.astrogreg.gregpacks.client;
 
-import com.astrogreg.gregpacks.client.jetpack.JetpackFx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
+
+import com.astrogreg.gregpacks.client.jetpack.JetpackFx;
 
 public class GregPacksClientHandler {
 

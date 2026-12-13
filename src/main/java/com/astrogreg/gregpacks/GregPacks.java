@@ -1,6 +1,5 @@
 package com.astrogreg.gregpacks;
 
-import com.astrogreg.gregpacks.common.registry.*;
 import com.gregtechceu.gtceu.api.GTCEuAPI;
 import com.gregtechceu.gtceu.api.data.chemical.material.event.MaterialEvent;
 import com.gregtechceu.gtceu.api.data.chemical.material.event.MaterialRegistryEvent;
@@ -34,6 +33,7 @@ import com.astrogreg.gregpacks.common.data.inventory.OmniPackScreen;
 import com.astrogreg.gregpacks.common.data.item.GregPacksItems;
 import com.astrogreg.gregpacks.common.data.recipe.CopyNbtModifier;
 import com.astrogreg.gregpacks.common.data.recipe.GregPacksRecipeConditions;
+import com.astrogreg.gregpacks.common.registry.*;
 import com.astrogreg.gregpacks.datagen.GregPacksDataGenerators;
 import com.astrogreg.gregpacks.datagen.GregPacksDatagen;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;

@@ -1,7 +1,5 @@
 package com.astrogreg.gregpacks.integration.emi;
 
-import com.astrogreg.gregpacks.common.registry.GregPacksMenus;
-import com.mojang.logging.LogUtils;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -13,6 +11,8 @@ import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackScreen;
 import com.astrogreg.gregpacks.common.data.util.GridMenus;
 import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
+import com.astrogreg.gregpacks.common.registry.GregPacksMenus;
+import com.mojang.logging.LogUtils;
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;

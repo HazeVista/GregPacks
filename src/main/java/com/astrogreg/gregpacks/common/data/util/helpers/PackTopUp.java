@@ -211,7 +211,8 @@ public final class PackTopUp {
         int room = 0;
         for (ItemStack s : inventory.items) {
             if (s.isEmpty()) room += stack.getMaxStackSize();
-            else if (s.isStackable() && ItemStack.isSameItemSameTags(s, stack)) room += s.getMaxStackSize() - s.getCount();
+            else if (s.isStackable() && ItemStack.isSameItemSameTags(s, stack))
+                room += s.getMaxStackSize() - s.getCount();
         }
         return room;
     }

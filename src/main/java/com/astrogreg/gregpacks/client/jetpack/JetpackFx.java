@@ -1,9 +1,5 @@
 package com.astrogreg.gregpacks.client.jetpack;
 
-
-import com.astrogreg.gregpacks.GregPacks;
-import com.astrogreg.gregpacks.client.GregPacksClientConfig;
-import com.astrogreg.gregpacks.network.server.SPacketJetpackState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,6 +11,10 @@ import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+
+import com.astrogreg.gregpacks.GregPacks;
+import com.astrogreg.gregpacks.client.GregPacksClientConfig;
+import com.astrogreg.gregpacks.network.server.SPacketJetpackState;
 
 import java.util.HashMap;
 import java.util.Iterator;

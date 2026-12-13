@@ -1,11 +1,11 @@
 package com.astrogreg.gregpacks.integration.jei;
 
-import com.astrogreg.gregpacks.common.registry.GregPacksMenus;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
+import com.astrogreg.gregpacks.common.registry.GregPacksMenus;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.transfer.IRecipeTransferInfo;

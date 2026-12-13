@@ -1,6 +1,5 @@
 package com.astrogreg.gregpacks.network;
 
-import com.astrogreg.gregpacks.network.toolbelt.CPacketBeltReturn;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
@@ -13,10 +12,11 @@ import com.astrogreg.gregpacks.network.config.CPacketMagnetConfig;
 import com.astrogreg.gregpacks.network.config.CPacketToolbeltConfig;
 import com.astrogreg.gregpacks.network.config.CPacketVoidConfig;
 import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackControl;
-import com.astrogreg.gregpacks.network.server.SPacketJetpackThrust;
-import com.astrogreg.gregpacks.network.server.SPacketJetpackState;
 import com.astrogreg.gregpacks.network.server.SPacketFluidSync;
+import com.astrogreg.gregpacks.network.server.SPacketJetpackState;
+import com.astrogreg.gregpacks.network.server.SPacketJetpackThrust;
 import com.astrogreg.gregpacks.network.server.SPacketPackTopUp;
+import com.astrogreg.gregpacks.network.toolbelt.CPacketBeltReturn;
 import com.astrogreg.gregpacks.network.toolbelt.CPacketToolbeltSwap;
 
 @SuppressWarnings("all")

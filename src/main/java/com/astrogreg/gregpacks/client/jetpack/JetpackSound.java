@@ -1,6 +1,7 @@
 package com.astrogreg.gregpacks.client.jetpack;
 
-import com.astrogreg.gregpacks.client.GregPacksClientConfig;
+import com.gregtechceu.gtceu.common.data.GTSoundEntries;
+
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
@@ -8,8 +9,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
+import com.astrogreg.gregpacks.client.GregPacksClientConfig;
 import com.astrogreg.gregpacks.network.server.SPacketJetpackState;
-import com.gregtechceu.gtceu.common.data.GTSoundEntries;
 
 @OnlyIn(Dist.CLIENT)
 public class JetpackSound extends AbstractTickableSoundInstance {

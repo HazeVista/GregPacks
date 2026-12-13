@@ -173,6 +173,7 @@ public class GregPacksLangHandler {
         provider.add("key.category.gregpacks", "GregPacks");
         provider.add("key.categories.gregpacks", "GregPacks");
         provider.add("key.gregpacks.toolbelt", "Toolbelt Radial Menu");
+        provider.add("key.gregpacks.toggle_jetpack", "Toggle Jetpack");
 
         // Jade
         provider.add("gregpacks.jade.energy", "Energy: %s / %s EU");

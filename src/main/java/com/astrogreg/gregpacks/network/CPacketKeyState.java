@@ -3,13 +3,19 @@ package com.astrogreg.gregpacks.network;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.network.NetworkEvent;
+
+import com.astrogreg.gregpacks.GregPacks;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
+@Mod.EventBusSubscriber(modid = GregPacks.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class CPacketKeyState {
 
     public static final Map<UUID, boolean[]> KEYS = new ConcurrentHashMap<>();
@@ -36,6 +42,11 @@ public class CPacketKeyState {
             if (player != null) KEYS.put(player.getUUID(), msg.keys);
         });
         ctx.get().setPacketHandled(true);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        KEYS.remove(event.getEntity().getUUID());
     }
 
     public static boolean isJumping(Player player) {
