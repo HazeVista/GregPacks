@@ -8,6 +8,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -31,6 +32,7 @@ import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 import com.astrogreg.gregpacks.network.CPacketKeyState;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
 import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackControl;
+import com.astrogreg.gregpacks.network.server.SPacketJetpackState;
 import com.astrogreg.gregpacks.network.server.SPacketJetpackThrust;
 
 import java.util.List;
@@ -49,6 +51,10 @@ public class OmniPackTickHandler {
     private static final int JETPACK_DOUBLE_TAP_MIN_TICKS = 10;
     private static final int JETPACK_GROUND_GRACE = 3;
     private static final float JETPACK_MAX_SPEED_REDUCTION = 0.20f;
+
+    // last jetpack effect state sent to clients and the state it reached this tick
+    private static final Map<UUID, Integer> JETPACK_FX_SENT = new ConcurrentHashMap<>();
+    private static int jetpackFxNow = SPacketJetpackState.OFF;
 
     @SubscribeEvent
     public static void onContainerClose(PlayerContainerEvent.Close event) {
@@ -93,7 +99,45 @@ public class OmniPackTickHandler {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID id = event.getEntity().getUUID();
         clearJetpack(id);
+        JETPACK_FX_SENT.remove(id);
         CPacketKeyState.KEYS.remove(id);
+    }
+
+    // Jetpack effect state events
+    @SubscribeEvent
+    public static void onPlayerDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer sp) syncJetpackFx(sp, SPacketJetpackState.OFF);
+    }
+
+    @SubscribeEvent
+    public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        JETPACK_FX_SENT.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        JETPACK_FX_SENT.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (!(event.getTarget() instanceof ServerPlayer target) || !(event.getEntity() instanceof ServerPlayer viewer))
+            return;
+        Integer state = JETPACK_FX_SENT.get(target.getUUID());
+        if (state == null || state <= SPacketJetpackState.OFF) return;
+        GregPacksNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> viewer),
+                new SPacketJetpackState(target.getId(), state));
+    }
+
+    // sends the state only when it changes
+    private static void syncJetpackFx(ServerPlayer player, int state) {
+        UUID id = player.getUUID();
+        int last = JETPACK_FX_SENT.getOrDefault(id, SPacketJetpackState.OFF);
+        if (state == last) return;
+        if (state <= SPacketJetpackState.OFF) JETPACK_FX_SENT.remove(id);
+        else JETPACK_FX_SENT.put(id, state);
+        GregPacksNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                new SPacketJetpackState(player.getId(), state));
     }
 
     @SubscribeEvent
@@ -102,7 +146,11 @@ public class OmniPackTickHandler {
         Player player = event.player;
         if (player.level().isClientSide) return;
 
-        setJetpackFlight(player, tickPack(player, player.level()));
+        jetpackFxNow = SPacketJetpackState.OFF;
+        boolean flying = tickPack(player, player.level());
+        setJetpackFlight(player, flying);
+        if (player instanceof ServerPlayer sp)
+            syncJetpackFx(sp, flying && sp.isAlive() ? jetpackFxNow : SPacketJetpackState.OFF);
     }
 
     // Returns true while the jetpack is actively flying the player this tick
@@ -312,6 +360,8 @@ public class OmniPackTickHandler {
 
         double dist = movement.length();
         if (dist >= 1.0E-7) player.moveRelative((float) dist, movement);
+
+        jetpackFxNow = jumping && !sneaking ? SPacketJetpackState.THRUST : SPacketJetpackState.HOVER;
 
         if (player instanceof ServerPlayer sp) {
             GregPacksNetwork.CHANNEL.send(

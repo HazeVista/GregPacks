@@ -14,6 +14,7 @@ import com.astrogreg.gregpacks.network.config.CPacketToolbeltConfig;
 import com.astrogreg.gregpacks.network.config.CPacketVoidConfig;
 import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackControl;
 import com.astrogreg.gregpacks.network.server.SPacketJetpackThrust;
+import com.astrogreg.gregpacks.network.server.SPacketJetpackState;
 import com.astrogreg.gregpacks.network.server.SPacketFluidSync;
 import com.astrogreg.gregpacks.network.server.SPacketPackTopUp;
 import com.astrogreg.gregpacks.network.toolbelt.CPacketToolbeltSwap;
@@ -130,6 +131,12 @@ public class GregPacksNetwork {
                 .encoder(CPacketBeltReturn::encode)
                 .decoder(CPacketBeltReturn::decode)
                 .consumerMainThread(CPacketBeltReturn::handle)
+                .add();
+
+        CHANNEL.messageBuilder(SPacketJetpackState.class, 17, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SPacketJetpackState::encode)
+                .decoder(SPacketJetpackState::decode)
+                .consumerMainThread(SPacketJetpackState::handle)
                 .add();
     }
 }

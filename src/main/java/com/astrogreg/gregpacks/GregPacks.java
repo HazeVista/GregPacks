@@ -16,13 +16,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.config.ModConfig;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
+import com.astrogreg.gregpacks.client.GregPacksClientConfig;
 import com.astrogreg.gregpacks.client.OmniPackChestplate;
 import com.astrogreg.gregpacks.client.OmniPackCurioRenderer;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
@@ -47,6 +50,7 @@ public class GregPacks {
 
     public GregPacks() {
         GregPacksConfig.init();
+        ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, GregPacksClientConfig.SPEC);
         GregPacksDatagen.init();
         GregPacksUpgrades.init();
 
@@ -65,7 +69,6 @@ public class GregPacks {
         modEventBus.addGenericListener(RecipeConditionType.class, this::registerConditions);
         modEventBus.addGenericListener(SoundEntry.class, this::registerSounds);
 
-        // Classload blocks FIRST so GregPacksBlockEntities can reference them
         GregPacksItems.init();
         GregPacksBlocks.init();
         GregPacksMenus.MENUS.register(modEventBus);
