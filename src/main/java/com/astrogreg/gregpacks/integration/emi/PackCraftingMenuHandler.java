@@ -2,7 +2,7 @@ package com.astrogreg.gregpacks.integration.emi;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -30,7 +30,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 // this class checks the backpack to see if it has valid items for crafting while its closed
-public class PackCraftingMenuHandler implements StandardRecipeHandler<CraftingMenu> {
+public class PackCraftingMenuHandler<T extends AbstractContainerMenu> implements StandardRecipeHandler<T> {
 
     private static final int GRID_START = 1;
     private static final int GRID_END = 10;
@@ -41,26 +41,26 @@ public class PackCraftingMenuHandler implements StandardRecipeHandler<CraftingMe
     }
 
     @Override
-    public List<Slot> getInputSources(CraftingMenu menu) {
+    public List<Slot> getInputSources(T menu) {
         return new ArrayList<>(menu.slots.subList(GRID_START, menu.slots.size()));
     }
 
     @Override
-    public List<Slot> getCraftingSlots(CraftingMenu menu) {
+    public List<Slot> getCraftingSlots(T menu) {
         return new ArrayList<>(menu.slots.subList(GRID_START, GRID_END));
     }
 
     @Override
-    public @Nullable Slot getOutputSlot(CraftingMenu menu) {
+    public @Nullable Slot getOutputSlot(T menu) {
         return menu.slots.get(0);
     }
 
     @Override
-    public EmiPlayerInventory getInventory(AbstractContainerScreen<CraftingMenu> screen) {
+    public EmiPlayerInventory getInventory(AbstractContainerScreen<T> screen) {
         List<EmiStack> stacks = new ArrayList<>();
         for (Slot slot : getInputSources(screen.getMenu())) stacks.add(EmiStack.of(slot.getItem()));
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && !mc.player.isCreative()) {
+        if (mc.player != null) {
             ItemStack worn = WornPackHelper.find(mc.player);
             if (!worn.isEmpty()) {
                 for (ItemStack s : PackTopUp.readPackStacks(worn)) stacks.add(EmiStack.of(s));
@@ -70,17 +70,18 @@ public class PackCraftingMenuHandler implements StandardRecipeHandler<CraftingMe
     }
 
     @Override
-    public boolean craft(EmiRecipe recipe, EmiCraftContext<CraftingMenu> context) {
+    public boolean craft(EmiRecipe recipe, EmiCraftContext<T> context) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.player.isCreative()) return fill(recipe, context);
+        if (mc.player == null) return fill(recipe, context);
         if (PackTopUpClient.isPending()) return true;
 
         ItemStack worn = WornPackHelper.find(mc.player);
         if (worn.isEmpty()) return fill(recipe, context);
+        T menu = context.getScreenHandler();
+        CraftingRecipeHandler.sendBeltReturn(recipe, menu.containerId);
         List<ItemStack> packStacks = PackTopUp.readPackStacks(worn);
         if (packStacks.isEmpty()) return fill(recipe, context);
 
-        CraftingMenu menu = context.getScreenHandler();
         List<PackTopUp.Request> requests = buildRequests(recipe, context.getAmount(), menu, packStacks);
         if (requests.isEmpty()) return fill(recipe, context);
 
@@ -94,7 +95,7 @@ public class PackCraftingMenuHandler implements StandardRecipeHandler<CraftingMe
         return true;
     }
 
-    private boolean fill(EmiRecipe recipe, EmiCraftContext<CraftingMenu> context) {
+    private boolean fill(EmiRecipe recipe, EmiCraftContext<T> context) {
         return StandardRecipeHandler.super.craft(recipe, context);
     }
 
@@ -108,7 +109,7 @@ public class PackCraftingMenuHandler implements StandardRecipeHandler<CraftingMe
         }
     }
 
-    private static List<PackTopUp.Request> buildRequests(EmiRecipe recipe, int amount, CraftingMenu menu,
+    private static List<PackTopUp.Request> buildRequests(EmiRecipe recipe, int amount, AbstractContainerMenu menu,
                                                          List<ItemStack> packStacks) {
         Map<String, Group> groups = new LinkedHashMap<>();
         for (EmiIngredient ing : recipe.getInputs()) {

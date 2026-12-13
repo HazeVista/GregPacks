@@ -148,5 +148,6 @@
   "message.gregpacks.module_limit": "§cOnly one module of this type can be installed in an OmniPack.",
   "message.gregpacks.pack_equipped": "Omnipack equipped to your back slot",
   "message.gregpacks.pack_nbt_full": "§cThis OmniPack's NBT data limit has been reached. Take something out first",
-  "message.gregpacks.toolbelt_blocked": "§cItem blacklisted from toolbelt"
+  "message.gregpacks.toolbelt_blocked": "§cItem blacklisted from toolbelt",
+  "message.gregpacks.tools_returned": "Tools returned to Toolbelt Module"
 }

@@ -23,7 +23,8 @@ public final class PacketGuards {
         OPEN(10),
         SWAP(4),
         TOP_UP(2),
-        JETPACK(2);
+        JETPACK(2),
+        BELT_RETURN(2);
 
         private final int ticks;
 

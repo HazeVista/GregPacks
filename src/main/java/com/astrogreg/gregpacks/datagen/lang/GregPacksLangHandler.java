@@ -157,6 +157,7 @@ public class GregPacksLangHandler {
                 "§cThis OmniPack's NBT data limit has been reached. Take something out first");
         provider.add("message.gregpacks.pack_equipped", "Omnipack equipped to your back slot");
         provider.add("message.gregpacks.toolbelt_blocked", "\u00a7cItem blacklisted from toolbelt");
+        provider.add("message.gregpacks.tools_returned", "Tools returned to Toolbelt Module");
 
         // Creative Tab
         provider.add("itemGroup.gregpacks.main", "GregPacks");

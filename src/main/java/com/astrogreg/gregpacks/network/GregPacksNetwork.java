@@ -1,5 +1,6 @@
 package com.astrogreg.gregpacks.network;
 
+import com.astrogreg.gregpacks.network.toolbelt.CPacketBeltReturn;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
@@ -117,6 +118,18 @@ public class GregPacksNetwork {
                 .encoder(CPacketStoneCutter::encode)
                 .decoder(CPacketStoneCutter::decode)
                 .consumerMainThread(CPacketStoneCutter::handle)
+                .add();
+
+        CHANNEL.messageBuilder(CPacketPackFill.class, 15, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CPacketPackFill::encode)
+                .decoder(CPacketPackFill::decode)
+                .consumerMainThread(CPacketPackFill::handle)
+                .add();
+
+        CHANNEL.messageBuilder(CPacketBeltReturn.class, 16, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CPacketBeltReturn::encode)
+                .decoder(CPacketBeltReturn::decode)
+                .consumerMainThread(CPacketBeltReturn::handle)
                 .add();
     }
 }

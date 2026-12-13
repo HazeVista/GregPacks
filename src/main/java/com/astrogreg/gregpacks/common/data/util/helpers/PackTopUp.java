@@ -1,14 +1,22 @@
 package com.astrogreg.gregpacks.common.data.util.helpers;
 
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.ShapedRecipe;
 
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.common.data.util.BeltReturnHandler;
+import com.astrogreg.gregpacks.common.data.util.GridMenus;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -22,6 +30,9 @@ public final class PackTopUp {
     public static final int MAX_NEED = 576;
 
     public record Request(List<Item> items, int need) {}
+
+    // input slots of the Crafting Station menu
+    private static final int[] STATION_GRID = { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
 
     private PackTopUp() {}
 
@@ -45,8 +56,10 @@ public final class PackTopUp {
 
     // moves missing ingredients from the worn pack and toolbelt into the player inventory
     public static void perform(ServerPlayer player, int syncId, List<Request> requests) {
-        if (!(player.containerMenu instanceof CraftingMenu menu) || menu.containerId != syncId) return;
-        if (requests.isEmpty() || player.isCreative() || player.isSpectator() || !player.isAlive()) return;
+        AbstractContainerMenu menu = player.containerMenu;
+        boolean station = GridMenus.isStation(menu);
+        if (!(menu instanceof CraftingMenu || station) || menu.containerId != syncId) return;
+        if (requests.isEmpty() || player.isSpectator() || !player.isAlive()) return;
         if (!menu.stillValid(player)) return;
 
         ToolbeltHelper.WornPack worn = ToolbeltHelper.findWornPack(player);
@@ -60,17 +73,18 @@ public final class PackTopUp {
 
         boolean invChanged = false;
         boolean beltChanged = false;
+        List<BeltReturnHandler.Home> fromBelt = new ArrayList<>();
 
         for (Request r : requests) {
             Set<Item> wanted = new HashSet<>(r.items());
             int missing = Math.max(0, Math.min(r.need(), MAX_NEED)) - count(menu, wanted);
             if (missing <= 0) continue;
 
-            int left = pull(inv, wanted, missing, player.getInventory());
+            int left = pull(inv, wanted, missing, player.getInventory(), null);
             if (left < missing) invChanged = true;
 
             if (belt != null && left > 0) {
-                int beltLeft = pull(belt, wanted, left, player.getInventory());
+                int beltLeft = pull(belt, wanted, left, player.getInventory(), fromBelt);
                 if (beltLeft < left) beltChanged = true;
             }
         }
@@ -81,9 +95,10 @@ public final class PackTopUp {
         worn.commit().run();
         player.getInventory().setChanged();
         menu.broadcastChanges();
+        BeltReturnHandler.remember(player, syncId, fromBelt, station ? STATION_GRID : new int[0]);
     }
 
-    private static int count(CraftingMenu menu, Set<Item> wanted) {
+    private static int count(AbstractContainerMenu menu, Set<Item> wanted) {
         int total = 0;
         for (int i = 1; i < menu.slots.size(); i++) {
             ItemStack s = menu.slots.get(i).getItem();
@@ -92,22 +107,112 @@ public final class PackTopUp {
         return total;
     }
 
+    // runs after AE2 has filled its grid from the network and inventory, so the pack is always last
+    public static void fillGrid(ServerPlayer player, int syncId, ResourceLocation recipeId, int[] gridSlots) {
+        AbstractContainerMenu menu = player.containerMenu;
+        if (!GridMenus.isAe2(menu) || menu.containerId != syncId) return;
+        if (player.isSpectator() || !player.isAlive()) return;
+        if (!menu.stillValid(player) || !isCraftingGrid(menu, gridSlots)) return;
+        if (!(player.level().getRecipeManager().byKey(recipeId).orElse(null) instanceof CraftingRecipe recipe)) return;
+
+        ToolbeltHelper.WornPack worn = ToolbeltHelper.findWornPack(player);
+        if (worn == null) return;
+
+        OmniPackInventory upgrades = OmniPackInventory.fromUpgradeItem(worn.stack(), worn.tier().defaultMaxUpgrades);
+        UpgradeEffects fx = new UpgradeEffects(worn.tier(), upgrades);
+        OmniPackInventory inv = OmniPackInventory.fromItem(worn.stack(), fx.totalSlots);
+        OmniPackInventory belt = fx.hasToolbelt ?
+                OmniPackInventory.fromToolbeltItem(worn.stack(), ToolbeltHelper.SLOTS) : null;
+
+        boolean invChanged = false;
+        boolean beltChanged = false;
+        List<BeltReturnHandler.Home> fromBelt = new ArrayList<>();
+
+        // same grid layout AE2 uses
+        int width = recipe instanceof ShapedRecipe shaped ? shaped.getWidth() : 3;
+        List<Ingredient> ingredients = recipe.getIngredients();
+        for (int i = 0; i < ingredients.size(); i++) {
+            Ingredient ingredient = ingredients.get(i);
+            int cell = (i / width) * 3 + i % width;
+            if (ingredient.isEmpty() || cell >= gridSlots.length) continue;
+
+            Slot slot = menu.slots.get(gridSlots[cell]);
+            if (slot.hasItem()) continue;
+
+            if (takeOne(inv, ingredient, slot) >= 0) {
+                invChanged = true;
+            } else if (belt != null) {
+                int from = takeOne(belt, ingredient, slot);
+                if (from < 0) continue;
+                beltChanged = true;
+                fromBelt.add(new BeltReturnHandler.Home(from, slot.getItem().getItem()));
+            }
+        }
+
+        if (!invChanged && !beltChanged) return;
+        if (invChanged) inv.saveToItem(worn.stack());
+        if (beltChanged) belt.saveToolbeltToItem(worn.stack());
+        worn.commit().run();
+        menu.broadcastChanges();
+        BeltReturnHandler.remember(player, syncId, fromBelt, gridSlots);
+    }
+
+    // the client names the slots so only AE2 crafting matrix slots are accepted
+    private static boolean isCraftingGrid(AbstractContainerMenu menu, int[] gridSlots) {
+        if (gridSlots.length != 9) return false;
+        Set<Integer> seen = new HashSet<>();
+        for (int index : gridSlots) {
+            if (index < 0 || index >= menu.slots.size() || !seen.add(index)) return false;
+            if (!menu.slots.get(index).getClass().getSimpleName().equals("CraftingMatrixSlot")) return false;
+        }
+        return true;
+    }
+
+    // moves one matching item into the slot and returns the source slot, or -1
+    private static int takeOne(OmniPackInventory src, Ingredient ingredient, Slot slot) {
+        for (int i = 0; i < src.getContainerSize(); i++) {
+            ItemStack s = src.getItem(i);
+            if (s.isEmpty() || !ingredient.test(s) || !slot.mayPlace(s)) continue;
+
+            slot.set(s.copyWithCount(1));
+            s.shrink(1);
+            if (s.isEmpty()) src.setItem(i, ItemStack.EMPTY);
+            return i;
+        }
+        return -1;
+    }
+
     // returns how much is still missing after pulling
-    private static int pull(OmniPackInventory src, Set<Item> wanted, int missing, Inventory dest) {
+    private static int pull(OmniPackInventory src, Set<Item> wanted, int missing, Inventory dest,
+                            List<BeltReturnHandler.Home> homes) {
         for (int i = 0; i < src.getContainerSize() && missing > 0; i++) {
             ItemStack s = src.getItem(i);
             if (s.isEmpty() || !wanted.contains(s.getItem())) continue;
 
-            ItemStack taken = s.copyWithCount(Math.min(missing, s.getCount()));
+            // a creative inventory deletes whatever does not fit, so only offer what there is room for
+            int amount = Math.min(Math.min(missing, s.getCount()), room(dest, s));
+            if (amount <= 0) continue;
+
+            ItemStack taken = s.copyWithCount(amount);
             int offered = taken.getCount();
             dest.add(taken);
             int moved = offered - taken.getCount();
             if (moved <= 0) continue;
+            if (homes != null) homes.add(new BeltReturnHandler.Home(i, s.getItem()));
 
             s.shrink(moved);
             if (s.isEmpty()) src.setItem(i, ItemStack.EMPTY);
             missing -= moved;
         }
         return missing;
+    }
+
+    private static int room(Inventory inventory, ItemStack stack) {
+        int room = 0;
+        for (ItemStack s : inventory.items) {
+            if (s.isEmpty()) room += stack.getMaxStackSize();
+            else if (s.isStackable() && ItemStack.isSameItemSameTags(s, stack)) room += s.getMaxStackSize() - s.getCount();
+        }
+        return room;
     }
 }

@@ -40,6 +40,7 @@ import com.astrogreg.gregpacks.common.data.tag.PackTags;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeCategory;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeType;
+import com.astrogreg.gregpacks.common.data.util.BeltReturnHandler;
 import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
 import com.astrogreg.gregpacks.common.data.util.helpers.CraftingToolHelper;
 import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
@@ -47,7 +48,9 @@ import com.astrogreg.gregpacks.common.registry.GregPacksMenus;
 import com.astrogreg.gregpacks.network.server.SPacketFluidSync;
 
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 import javax.annotation.Nullable;
 
@@ -109,6 +112,11 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
     private boolean nbtRefused = false;
     private boolean internalMove = false;
+
+    // Belt slots and the tools seen in them while this menu is open
+    private final Set<BeltReturnHandler.Home> beltHomes = new LinkedHashSet<>();
+    private net.minecraft.world.ContainerListener beltListener = null;
+    private boolean reopening = false;
 
     private String syncedFluidKey = "";
 
@@ -810,6 +818,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
                 OmniPackBlockEntity be = sourceBlockEntity;
                 be.syncPackSize();
                 be.setChanged();
+                reopening = true;
                 serverPlayer.getServer().execute(() -> {
                     if (serverPlayer.containerMenu == this) OmniPackBlock.openMenu(serverPlayer, be);
                 });
@@ -836,6 +845,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
                 if ((effects.totalSlots != packSlots || effects.hasCrafting != craftingInstalled) &&
                         (packSlotIndex >= 0 || sourceStack != null)) {
                     packInventory.saveToItem(packStack);
+                    reopening = true;
                     serverPlayer.getServer()
                             .execute(() -> OpenPackHelper.open(serverPlayer, packStack, tier, packSlotIndex));
                     return;
@@ -1297,6 +1307,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         if (serverPlayer != null) {
+            returnBeltTools();
             flushPendingSaves();
             returnGridItems();
         }
@@ -1400,6 +1411,90 @@ public class OmniPackMenu extends AbstractContainerMenu {
         ejectUnusableChargingItems();
         ejectUnusableToolbeltItems();
         ejectUnusableStoneCutterItems();
+        startBeltTracking();
+    }
+
+    private void startBeltTracking() {
+        if (beltListener != null) return;
+        trackBelt();
+        beltListener = c -> trackBelt();
+        toolbeltInventory.addListener(beltListener);
+    }
+
+    private void trackBelt() {
+        for (int i = 0; i < toolbeltInventory.getContainerSize(); i++) {
+            ItemStack s = toolbeltInventory.getItem(i);
+            if (!s.isEmpty()) beltHomes.add(new BeltReturnHandler.Home(i, s.getItem()));
+        }
+    }
+
+    // Tools that came off the belt and are still in the grid or on the cursor go back on close
+    private void returnBeltTools() {
+        if (beltListener != null) {
+            toolbeltInventory.removeListener(beltListener);
+            beltListener = null;
+        }
+        // A reopening menu keeps everything where it is
+        if (reopening || !serverPlayer.isAlive() || serverPlayer.hasDisconnected() || !hasToolbelt()) return;
+
+        boolean moved = false;
+        for (BeltReturnHandler.Home home : List.copyOf(beltHomes)) {
+            if (toolbeltInventory.getItem(home.slot()).is(home.item())) continue;
+            moved |= returnToBelt(home, findInGrid(home.item()));
+        }
+
+        if (!moved) return;
+        saveToolbeltInventory();
+        BeltReturnHandler.notifyReturned(serverPlayer);
+    }
+
+    // Borrowed tools the next recipe does not use go back before the fill clears the grid
+    public void returnUnusedBeltTools(CraftingRecipe recipe) {
+        if (serverPlayer == null || craftingContainer == null || !hasToolbelt()) return;
+
+        boolean moved = false;
+        for (BeltReturnHandler.Home home : List.copyOf(beltHomes)) {
+            if (toolbeltInventory.getItem(home.slot()).is(home.item())) continue;
+            int grid = findInGrid(home.item());
+            if (grid < 0 || BeltReturnHandler.usedBy(recipe, craftingContainer.getItem(grid))) continue;
+            moved |= returnToBelt(home, grid);
+        }
+
+        if (!moved) return;
+        saveToolbeltInventory();
+        BeltReturnHandler.notifyReturned(serverPlayer);
+        broadcastChanges();
+    }
+
+    // grid is -1 to take the tool from the cursor
+    private boolean returnToBelt(BeltReturnHandler.Home home, int grid) {
+        ItemStack tool = grid >= 0 ? craftingContainer.getItem(grid) : getCarried();
+        if (!tool.is(home.item()) || !ToolbeltHelper.isAllowed(tool) || PackTags.isPackBlocked(tool, hasOversize()))
+            return false;
+
+        int target = BeltReturnHandler.targetSlot(toolbeltInventory, home.slot());
+        if (target < 0) return false;
+
+        if (grid >= 0) slots.get(craftingGridStart + grid).set(ItemStack.EMPTY);
+        else setCarried(ItemStack.EMPTY);
+
+        if (!toolbeltInventory.fitsNbt(target, tool)) {
+            if (grid >= 0) slots.get(craftingGridStart + grid).set(tool);
+            else setCarried(tool);
+            return false;
+        }
+        beltHomes.remove(home);
+        toolbeltInventory.setItem(target, tool);
+        if (grid >= 0) craftSavePending = true;
+        return true;
+    }
+
+    private int findInGrid(net.minecraft.world.item.Item item) {
+        if (craftingContainer == null) return -1;
+        for (int i = 0; i < 9; i++) {
+            if (craftingContainer.getItem(i).is(item)) return i;
+        }
+        return -1;
     }
 
     private ItemStack sourceStack = null;
