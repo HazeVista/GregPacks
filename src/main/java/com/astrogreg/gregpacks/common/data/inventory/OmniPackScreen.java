@@ -23,6 +23,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 
 import com.astrogreg.gregpacks.GregPacks;
+import com.astrogreg.gregpacks.client.GregPacksClientConfig;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
 import com.astrogreg.gregpacks.common.data.config.helpers.ChargingConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.helpers.FeedingConfigHelper;
@@ -63,7 +64,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private static final int LABEL_H = 14;
 
     private static final int BAR_GAP = 3;
-    private static final int MAX_VISIBLE_ROWS = 6;
+    private static final int FIT_MARGIN = 16;
 
     // Tanks
     private static final int TANK_W = 12;
@@ -182,10 +183,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private long pressedUntil = 0;
 
     private final int packRows;
-    private final int visibleRows;
-    private final int packGridBottom;
-    private final int invTop;
-    private final int hotbarTop;
+    private int visibleRows;
+    private int packGridBottom;
+    private int invTop;
+    private int hotbarTop;
     private final OmniPackScrollbar scrollbar;
     private int scrollPx = 0;
     private final int[] partialSlots = new int[COLS * 2];
@@ -198,12 +199,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     public OmniPackScreen(OmniPackMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
         packRows = (int) Math.ceil(menu.getPackSlots() / (double) COLS);
-        visibleRows = Math.min(packRows, MAX_VISIBLE_ROWS);
-        packGridBottom = PAD + 10 + visibleRows * SLOT_S;
-        invTop = packGridBottom + LABEL_H;
-        hotbarTop = invTop + 3 * SLOT_S + 4;
         imageWidth = PAD + COLS * SLOT_S + PAD;
-        imageHeight = hotbarTop + SLOT_S + PAD;
+        computeSize(Minecraft.getInstance().getWindow().getGuiScaledHeight());
         scrollbar = new OmniPackScrollbar(visibleRows * SLOT_S, SLOT_S,
                 () -> Math.max(0, packRows - visibleRows) * SLOT_S, px -> {
                     scrollPx = px;
@@ -211,9 +208,23 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
                 });
     }
 
+    private void computeSize(int screenHeight) {
+        int fixed = PAD + 10 + LABEL_H + 3 * SLOT_S + 4 + SLOT_S + PAD;
+        int fit = (screenHeight - fixed - FIT_MARGIN) / SLOT_S;
+        int configured = GregPacksClientConfig.PACK_ROWS.get();
+        int wanted = configured <= 0 ? packRows : Math.min(packRows, configured);
+        visibleRows = Math.max(1, Math.min(wanted, fit));
+        packGridBottom = PAD + 10 + visibleRows * SLOT_S;
+        invTop = packGridBottom + LABEL_H;
+        hotbarTop = invTop + 3 * SLOT_S + 4;
+        imageHeight = hotbarTop + SLOT_S + PAD;
+    }
+
     @Override
     protected void init() {
+        computeSize(height);
         super.init();
+        scrollbar.setViewSize(visibleRows * SLOT_S);
         exclusionCache = null;
         scrollbar.setBounds(leftPos + imageWidth + OmniPackScrollbar.EDGE, topPos + PAD + 10,
                 OmniPackScrollbar.TRACK_W, visibleRows * SLOT_S);
@@ -893,6 +904,18 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
                     slotInset(g, left + col * SLOT_S, y);
                 }
             }
+
+            int topRow = scrollPx / SLOT_S;
+            int botRow = (scrollPx + visibleRows * SLOT_S - 1) / SLOT_S;
+            for (int col = 0; col < COLS; col++) {
+                int x = left + col * SLOT_S;
+                if (topRow * COLS + col < packSlots) {
+                    g.fill(x, top, x + SLOT_S - 1, top + 1, C_SLOT_DARK);
+                }
+                if (botRow * COLS + col < packSlots) {
+                    g.fill(x + 1, bottom - 1, x + SLOT_S, bottom, C_LIGHT);
+                }
+            }
         } finally {
             g.disableScissor();
         }
@@ -1040,7 +1063,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         }
     }
 
-    // Toolbelt charging button, under the charging slots
+    // Toolbelt charging button
     private boolean beltButtonVisible() {
         return menu.hasCharging() && ChargingConfigHelper.offersBeltCharging(menu.getChargingModule());
     }
@@ -1678,7 +1701,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         return super.mouseClicked(mx, my, btn);
     }
 
-    // Sort button, top right of the pack panel
+    // Sort button
     private int sortBtnX() {
         return leftPos + imageWidth - PAD - SORT_BTN_W;
     }
@@ -1736,7 +1759,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         super.slotClicked(slot, slotId, mouseButton, type);
     }
 
-    // Areas that recipe viewers (EMI, JEI) must keep clear
+    // exclusion areas so that J/EMI isn't overlapping
     public List<Rect2i> getExclusionAreas() {
         List<Rect2i> cached = exclusionCache;
         if (cached != null) return cached;

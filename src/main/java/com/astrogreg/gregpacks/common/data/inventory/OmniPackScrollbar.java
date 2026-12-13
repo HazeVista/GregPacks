@@ -23,7 +23,7 @@ final class OmniPackScrollbar {
     private static final double GLIDE_SPEED = 20.0;
     private static final boolean SNAP_TO_ROW_ON_RELEASE = true;
 
-    private final int viewSize;
+    private int viewSize;
     private final int rowHeight;
     private final IntSupplier maxScrollSupplier;
     private final IntConsumer scrollListener;
@@ -42,6 +42,10 @@ final class OmniPackScrollbar {
         this.rowHeight = Math.max(1, rowHeight);
         this.maxScrollSupplier = maxScrollSupplier;
         this.scrollListener = scrollListener;
+    }
+
+    void setViewSize(int viewSize) {
+        this.viewSize = viewSize;
     }
 
     void setBounds(int x, int y, int width, int height) {

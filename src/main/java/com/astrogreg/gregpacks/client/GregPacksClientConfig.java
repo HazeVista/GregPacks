@@ -2,12 +2,13 @@ package com.astrogreg.gregpacks.client;
 
 import net.minecraftforge.common.ForgeConfigSpec;
 
-// client only visual settings for jetpack effects
+// client only visual settings for jetpack effects and the pack GUI
 public class GregPacksClientConfig {
 
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.IntValue JETPACK_PARTICLES;
     public static final ForgeConfigSpec.DoubleValue JETPACK_SOUND_VOLUME;
+    public static final ForgeConfigSpec.IntValue PACK_ROWS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -19,6 +20,14 @@ public class GregPacksClientConfig {
         JETPACK_SOUND_VOLUME = builder
                 .comment("Jetpack engine sound volume for you and nearby players: 0.0 = off, 1.0 = full")
                 .defineInRange("soundVolume", 1.0D, 0.0D, 1.0D);
+        builder.pop();
+
+        builder.push("gui");
+        PACK_ROWS = builder
+                .comment("Number of rows shown in the OmniPack until the scroll bar appears",
+                        "Selecting 0 will automatically adjust the UI to fit the window",
+                        "Default: 6")
+                .defineInRange("packRows", 6, 0, 50);
         builder.pop();
 
         SPEC = builder.build();
