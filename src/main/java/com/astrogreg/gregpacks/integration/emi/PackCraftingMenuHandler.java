@@ -9,7 +9,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import com.astrogreg.gregpacks.client.PackTopUpClient;
-import com.astrogreg.gregpacks.common.data.util.helpers.PackTopUp;
+import com.astrogreg.gregpacks.common.data.util.helpers.PackTopUpHelper;
 import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 import com.astrogreg.gregpacks.network.CPacketPackTopUp;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
@@ -63,7 +63,7 @@ public class PackCraftingMenuHandler<T extends AbstractContainerMenu> implements
         if (mc.player != null) {
             ItemStack worn = WornPackHelper.find(mc.player);
             if (!worn.isEmpty()) {
-                for (ItemStack s : PackTopUp.readPackStacks(worn)) stacks.add(EmiStack.of(s));
+                for (ItemStack s : PackTopUpHelper.readPackStacks(worn)) stacks.add(EmiStack.of(s));
             }
         }
         return new EmiPlayerInventory(stacks);
@@ -79,10 +79,10 @@ public class PackCraftingMenuHandler<T extends AbstractContainerMenu> implements
         if (worn.isEmpty()) return fill(recipe, context);
         T menu = context.getScreenHandler();
         CraftingRecipeHandler.sendBeltReturn(recipe, menu.containerId);
-        List<ItemStack> packStacks = PackTopUp.readPackStacks(worn);
+        List<ItemStack> packStacks = PackTopUpHelper.readPackStacks(worn);
         if (packStacks.isEmpty()) return fill(recipe, context);
 
-        List<PackTopUp.Request> requests = buildRequests(recipe, context.getAmount(), menu, packStacks);
+        List<PackTopUpHelper.Request> requests = buildRequests(recipe, context.getAmount(), menu, packStacks);
         if (requests.isEmpty()) return fill(recipe, context);
 
         mc.setScreen(context.getScreen());
@@ -109,8 +109,8 @@ public class PackCraftingMenuHandler<T extends AbstractContainerMenu> implements
         }
     }
 
-    private static List<PackTopUp.Request> buildRequests(EmiRecipe recipe, int amount, AbstractContainerMenu menu,
-                                                         List<ItemStack> packStacks) {
+    private static List<PackTopUpHelper.Request> buildRequests(EmiRecipe recipe, int amount, AbstractContainerMenu menu,
+                                                               List<ItemStack> packStacks) {
         Map<String, Group> groups = new LinkedHashMap<>();
         for (EmiIngredient ing : recipe.getInputs()) {
             if (ing.isEmpty()) continue;
@@ -125,7 +125,7 @@ public class PackCraftingMenuHandler<T extends AbstractContainerMenu> implements
             groups.computeIfAbsent(key, k -> new Group(items)).need += Math.max(1L, ing.getAmount()) * amount;
         }
 
-        List<PackTopUp.Request> out = new ArrayList<>();
+        List<PackTopUpHelper.Request> out = new ArrayList<>();
         for (Group g : groups.values()) {
             long have = 0;
             for (int i = GRID_START; i < menu.slots.size(); i++) {
@@ -139,11 +139,11 @@ public class PackCraftingMenuHandler<T extends AbstractContainerMenu> implements
                 if (g.items.contains(s.getItem()) && !candidates.contains(s.getItem())) candidates.add(s.getItem());
             }
             if (candidates.isEmpty()) continue;
-            if (candidates.size() > PackTopUp.MAX_CANDIDATES) {
-                candidates = new ArrayList<>(candidates.subList(0, PackTopUp.MAX_CANDIDATES));
+            if (candidates.size() > PackTopUpHelper.MAX_CANDIDATES) {
+                candidates = new ArrayList<>(candidates.subList(0, PackTopUpHelper.MAX_CANDIDATES));
             }
-            out.add(new PackTopUp.Request(candidates, (int) Math.min(g.need, PackTopUp.MAX_NEED)));
-            if (out.size() >= PackTopUp.MAX_REQUESTS) break;
+            out.add(new PackTopUpHelper.Request(candidates, (int) Math.min(g.need, PackTopUpHelper.MAX_NEED)));
+            if (out.size() >= PackTopUpHelper.MAX_REQUESTS) break;
         }
         return out;
     }

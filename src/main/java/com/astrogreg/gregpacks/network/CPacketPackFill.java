@@ -5,7 +5,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
-import com.astrogreg.gregpacks.common.data.util.helpers.PackTopUp;
+import com.astrogreg.gregpacks.common.data.util.helpers.PackTopUpHelper;
 
 import java.util.function.Supplier;
 
@@ -39,7 +39,7 @@ public class CPacketPackFill {
         ctx.get().enqueueWork(() -> {
             ServerPlayer player = ctx.get().getSender();
             if (player == null || !PacketGuards.allow(player, PacketGuards.Limit.TOP_UP)) return;
-            PackTopUp.fillGrid(player, msg.syncId, msg.recipe, msg.gridSlots);
+            PackTopUpHelper.fillGrid(player, msg.syncId, msg.recipe, msg.gridSlots);
         });
         ctx.get().setPacketHandled(true);
     }

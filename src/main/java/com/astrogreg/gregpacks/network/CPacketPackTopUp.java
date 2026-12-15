@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkEvent;
 import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;
 
-import com.astrogreg.gregpacks.common.data.util.helpers.PackTopUp;
+import com.astrogreg.gregpacks.common.data.util.helpers.PackTopUpHelper;
 import com.astrogreg.gregpacks.network.server.SPacketPackTopUp;
 
 import java.util.ArrayList;
@@ -18,9 +18,9 @@ import java.util.function.Supplier;
 public class CPacketPackTopUp {
 
     private final int syncId;
-    private final List<PackTopUp.Request> requests;
+    private final List<PackTopUpHelper.Request> requests;
 
-    public CPacketPackTopUp(int syncId, List<PackTopUp.Request> requests) {
+    public CPacketPackTopUp(int syncId, List<PackTopUpHelper.Request> requests) {
         this.syncId = syncId;
         this.requests = requests;
     }
@@ -28,7 +28,7 @@ public class CPacketPackTopUp {
     public static void encode(CPacketPackTopUp msg, FriendlyByteBuf buf) {
         buf.writeVarInt(msg.syncId);
         buf.writeVarInt(msg.requests.size());
-        for (PackTopUp.Request r : msg.requests) {
+        for (PackTopUpHelper.Request r : msg.requests) {
             buf.writeVarInt(r.need());
             buf.writeVarInt(r.items().size());
             for (Item item : r.items()) buf.writeResourceLocation(ForgeRegistries.ITEMS.getKey(item));
@@ -38,18 +38,18 @@ public class CPacketPackTopUp {
     public static CPacketPackTopUp decode(FriendlyByteBuf buf) {
         int syncId = buf.readVarInt();
         int count = buf.readVarInt();
-        if (count < 0 || count > PackTopUp.MAX_REQUESTS) throw new IllegalArgumentException("Too many requests");
-        List<PackTopUp.Request> requests = new ArrayList<>(count);
+        if (count < 0 || count > PackTopUpHelper.MAX_REQUESTS) throw new IllegalArgumentException("Too many requests");
+        List<PackTopUpHelper.Request> requests = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             int need = buf.readVarInt();
             int n = buf.readVarInt();
-            if (n < 0 || n > PackTopUp.MAX_CANDIDATES) throw new IllegalArgumentException("Too many items");
+            if (n < 0 || n > PackTopUpHelper.MAX_CANDIDATES) throw new IllegalArgumentException("Too many items");
             List<Item> items = new ArrayList<>(n);
             for (int j = 0; j < n; j++) {
                 Item item = ForgeRegistries.ITEMS.getValue(buf.readResourceLocation());
                 if (item != null && item != Items.AIR) items.add(item);
             }
-            requests.add(new PackTopUp.Request(items, need));
+            requests.add(new PackTopUpHelper.Request(items, need));
         }
         return new CPacketPackTopUp(syncId, requests);
     }
@@ -60,7 +60,7 @@ public class CPacketPackTopUp {
             if (player == null) return;
             try {
                 if (PacketGuards.allow(player, PacketGuards.Limit.TOP_UP)) {
-                    PackTopUp.perform(player, msg.syncId, msg.requests);
+                    PackTopUpHelper.perform(player, msg.syncId, msg.requests);
                 }
             } finally {
                 GregPacksNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),

@@ -36,12 +36,11 @@ public class CraftingRecipeHandler implements StandardRecipeHandler<OmniPackMenu
         for (int i = 0; i < 36; i++) slots.add(menu.slots.get(playerStart + i));
         for (int i = 0; i < menu.getPackSlots(); i++) slots.add(menu.slots.get(i));
 
+        slots.addAll(getCraftingSlots(menu));
+
         // toolbelt slots count as a source for crafting tools only
         int beltStart = menu.getToolbeltSlotStart();
         if (beltStart >= 0 && menu.hasToolbelt()) {
-            for (Slot slot : getCraftingSlots(menu)) {
-                if (CraftingToolHelper.isCraftingTool(slot.getItem())) slots.add(slot);
-            }
             Set<GTToolType> available = usableTypes(slots);
             for (int i = 0; i < ToolbeltHelper.SLOTS; i++) {
                 Slot slot = menu.slots.get(beltStart + i);

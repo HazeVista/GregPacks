@@ -2,6 +2,7 @@ package com.astrogreg.gregpacks.common.data.util.helpers;
 
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingMenu;
@@ -12,6 +13,7 @@ import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 
+import com.astrogreg.gregpacks.common.data.inventory.OmniPackCraftingContainer;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
@@ -23,7 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public final class PackTopUp {
+public final class PackTopUpHelper {
 
     public static final int MAX_REQUESTS = 9;
     public static final int MAX_CANDIDATES = 256;
@@ -31,10 +33,9 @@ public final class PackTopUp {
 
     public record Request(List<Item> items, int need) {}
 
-    // input slots of the Crafting Station menu
     private static final int[] STATION_GRID = { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
 
-    private PackTopUp() {}
+    private PackTopUpHelper() {}
 
     public static List<ItemStack> readPackStacks(ItemStack worn) {
         List<ItemStack> out = new ArrayList<>();
@@ -43,11 +44,12 @@ public final class PackTopUp {
         OmniPackInventory upgrades = OmniPackInventory.fromUpgradeItem(worn, tier.defaultMaxUpgrades);
         UpgradeEffects fx = new UpgradeEffects(tier, upgrades);
         collect(out, OmniPackInventory.fromItem(worn, fx.totalSlots));
+        if (fx.hasCrafting) collect(out, new OmniPackCraftingContainer(worn));
         if (fx.hasToolbelt) collect(out, OmniPackInventory.fromToolbeltItem(worn, ToolbeltHelper.SLOTS));
         return out;
     }
 
-    private static void collect(List<ItemStack> out, OmniPackInventory inv) {
+    private static void collect(List<ItemStack> out, Container inv) {
         for (int i = 0; i < inv.getContainerSize(); i++) {
             ItemStack s = inv.getItem(i);
             if (!s.isEmpty()) out.add(s);
@@ -68,10 +70,12 @@ public final class PackTopUp {
         OmniPackInventory upgrades = OmniPackInventory.fromUpgradeItem(worn.stack(), worn.tier().defaultMaxUpgrades);
         UpgradeEffects fx = new UpgradeEffects(worn.tier(), upgrades);
         OmniPackInventory inv = OmniPackInventory.fromItem(worn.stack(), fx.totalSlots);
+        OmniPackCraftingContainer grid = fx.hasCrafting ? new OmniPackCraftingContainer(worn.stack()) : null;
         OmniPackInventory belt = fx.hasToolbelt ?
                 OmniPackInventory.fromToolbeltItem(worn.stack(), ToolbeltHelper.SLOTS) : null;
 
         boolean invChanged = false;
+        boolean gridChanged = false;
         boolean beltChanged = false;
         List<BeltReturnHandler.Home> fromBelt = new ArrayList<>();
 
@@ -83,14 +87,21 @@ public final class PackTopUp {
             int left = pull(inv, wanted, missing, player.getInventory(), null);
             if (left < missing) invChanged = true;
 
+            if (grid != null && left > 0) {
+                int gridLeft = pull(grid, wanted, left, player.getInventory(), null);
+                if (gridLeft < left) gridChanged = true;
+                left = gridLeft;
+            }
+
             if (belt != null && left > 0) {
                 int beltLeft = pull(belt, wanted, left, player.getInventory(), fromBelt);
                 if (beltLeft < left) beltChanged = true;
             }
         }
 
-        if (!invChanged && !beltChanged) return;
+        if (!invChanged && !gridChanged && !beltChanged) return;
         if (invChanged) inv.saveToItem(worn.stack());
+        if (gridChanged) grid.save();
         if (beltChanged) belt.saveToolbeltToItem(worn.stack());
         worn.commit().run();
         player.getInventory().setChanged();
@@ -121,10 +132,12 @@ public final class PackTopUp {
         OmniPackInventory upgrades = OmniPackInventory.fromUpgradeItem(worn.stack(), worn.tier().defaultMaxUpgrades);
         UpgradeEffects fx = new UpgradeEffects(worn.tier(), upgrades);
         OmniPackInventory inv = OmniPackInventory.fromItem(worn.stack(), fx.totalSlots);
+        OmniPackCraftingContainer grid = fx.hasCrafting ? new OmniPackCraftingContainer(worn.stack()) : null;
         OmniPackInventory belt = fx.hasToolbelt ?
                 OmniPackInventory.fromToolbeltItem(worn.stack(), ToolbeltHelper.SLOTS) : null;
 
         boolean invChanged = false;
+        boolean gridChanged = false;
         boolean beltChanged = false;
         List<BeltReturnHandler.Home> fromBelt = new ArrayList<>();
 
@@ -141,6 +154,8 @@ public final class PackTopUp {
 
             if (takeOne(inv, ingredient, slot) >= 0) {
                 invChanged = true;
+            } else if (grid != null && takeOne(grid, ingredient, slot) >= 0) {
+                gridChanged = true;
             } else if (belt != null) {
                 int from = takeOne(belt, ingredient, slot);
                 if (from < 0) continue;
@@ -149,8 +164,9 @@ public final class PackTopUp {
             }
         }
 
-        if (!invChanged && !beltChanged) return;
+        if (!invChanged && !gridChanged && !beltChanged) return;
         if (invChanged) inv.saveToItem(worn.stack());
+        if (gridChanged) grid.save();
         if (beltChanged) belt.saveToolbeltToItem(worn.stack());
         worn.commit().run();
         menu.broadcastChanges();
@@ -169,21 +185,21 @@ public final class PackTopUp {
     }
 
     // moves one matching item into the slot and returns the source slot, or -1
-    private static int takeOne(OmniPackInventory src, Ingredient ingredient, Slot slot) {
+    private static int takeOne(Container src, Ingredient ingredient, Slot slot) {
         for (int i = 0; i < src.getContainerSize(); i++) {
             ItemStack s = src.getItem(i);
             if (s.isEmpty() || !ingredient.test(s) || !slot.mayPlace(s)) continue;
 
             slot.set(s.copyWithCount(1));
             s.shrink(1);
-            if (s.isEmpty()) src.setItem(i, ItemStack.EMPTY);
+            src.setItem(i, s.isEmpty() ? ItemStack.EMPTY : s);
             return i;
         }
         return -1;
     }
 
     // returns how much is still missing after pulling
-    private static int pull(OmniPackInventory src, Set<Item> wanted, int missing, Inventory dest,
+    private static int pull(Container src, Set<Item> wanted, int missing, Inventory dest,
                             List<BeltReturnHandler.Home> homes) {
         for (int i = 0; i < src.getContainerSize() && missing > 0; i++) {
             ItemStack s = src.getItem(i);
@@ -201,7 +217,7 @@ public final class PackTopUp {
             if (homes != null) homes.add(new BeltReturnHandler.Home(i, s.getItem()));
 
             s.shrink(moved);
-            if (s.isEmpty()) src.setItem(i, ItemStack.EMPTY);
+            src.setItem(i, s.isEmpty() ? ItemStack.EMPTY : s);
             missing -= moved;
         }
         return missing;

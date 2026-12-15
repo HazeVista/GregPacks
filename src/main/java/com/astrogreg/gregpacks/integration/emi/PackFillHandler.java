@@ -10,7 +10,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-import com.astrogreg.gregpacks.common.data.util.helpers.PackTopUp;
+import com.astrogreg.gregpacks.common.data.util.helpers.PackTopUpHelper;
 import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 import com.astrogreg.gregpacks.network.CPacketPackFill;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
@@ -50,7 +50,7 @@ public class PackFillHandler<T extends AbstractContainerMenu> implements EmiReci
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return List.of();
         ItemStack worn = WornPackHelper.find(mc.player);
-        return worn.isEmpty() ? List.of() : PackTopUp.readPackStacks(worn);
+        return worn.isEmpty() ? List.of() : PackTopUpHelper.readPackStacks(worn);
     }
 
     private static boolean packHasAny(EmiRecipe recipe) {
@@ -88,9 +88,11 @@ public class PackFillHandler<T extends AbstractContainerMenu> implements EmiReci
         List<ItemStack> pack = packStacks();
         if (pack.isEmpty()) return base;
 
-        List<EmiStack> all = new ArrayList<>(base.inventory.values());
-        for (ItemStack s : pack) all.add(EmiStack.of(s));
-        return new EmiPlayerInventory(all);
+        for (ItemStack s : pack) {
+            EmiStack stack = EmiStack.of(s);
+            base.inventory.merge(stack, stack, (a, b) -> a.setAmount(a.getAmount() + b.getAmount()));
+        }
+        return base;
     }
 
     @Override
