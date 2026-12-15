@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
@@ -339,52 +340,53 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
             @Override
             public void onTake(Player player, ItemStack stack) {
-                boolean replace = isReplaceItemsOn() && player instanceof ServerPlayer;
+                boolean replace = isReplaceItemsOn();
                 CraftingToolHelper.Tool[] tools = replace ? CraftingToolHelper.snapshot(craftingContainer) : null;
                 ItemStack[] before = replace ? snapshotGrid() : null;
-                takeCraftedItem(player, stack);
-                if (tools != null) replaceDestroyedTools(tools);
-                if (before != null) refillEmptiedGridSlots(player, before, tools);
+                checkTakeAchievements(stack);
+                consumeGrid(player);
+                if (replace) {
+                    replaceDestroyedTools(tools);
+                    refillEmptiedGridSlots(before, tools, packInventory, player.getInventory());
+                }
                 if (player instanceof ServerPlayer) craftSavePending = true;
                 updateCraftingResult();
-            }
-
-            private void takeCraftedItem(Player player, ItemStack stack) {
-                checkTakeAchievements(stack);
-                Level level = player.level();
-                net.minecraftforge.common.ForgeHooks.setCraftingPlayer(player);
-                NonNullList<ItemStack> remaining;
-                try {
-                    CraftingRecipe recipe = findCraftRecipe(level);
-                    remaining = recipe != null ? recipe.getRemainingItems(craftingContainer) :
-                            level.getRecipeManager().getRemainingItemsFor(RecipeType.CRAFTING, craftingContainer,
-                                    level);
-                } finally {
-                    net.minecraftforge.common.ForgeHooks.setCraftingPlayer(null);
-                }
-
-                for (int i = 0; i < remaining.size(); i++) {
-                    ItemStack inGrid = craftingContainer.getItem(i);
-                    ItemStack leftover = remaining.get(i);
-                    if (!inGrid.isEmpty()) {
-                        craftingContainer.removeItem(i, 1);
-                        inGrid = craftingContainer.getItem(i);
-                    }
-                    if (leftover.isEmpty()) continue;
-
-                    if (inGrid.isEmpty()) {
-                        craftingContainer.setItem(i, leftover);
-                    } else if (ItemStack.isSameItemSameTags(inGrid, leftover)) {
-                        leftover.grow(inGrid.getCount());
-                        craftingContainer.setItem(i, leftover);
-                    } else if (!player.getInventory().add(leftover)) {
-                        player.drop(leftover, false);
-                    }
-                }
             }
         };
         craftingResultSlotObj = resultSlotObj;
         addSlot(resultSlotObj);
+    }
+
+    private void consumeGrid(Player player) {
+        Level level = player.level();
+        net.minecraftforge.common.ForgeHooks.setCraftingPlayer(player);
+        NonNullList<ItemStack> remaining;
+        try {
+            CraftingRecipe recipe = findCraftRecipe(level);
+            remaining = recipe != null ? recipe.getRemainingItems(craftingContainer) :
+                    level.getRecipeManager().getRemainingItemsFor(RecipeType.CRAFTING, craftingContainer, level);
+        } finally {
+            net.minecraftforge.common.ForgeHooks.setCraftingPlayer(null);
+        }
+
+        for (int i = 0; i < remaining.size(); i++) {
+            ItemStack inGrid = craftingContainer.getItem(i);
+            ItemStack leftover = remaining.get(i);
+            if (!inGrid.isEmpty()) {
+                craftingContainer.removeItem(i, 1);
+                inGrid = craftingContainer.getItem(i);
+            }
+            if (leftover.isEmpty()) continue;
+
+            if (inGrid.isEmpty()) {
+                craftingContainer.setItem(i, leftover);
+            } else if (ItemStack.isSameItemSameTags(inGrid, leftover)) {
+                leftover.grow(inGrid.getCount());
+                craftingContainer.setItem(i, leftover);
+            } else if (!player.getInventory().add(leftover)) {
+                player.drop(leftover, false);
+            }
+        }
     }
 
     private void addChargingSlots() {
@@ -711,6 +713,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
     }
 
     private void saveToolbeltInventory() {
+        if (serverPlayer == null) return;
         if (sourceBlockEntity != null) {
             sourceBlockEntity.setChanged();
             return;
@@ -745,8 +748,8 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
     private void updateCraftingResult() {
         craftResultDirty = false;
-        if (craftingContainer == null || serverPlayer == null) return;
-        Level level = serverPlayer.level();
+        if (craftingContainer == null || (serverPlayer == null && !isReplaceItemsOn())) return;
+        Level level = playerInventory.player.level();
         CraftingRecipe recipe = findCraftRecipe(level);
         craftingResult.setItem(0,
                 recipe == null ? ItemStack.EMPTY : recipe.assemble(craftingContainer, level.registryAccess()));
@@ -971,6 +974,11 @@ public class OmniPackMenu extends AbstractContainerMenu {
         final boolean hasCraft = craftingGridStart >= 0;
         final int gridStart = craftingGridStart, gridEnd = hasCraft ? craftingGridStart + 9 : -1;
 
+        if (hasCraft && index == craftingResultSlot && isReplaceItemsOn()) {
+            craftOneStack(player);
+            return ItemStack.EMPTY;
+        }
+
         if (hasCraft && index == craftingResultSlot) {
             if (!moveItemStackTo(slotStack, packStart, packEnd, false) &&
                     !moveItemStackTo(slotStack, playerStart, playerEnd, true)) {
@@ -1105,7 +1113,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
     public ItemStack getActiveStack() {
         if (sourceStack != null && !sourceStack.isEmpty()) return sourceStack;
-        if (packSlotIndex >= 0) return serverPlayer.getInventory().getItem(packSlotIndex);
+        if (packSlotIndex >= 0) return playerInventory.getItem(packSlotIndex);
         return ItemStack.EMPTY;
     }
 
@@ -1163,7 +1171,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
         for (int i = 0; i < maxUpgrades; i++) {
             ItemStack s = upgradeInventory.getItem(i);
             if (!s.isEmpty() && s.getItem() instanceof UpgradeItem u &&
-                    u.getUpgradeType() == UpgradeType.JETPACK_II)
+                    u.getUpgradeType() == UpgradeType.JETPACK_II && !DisabledModules.isDisabled(s))
                 return true;
         }
         return false;
@@ -1211,7 +1219,6 @@ public class OmniPackMenu extends AbstractContainerMenu {
         return super.clickMenuButton(player, id);
     }
 
-    // Replace settings live on the module stacks, so they travel with the pack like every other setting
     private ItemStack findCraftingModule() {
         for (int i = 0; i < maxUpgrades; i++) {
             ItemStack s = upgradeInventory.getItem(i);
@@ -1259,7 +1266,6 @@ public class OmniPackMenu extends AbstractContainerMenu {
         return true;
     }
 
-    // Older packs kept the flags on the pack item. Move them onto the modules once.
     private void migrateLegacyReplace(ItemStack stack) {
         if (stack == null || !stack.hasTag()) return;
         CompoundTag tag = stack.getTag();
@@ -1324,8 +1330,6 @@ public class OmniPackMenu extends AbstractContainerMenu {
         super.removed(player);
     }
 
-    // Replace Items: a grid slot the craft emptied is refilled with the same item, from the pack first and then
-    // from the player's main inventory. Slots that held a crafting tool are left to the tool replacement.
     private ItemStack[] snapshotGrid() {
         ItemStack[] out = new ItemStack[9];
         for (int i = 0; i < 9; i++) {
@@ -1343,44 +1347,131 @@ public class OmniPackMenu extends AbstractContainerMenu {
         }
     }
 
-    private void refillEmptiedGridSlots(Player player, ItemStack[] before, CraftingToolHelper.Tool[] tools) {
+    private void refillEmptiedGridSlots(ItemStack[] before, CraftingToolHelper.Tool[] tools, Container pack,
+                                        Container inventory) {
         for (int i = 0; i < before.length; i++) {
             ItemStack used = before[i];
             if (used.isEmpty() || (tools != null && tools[i] != null)) continue;
             if (!craftingContainer.getItem(i).isEmpty()) continue;
 
-            ItemStack found = takeMatching(packInventory, packInventory.getContainerSize(), used, i, false);
-            if (found.isEmpty()) {
-                found = takeMatching(player.getInventory(), player.getInventory().items.size(), used, i, true);
+            if (!pullOne(pack, pack.getContainerSize(), used, i, false)) {
+                pullOne(inventory, playerInventory.items.size(), used, i, true);
             }
-            if (!found.isEmpty()) craftingContainer.setItem(i, found);
         }
     }
 
-    // Moves up to one stack of a matching item out of the source. Only the first size slots are searched.
-    private ItemStack takeMatching(Container source, int size, ItemStack like, int gridSlot, boolean checkNbt) {
+    private boolean pullOne(Container source, int size, ItemStack like, int gridSlot, boolean checkNbt) {
         ItemStack active = getActiveStack();
         for (int j = 0; j < size; j++) {
             ItemStack s = source.getItem(j);
             if (s.isEmpty() || s == active || !ItemStack.isSameItemSameTags(s, like)) continue;
             if (PackTags.isPackBlocked(s, hasOversize())) continue;
 
-            int moved = Math.min(s.getCount(), s.getMaxStackSize());
-            ItemStack part = s.copyWithCount(moved);
-            if (checkNbt && !craftingContainer.fitsNbt(gridSlot, part)) continue;
+            ItemStack one = s.copyWithCount(1);
+            if (checkNbt && !craftingContainer.fitsNbt(gridSlot, one)) continue;
 
-            if (moved >= s.getCount()) {
-                source.setItem(j, ItemStack.EMPTY);
-            } else {
-                source.setItem(j, s.copyWithCount(s.getCount() - moved));
-            }
-            return part;
+            source.setItem(j, s.getCount() <= 1 ? ItemStack.EMPTY : s.copyWithCount(s.getCount() - 1));
+            craftingContainer.setItem(gridSlot, one);
+            return true;
         }
-        return ItemStack.EMPTY;
+        return false;
     }
 
-    // A placed pack has nowhere to keep the crafting grid, so what is left goes back to the pack,
-    // then the player's inventory, then the ground
+    private void craftOneStack(Player player) {
+        if (craftingResultSlotObj == null) return;
+        ItemStack result = craftingResultSlotObj.getItem().copy();
+        if (result.isEmpty()) return;
+
+        final int playerStart = packSlots + maxUpgrades, playerEnd = playerStart + 36;
+        int room = roomFor(result, playerStart, playerEnd);
+        if (!PackTags.isPackBlocked(result, hasOversize())) room += roomFor(result, 0, packSlots);
+        int crafts = Math.min(result.getMaxStackSize(), room) / result.getCount();
+        if (crafts <= 0) return;
+
+        SimpleContainer pack = copyOf(packInventory, packInventory.getContainerSize());
+        SimpleContainer inventory = copyOf(playerInventory, playerInventory.items.size());
+        SimpleContainer belt = hasToolbelt() ?
+                copyOf(toolbeltInventory, toolbeltInventory.getContainerSize()) : new SimpleContainer(0);
+        int[] packCounts = counts(pack);
+        int[] inventoryCounts = counts(inventory);
+        int[] beltCounts = counts(belt);
+
+        Level level = player.level();
+        ItemStack total = ItemStack.EMPTY;
+        for (int n = 0; n < crafts; n++) {
+            CraftingRecipe recipe = findCraftRecipe(level);
+            if (recipe == null) break;
+            ItemStack made = recipe.assemble(craftingContainer, level.registryAccess());
+            if (made.getCount() != result.getCount() || !ItemStack.isSameItemSameTags(made, result)) break;
+            if (!total.isEmpty() && !ItemStack.isSameItemSameTags(total, made)) break;
+
+            CraftingToolHelper.Tool[] tools = CraftingToolHelper.snapshot(craftingContainer);
+            ItemStack[] before = snapshotGrid();
+            craftingResultSlotObj.recordCraft(made);
+            consumeGrid(player);
+            CraftingToolHelper.replaceDestroyed(craftingContainer, tools, pack, belt);
+            refillEmptiedGridSlots(before, tools, pack, inventory);
+
+            if (total.isEmpty()) total = made;
+            else total.grow(made.getCount());
+        }
+        if (total.isEmpty()) return;
+
+        writeBack(packInventory, pack, packCounts);
+        writeBack(playerInventory, inventory, inventoryCounts);
+        if (writeBack(toolbeltInventory, belt, beltCounts)) saveToolbeltInventory();
+
+        moveItemStackTo(total, 0, packSlots, false);
+        if (!total.isEmpty()) moveItemStackTo(total, playerStart, playerEnd, true);
+        if (!total.isEmpty()) player.drop(total, false);
+
+        if (player instanceof ServerPlayer) craftSavePending = true;
+        updateCraftingResult();
+    }
+
+    private int roomFor(ItemStack stack, int start, int end) {
+        int room = 0;
+        for (int i = start; i < end && room < stack.getMaxStackSize(); i++) {
+            Slot slot = slots.get(i);
+            ItemStack current = slot.getItem();
+            if (current.isEmpty()) {
+                if (slot.mayPlace(stack)) room += Math.min(slot.getMaxStackSize(stack), stack.getMaxStackSize());
+            } else if (stack.isStackable() && ItemStack.isSameItemSameTags(current, stack)) {
+                room += Math.max(0, stack.getMaxStackSize() - current.getCount());
+            }
+        }
+        return room;
+    }
+
+    private SimpleContainer copyOf(Container source, int size) {
+        ItemStack active = getActiveStack();
+        SimpleContainer copy = new SimpleContainer(size);
+        for (int i = 0; i < size; i++) {
+            ItemStack s = source.getItem(i);
+            if (!s.isEmpty() && s != active) copy.setItem(i, s.copy());
+        }
+        return copy;
+    }
+
+    private static int[] counts(Container container) {
+        int[] out = new int[container.getContainerSize()];
+        for (int i = 0; i < out.length; i++) out[i] = container.getItem(i).getCount();
+        return out;
+    }
+
+    private static boolean writeBack(Container real, Container copy, int[] before) {
+        boolean changed = false;
+        for (int i = 0; i < before.length; i++) {
+            int taken = before[i] - copy.getItem(i).getCount();
+            if (taken <= 0) continue;
+            ItemStack s = real.getItem(i);
+            int left = s.getCount() - taken;
+            real.setItem(i, left > 0 ? s.copyWithCount(left) : ItemStack.EMPTY);
+            changed = true;
+        }
+        return changed;
+    }
+
     private void returnGridItems() {
         if (sourceBlockEntity == null || craftingContainer == null) return;
         boolean any = false;
@@ -1475,7 +1566,6 @@ public class OmniPackMenu extends AbstractContainerMenu {
         broadcastChanges();
     }
 
-    // grid is -1 to take the tool from the cursor
     private boolean returnToBelt(BeltReturnHandler.Home home, int grid) {
         ItemStack tool = grid >= 0 ? craftingContainer.getItem(grid) : getCarried();
         if (!tool.is(home.item()) || !ToolbeltHelper.isAllowed(tool) || PackTags.isPackBlocked(tool, hasOversize()))

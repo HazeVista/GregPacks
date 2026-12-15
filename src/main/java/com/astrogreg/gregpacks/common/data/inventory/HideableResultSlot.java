@@ -4,6 +4,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.ResultSlot;
+import net.minecraft.world.item.ItemStack;
 
 public class HideableResultSlot extends ResultSlot {
 
@@ -39,6 +40,10 @@ public class HideableResultSlot extends ResultSlot {
             SlotAccessor.setX(this, x);
             SlotAccessor.setY(this, y);
         }
+    }
+
+    public void recordCraft(ItemStack stack) {
+        onQuickCraft(stack, stack.getCount());
     }
 
     public boolean isVisible() {
