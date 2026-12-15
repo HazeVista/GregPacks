@@ -9,6 +9,7 @@ public class GregPacksClientConfig {
     public static final ForgeConfigSpec.IntValue JETPACK_PARTICLES;
     public static final ForgeConfigSpec.DoubleValue JETPACK_SOUND_VOLUME;
     public static final ForgeConfigSpec.IntValue PACK_ROWS;
+    public static final ForgeConfigSpec.BooleanValue FLIP_SIDES;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -28,6 +29,10 @@ public class GregPacksClientConfig {
                         "Selecting 0 will automatically adjust the UI to fit the window",
                         "Default: 6")
                 .defineInRange("packRows", 6, 0, 50);
+        FLIP_SIDES = builder
+                .comment("Move the OmniPack side buttons and panels to the right side of the GUI",
+                        "Default: false")
+                .define("flipSides", false);
         builder.pop();
 
         SPEC = builder.build();

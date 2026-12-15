@@ -168,6 +168,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private Panel laidOut = null;
     private int lastFlags = -1;
     private int lastVoidKey = -1;
+    private boolean flipped;
     private boolean railLeft;
     private int railX;
     private int panelX, panelY, panelW, panelH;
@@ -224,6 +225,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     protected void init() {
         computeSize(height);
         super.init();
+        flipped = GregPacksClientConfig.FLIP_SIDES.get();
         scrollbar.setViewSize(visibleRows * SLOT_S);
         exclusionCache = null;
         scrollbar.setBounds(leftPos + imageWidth + OmniPackScrollbar.EDGE, topPos + PAD + 10,
@@ -268,9 +270,17 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private void updateRailSide() {
         int widest = 0;
         for (Panel p : visiblePanels()) widest = Math.max(widest, panelSize(p)[0]);
-        railLeft = leftPos - POPUP_GAP - BTN - POPUP_GAP - widest >= 2;
-        railX = railLeft ? leftPos - POPUP_GAP - BTN :
-                (hasTanks() ? tankX() + TANK_MODULE_W : tankX()) + POPUP_GAP;
+        int needed = POPUP_GAP + BTN + POPUP_GAP + widest;
+        if (flipped) {
+            // rail goes right of the scrollbar tab, or left of the tanks when there is no room
+            int right = leftPos + imageWidth + (scrollbar.isActive() ? OmniPackScrollbar.TAB_W : 0);
+            railLeft = right + needed > width - 2;
+            railX = railLeft ? (hasTanks() ? tankX() : leftPos - BAR_GAP) - POPUP_GAP - BTN : right + POPUP_GAP;
+        } else {
+            railLeft = leftPos - needed >= 2;
+            railX = railLeft ? leftPos - POPUP_GAP - BTN :
+                    (hasTanks() ? tankX() + TANK_MODULE_W : tankX()) + POPUP_GAP;
+        }
     }
 
     private void onRailPressed(Panel p) {
@@ -1398,15 +1408,16 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
 
     // Tanks
     private int tankX() {
+        if (flipped) return leftPos - BAR_GAP - TANK_MODULE_W;
         return leftPos + imageWidth + (scrollbar.isActive() ? OmniPackScrollbar.TAB_W : 0) + BAR_GAP;
     }
 
     private int fluidTankX() {
-        return tankX() + TANK_PAD;
+        return tankX() + TANK_PAD + (flipped ? TANK_W + TANK_SEP : 0);
     }
 
     private int euTankX() {
-        return fluidTankX() + TANK_W + TANK_SEP;
+        return tankX() + TANK_PAD + (flipped ? 0 : TANK_W + TANK_SEP);
     }
 
     private int tankY() {
