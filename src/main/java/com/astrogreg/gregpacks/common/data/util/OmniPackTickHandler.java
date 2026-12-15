@@ -55,6 +55,10 @@ public class OmniPackTickHandler {
     private static final int JETPACK_GROUND_GRACE = 3;
     private static final float JETPACK_MAX_SPEED_REDUCTION = 0.20f;
 
+    // Jetpack II scaling, so 3:3 flies like the old 2 speed / 1 thrust
+    private static final float JETPACK2_HORIZONTAL_SCALE = 2.0f / 3.0f;
+    private static final double JETPACK2_VERTICAL_SCALE = 1.0 / 3.0;
+
     // last jetpack effect state sent to clients with the state it reached this tick
     private static final Map<UUID, Integer> JETPACK_FX_SENT = new ConcurrentHashMap<>();
     private static int jetpackFxNow = SPacketJetpackState.OFF;
@@ -355,10 +359,12 @@ public class OmniPackTickHandler {
         GregPacksConfig.UpgradeConfigs cfg = GregPacksConfig.INSTANCE.ModuleValues;
         int cfgCost = effects.hasJetpack2 ? cfg.jetpackModule2EUCost : cfg.jetpackModule1EUCost;
         long baseCost = JetpackConfigHelper.ascendCost(cfgCost, speedLevel, thrustLevel);
-        double thrustY = (effects.hasJetpack2 ? 0.35 : 0.20) * (thrustLevel / 3.0);
-        double capY = (effects.hasJetpack2 ? 1.00 : 0.50) * (thrustLevel / 3.0);
+        double verticalScale = effects.hasJetpack2 ? JETPACK2_VERTICAL_SCALE : 1.0;
+        double thrustY = (effects.hasJetpack2 ? 0.35 : 0.20) * verticalScale * (thrustLevel / 3.0);
+        double capY = (effects.hasJetpack2 ? 1.00 : 0.50) * verticalScale * (thrustLevel / 3.0);
         double cfgSpeed = effects.hasJetpack2 ? cfg.jetpackModule2Speed : cfg.jetpackModule1Speed;
-        float speedH = (float) Math.max(0.0, Math.min(1.0, cfgSpeed)) * (speedLevel / 3.0f) *
+        float horizontalScale = effects.hasJetpack2 ? JETPACK2_HORIZONTAL_SCALE : 1.0f;
+        float speedH = (float) Math.max(0.0, Math.min(1.0, cfgSpeed)) * horizontalScale * (speedLevel / 3.0f) *
                 jetpackSpeedFactor(speedLevel);
 
         long storedEU = getStoredEU(packStack);

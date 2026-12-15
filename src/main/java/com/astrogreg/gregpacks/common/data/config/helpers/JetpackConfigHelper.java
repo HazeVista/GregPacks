@@ -44,9 +44,9 @@ public class JetpackConfigHelper {
         return Math.max(MIN, Math.min(MAX, module.getTag().getInt(key)));
     }
 
-    // EU/t while ascending. Shared by the tick handler and the tooltip so they always agree.
+    // EU/t while ascending. 3:3 costs exactly the config value. Shared by the tick handler and the tooltip so they always agree.
     public static long ascendCost(int configCost, int speed, int thrust) {
-        return (long) configCost * ((speed + thrust) / 2);
+        return (long) configCost * (speed + thrust) / 6;
     }
 
     // EU/t while hovering (a quarter of ascending, at least 1). Descending is free.
