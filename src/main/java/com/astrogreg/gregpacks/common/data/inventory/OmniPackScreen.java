@@ -13,11 +13,13 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.StonecutterRecipe;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
@@ -31,11 +33,13 @@ import com.astrogreg.gregpacks.common.data.config.helpers.MagnetConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.helpers.ToolbeltConfigHelper;
 import com.astrogreg.gregpacks.common.data.config.helpers.VoidConfigHelper;
 import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
+import com.astrogreg.gregpacks.integration.SearchFocus;
 import com.astrogreg.gregpacks.network.CPacketFluidInteract;
 import com.astrogreg.gregpacks.network.CPacketSortPack;
 import com.astrogreg.gregpacks.network.CPacketStoneCutter;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
 import com.astrogreg.gregpacks.network.config.*;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import org.jetbrains.annotations.NotNull;
 
@@ -169,6 +173,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private int lastFlags = -1;
     private int lastVoidKey = -1;
     private boolean flipped;
+    // the open key closes the pack again, but only once it has been released after opening
+    private boolean closeKeyArmed;
     private boolean railLeft;
     private int railX;
     private int panelX, panelY, panelW, panelH;
@@ -226,6 +232,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         computeSize(height);
         super.init();
         flipped = GregPacksClientConfig.FLIP_SIDES.get();
+        InputConstants.Key openKey = OmniPackKeybind.OPEN_PACK.getKey();
+        closeKeyArmed = openKey.getType() != InputConstants.Type.KEYSYM ||
+                !InputConstants.isKeyDown(minecraft.getWindow().getWindow(), openKey.getValue());
         scrollbar.setViewSize(visibleRows * SLOT_S);
         exclusionCache = null;
         scrollbar.setBounds(leftPos + imageWidth + OmniPackScrollbar.EDGE, topPos + PAD + 10,
@@ -888,7 +897,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         }
 
         scrollbar.render(g);
-        renderWideButton(g, sortBtnX(), sortBtnY(), SORT_BTN_W, "A-Z", C_TEXT, SORT_BTN_ID);
+        renderWideButton(g, sortBtnX(), sortBtnY(), SORT_BTN_W, sortModeLabel(sortMode()), C_TEXT, SORT_BTN_ID);
     }
 
     @Override
@@ -1515,11 +1524,27 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (focused != null && keyCode != 256) {
             if (focused.keyPressed(keyCode, scanCode, modifiers) || focused.canConsumeInput()) return true;
         }
+        if (OmniPackKeybind.SORT_PACK.isActiveAndMatches(InputConstants.getKey(keyCode, scanCode)) &&
+                !SearchFocus.anyFocused()) {
+            sendSort();
+            return true;
+        }
+        if (closeKeyArmed && OmniPackKeybind.OPEN_PACK.matches(keyCode, scanCode) && !SearchFocus.anyFocused()) {
+            onClose();
+            return true;
+        }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        if (OmniPackKeybind.OPEN_PACK.matches(keyCode, scanCode)) closeKeyArmed = true;
+        return super.keyReleased(keyCode, scanCode, modifiers);
+    }
+
+    @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
+        if (delta != 0 && wheelMoveItems()) return true;
         if (scrollbar.isActive() && overPackArea(mx, my)) return scrollbar.mouseScrolled(delta);
         if (laidOut == Panel.STONECUTTING && stoneMaxScroll() > 0 && inRect(mx, my, panelX, panelY, panelW, panelH)) {
             setStoneScroll(stoneScroll - (int) Math.signum(delta));
@@ -1564,10 +1589,23 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     public boolean mouseClicked(double mx, double my, int btn) {
         if (scrollbar.mouseClicked(mx, my, btn)) return true;
 
+        if (btn == 2 && overPackArea(mx, my)) {
+            sendSort();
+            return true;
+        }
+        if (btn == 2 && overPlayerInventory(mx, my)) {
+            GregPacksNetwork.CHANNEL.sendToServer(new CPacketSortPack(sortMode().ordinal(), true));
+            return true;
+        }
+
         if (btn == 0 && inRect(mx, my, sortBtnX(), sortBtnY(), SORT_BTN_W, MAGNET_BTN_H)) {
-            GregPacksNetwork.CHANNEL.sendToServer(new CPacketSortPack());
+            sendSort();
             pressedButton = SORT_BTN_ID;
             pressedUntil = System.currentTimeMillis() + 100;
+            return true;
+        }
+        if (btn == 1 && inRect(mx, my, sortBtnX(), sortBtnY(), SORT_BTN_W, MAGNET_BTN_H)) {
+            cycleSortMode();
             return true;
         }
 
@@ -1724,7 +1762,51 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private void renderSortTooltip(GuiGraphics g, int mx, int my) {
         if (!inRect(mx, my, sortBtnX(), sortBtnY(), SORT_BTN_W, MAGNET_BTN_H)) return;
         g.renderTooltip(font, List.of(
-                Component.translatable("container.gregpacks.sort.tooltip")), Optional.empty(), mx, my);
+                Component.translatable("container.gregpacks.sort.tooltip",
+                        OmniPackKeybind.SORT_PACK.getTranslatedKeyMessage()),
+                Component.translatable("container.gregpacks.sort.mode",
+                        Component.translatable("container.gregpacks.sort.mode." + sortMode().name().toLowerCase())),
+                Component.translatable("container.gregpacks.sort.tooltip.cycle")), Optional.empty(), mx, my);
+    }
+
+    // the sort mode lives on the client for the session, the server validates it
+    private static PackSorter.Mode currentSortMode = PackSorter.Mode.DEFAULT;
+
+    private PackSorter.Mode sortMode() {
+        return currentSortMode;
+    }
+
+    private static String sortModeLabel(PackSorter.Mode mode) {
+        return switch (mode) {
+            case NAME -> "A-Z";
+            case COUNT -> "Qty";
+            default -> "Mod";
+        };
+    }
+
+    private void sendSort() {
+        GregPacksNetwork.CHANNEL.sendToServer(new CPacketSortPack(sortMode().ordinal()));
+    }
+
+    // the 27 main inventory slots, hotbar excluded
+    private boolean overPlayerInventory(double mx, double my) {
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
+        for (Slot s : menu.slots) {
+            if (s.container != minecraft.player.getInventory() || !s.isActive()) continue;
+            int index = s.getContainerSlot();
+            if (index < 9 || index > 35) continue;
+            minX = Math.min(minX, s.x);
+            minY = Math.min(minY, s.y);
+            maxX = Math.max(maxX, s.x);
+            maxY = Math.max(maxY, s.y);
+        }
+        return minX != Integer.MAX_VALUE &&
+                inRect(mx, my, leftPos + minX, topPos + minY, maxX - minX + SLOT_S, maxY - minY + SLOT_S);
+    }
+
+    private void cycleSortMode() {
+        PackSorter.Mode[] modes = PackSorter.Mode.values();
+        currentSortMode = modes[(currentSortMode.ordinal() + 1) % modes.length];
     }
 
     private boolean inButton(double mx, double my, int x, int y) {
@@ -1767,7 +1849,120 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             int blocking = menu.getFirstBlockingPackSlot(slotId);
             if (blocking >= 0) scrollToPackSlot(blocking);
         }
+        if (type == ClickType.QUICK_MOVE && slot != null && quickMoveToOpenModule(slot)) return;
         super.slotClicked(slot, slotId, mouseButton, type);
+    }
+
+    private boolean wheelMoveItems() {
+        if (!GregPacksClientConfig.SCROLL_MOVES_ITEMS.get()) return false;
+        Slot hovered = hoveredSlot;
+        if (hovered == null || !hovered.hasItem() || !menu.getCarried().isEmpty()) return false;
+        boolean inPack = hovered.container == menu.getPackInventory();
+        boolean inPlayer = hovered.container == minecraft.player.getInventory();
+        if ((!inPack && !inPlayer) || !hovered.isActive() || !hovered.mayPickup(minecraft.player)) return false;
+
+        // no modifier moves one item, shift the whole stack, ctrl every matching stack
+        if (!hasShiftDown() && !hasControlDown() && hovered.getItem().getCount() > 1) {
+            moveOneItem(hovered, inPack);
+            return true;
+        }
+
+        List<Slot> sources = new ArrayList<>();
+        if (hasControlDown()) {
+            ItemStack sample = hovered.getItem();
+            for (Slot slot : menu.slots) {
+                if (slot.container != hovered.container || !slot.hasItem() || !slot.mayPickup(minecraft.player))
+                    continue;
+                if (inPlayer && !slot.isActive()) continue;
+                if (ItemStack.isSameItemSameTags(slot.getItem(), sample)) sources.add(slot);
+            }
+        } else {
+            sources.add(hovered);
+        }
+
+        for (Slot s : sources) {
+            ItemStack before = s.getItem().copy();
+            super.slotClicked(s, s.index, 0, ClickType.QUICK_MOVE);
+            // nothing moved means the destination is full for this item
+            if (s.hasItem() && ItemStack.matches(s.getItem(), before)) break;
+        }
+        return true;
+    }
+
+    private void moveOneItem(Slot source, boolean fromPack) {
+        ItemStack stack = source.getItem();
+        Slot target = null;
+        Slot empty = null;
+        for (Slot s : menu.slots) {
+            boolean wanted = fromPack ? s.container == minecraft.player.getInventory() && s.isActive() :
+                    s.container == menu.getPackInventory();
+            if (!wanted || !s.mayPlace(stack)) continue;
+            ItemStack there = s.getItem();
+            if (there.isEmpty()) {
+                if (empty == null) empty = s;
+            } else if (ItemStack.isSameItemSameTags(there, stack) &&
+                    there.getCount() < Math.min(s.getMaxStackSize(stack), there.getMaxStackSize())) {
+                        target = s;
+                        break;
+                    }
+        }
+        if (target == null) target = empty;
+        if (target == null) return;
+
+        super.slotClicked(source, source.index, 0, ClickType.PICKUP);
+        super.slotClicked(target, target.index, 1, ClickType.PICKUP);
+        if (!menu.getCarried().isEmpty()) super.slotClicked(source, source.index, 0, ClickType.PICKUP);
+    }
+
+    // Shift-click puts an item into the open panel's slots first, when the slot accepts it
+    private boolean quickMoveToOpenModule(Slot source) {
+        if (!source.hasItem() || !menu.getCarried().isEmpty() || !source.mayPickup(minecraft.player)) return false;
+        if (source.container != menu.getPackInventory() && source.container != minecraft.player.getInventory())
+            return false;
+
+        ItemStack stack = source.getItem();
+        List<Slot> usable = new ArrayList<>();
+        for (Slot target : openModuleTargets(stack)) {
+            if (!target.isActive() || !target.mayPlace(stack)) continue;
+            ItemStack there = target.getItem();
+            if (there.isEmpty() || (ItemStack.isSameItemSameTags(there, stack) &&
+                    there.getCount() < Math.min(target.getMaxStackSize(stack), stack.getMaxStackSize()))) {
+                usable.add(target);
+            }
+        }
+        if (usable.isEmpty()) return false;
+
+        // pick up, drop into each slot that takes it, then put any rest back
+        super.slotClicked(source, source.index, 0, ClickType.PICKUP);
+        for (Slot target : usable) {
+            if (menu.getCarried().isEmpty()) break;
+            super.slotClicked(target, target.index, 0, ClickType.PICKUP);
+        }
+        if (!menu.getCarried().isEmpty()) super.slotClicked(source, source.index, 0, ClickType.PICKUP);
+        return true;
+    }
+
+    private List<Slot> openModuleTargets(ItemStack stack) {
+        List<Slot> targets = new ArrayList<>();
+        if (laidOut == Panel.CHARGING) {
+            int start = menu.getChargingSlotStart();
+            if (start >= 0) {
+                for (int i = 0; i < menu.getChargingSlots(); i++) targets.add(menu.slots.get(start + i));
+            }
+        } else if (laidOut == Panel.TOOLBELT) {
+            int start = menu.getToolbeltSlotStart();
+            if (start >= 0) {
+                for (int i = 0; i < ToolbeltHelper.SLOTS; i++) targets.add(menu.slots.get(start + i));
+            }
+        } else if (laidOut == Panel.STONECUTTING) {
+            int in = menu.getStoneCutterInputSlot();
+            if (in >= 0 && minecraft.level != null && !minecraft.level.getRecipeManager()
+                    .getRecipesFor(RecipeType.STONECUTTING, new SimpleContainer(stack.copy()), minecraft.level)
+                    .isEmpty()) {
+                targets.add(menu.slots.get(in));
+            }
+        }
+        return targets;
     }
 
     // exclusion areas so that J/EMI isn't overlapping

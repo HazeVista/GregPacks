@@ -24,6 +24,14 @@ import java.util.List;
 @JeiPlugin
 public class GregPacksJeiPlugin implements IModPlugin {
 
+    private static IJeiRuntime runtime;
+
+    // true while the JEI search box has keyboard focus
+    public static boolean isSearchFocused() {
+        IJeiRuntime current = runtime;
+        return current != null && current.getIngredientListOverlay().hasKeyboardFocus();
+    }
+
     @Override
     public ResourceLocation getPluginUid() {
         return GregPacks.id("jei_plugin");
@@ -49,6 +57,7 @@ public class GregPacksJeiPlugin implements IModPlugin {
     // hides the modules listed in disabledModules config
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
+        GregPacksJeiPlugin.runtime = runtime;
         List<ItemStack> hidden = new ArrayList<>();
         for (Item item : ForgeRegistries.ITEMS) {
             if (DisabledModules.isDisabled(item) || GregPacksBlocks.isPrimitiveHidden(item)) {

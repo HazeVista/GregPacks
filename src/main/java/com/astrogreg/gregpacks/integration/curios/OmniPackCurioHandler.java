@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.integration;
+package com.astrogreg.gregpacks.integration.curios;
 
 import net.minecraft.world.item.ItemStack;
 

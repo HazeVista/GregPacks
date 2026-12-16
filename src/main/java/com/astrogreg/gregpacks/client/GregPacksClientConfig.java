@@ -10,6 +10,7 @@ public class GregPacksClientConfig {
     public static final ForgeConfigSpec.DoubleValue JETPACK_SOUND_VOLUME;
     public static final ForgeConfigSpec.IntValue PACK_ROWS;
     public static final ForgeConfigSpec.BooleanValue FLIP_SIDES;
+    public static final ForgeConfigSpec.BooleanValue SCROLL_MOVES_ITEMS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -33,6 +34,11 @@ public class GregPacksClientConfig {
                 .comment("Move the OmniPack side buttons and panels to the right side of the GUI",
                         "Default: false")
                 .define("flipSides", false);
+        SCROLL_MOVES_ITEMS = builder
+                .comment("Scrolling the mouse wheel over an item moves",
+                        "it between the OmniPack and your inventory",
+                        "Default: true")
+                .define("scrollMovesItems", true);
         builder.pop();
 
         SPEC = builder.build();

@@ -194,15 +194,17 @@ public class GregPacksConfig {
         @Configurable.Comment({ "EU per tick cost of the Jetpack Module I", "Default: 6" })
         public int jetpackModule1EUCost = 6;
         @Configurable
-        @Configurable.Comment({ "Base EU per tick cost of the Jetpack Module II",
-                "Traveling at max speed will cost 4x this value", "Default: 18" })
+        @Configurable.Comment({ "EU per tick cost of the Jetpack Module II while ascending at speed 3 / thrust 3",
+                "Lower settings cost less (1:1 costs half), and max speed and thrust (5:5) costs about 2x this value",
+                "Default: 18" })
         public int jetpackModule2EUCost = 18;
         @Configurable
         @Configurable.Comment({ "Horizontal speed of the Jetpack Module I (0.0-1.0)",
                 "Not blocks per tick: actual speed grows much faster than this number", "Default: 0.15" })
         public double jetpackModule1Speed = 0.15;
         @Configurable
-        @Configurable.Comment({ "Horizontal speed of the Jetpack Module II at speed setting 3 (0.0-1.0)",
+        @Configurable.Comment({ "Base horizontal speed of the Jetpack Module II (0.0-1.0)",
+                "The real speed at speed setting 3 is two thirds of this value, and other settings scale from there",
                 "Not blocks per tick: actual speed grows much faster than this number", "Default: 0.35" })
         public double jetpackModule2Speed = 0.35;
         @Configurable

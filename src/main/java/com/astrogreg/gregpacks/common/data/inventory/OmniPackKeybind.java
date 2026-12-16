@@ -6,6 +6,7 @@ import net.minecraft.client.Options;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.settings.IKeyConflictContext;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -44,9 +45,31 @@ public class OmniPackKeybind {
             GLFW.GLFW_KEY_G,
             "key.categories.gregpacks");
 
+    // active only while the OmniPack screen is open. hopefully only conflicts with keys in the same context lol
+    private static final IKeyConflictContext OMNIPACK_SCREEN = new IKeyConflictContext() {
+
+        @Override
+        public boolean isActive() {
+            return Minecraft.getInstance().screen instanceof OmniPackScreen;
+        }
+
+        @Override
+        public boolean conflicts(IKeyConflictContext other) {
+            return this == other;
+        }
+    };
+
+    public static final KeyMapping SORT_PACK = new KeyMapping(
+            "key.gregpacks.sort_pack",
+            OMNIPACK_SCREEN,
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_S,
+            "key.categories.gregpacks");
+
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(OPEN_PACK);
         event.register(TOGGLE_JETPACK);
+        event.register(SORT_PACK);
     }
 
     @SubscribeEvent

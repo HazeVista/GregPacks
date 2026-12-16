@@ -25,7 +25,12 @@ public class GregPacksLangHandler {
                 "§7Refills used up crafting items from the pack with the same item");
         provider.add("container.gregpacks.crafting.tooltip.replace.2",
                 "§7Broken tools are replaced with a tool of the same type");
-        provider.add("container.gregpacks.sort.tooltip", "Sort Contents");
+        provider.add("container.gregpacks.sort.tooltip", "Middle-click to Sort Contents");
+        provider.add("container.gregpacks.sort.tooltip.cycle", "§7Right-click to change the sort mode");
+        provider.add("container.gregpacks.sort.mode", "§7Mode:§r %s");
+        provider.add("container.gregpacks.sort.mode.default", "Mod ID");
+        provider.add("container.gregpacks.sort.mode.name", "Name");
+        provider.add("container.gregpacks.sort.mode.count", "Quantity");
         provider.add("container.gregpacks.tab.charging", "Charging");
         provider.add("container.gregpacks.charging.per_item", "Charging Speed:");
         provider.add("container.gregpacks.charging.rate", "§e%s§r EU/t");
@@ -170,11 +175,12 @@ public class GregPacksLangHandler {
         provider.add("itemGroup.gregpacks.main", "GregPacks");
 
         // keybinds
-        provider.add("key.gregpacks.open_omnipack", "Open OmniPack Inventory");
+        provider.add("key.gregpacks.open_omnipack", "Open/Close OmniPack");
         provider.add("key.category.gregpacks", "GregPacks");
         provider.add("key.categories.gregpacks", "GregPacks");
         provider.add("key.gregpacks.toolbelt", "Toolbelt Radial Menu");
         provider.add("key.gregpacks.toggle_jetpack", "Toggle Jetpack");
+        provider.add("key.gregpacks.sort_pack", "Sort OmniPack Contents");
 
         // Jade
         provider.add("gregpacks.jade.energy", "Energy: %s / %s EU");
