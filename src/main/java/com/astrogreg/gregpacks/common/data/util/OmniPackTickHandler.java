@@ -90,8 +90,7 @@ public class OmniPackTickHandler {
         player.getInventory().setChanged();
 
         int packSlot = menu.getPackSlotIndex();
-        if (packSlot >= 0) {
-        } else if (net.minecraftforge.fml.ModList.get().isLoaded("curios")) {
+        if (packSlot >= 0) {} else if (net.minecraftforge.fml.ModList.get().isLoaded("curios")) {
             top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).ifPresent(inv -> {
                 var slots = inv.getCurios();
                 if (slots.containsKey("back")) {
