@@ -1,5 +1,7 @@
 package com.astrogreg.gregpacks;
 
+import com.astrogreg.gregpacks.common.data.block.GregPacksBlocks;
+import com.astrogreg.gregpacks.common.data.item.GregPacksUpgrades;
 import com.gregtechceu.gtceu.api.GTCEuAPI;
 import com.gregtechceu.gtceu.api.data.chemical.material.event.MaterialEvent;
 import com.gregtechceu.gtceu.api.data.chemical.material.event.MaterialRegistryEvent;

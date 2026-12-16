@@ -1,7 +1,6 @@
-package com.astrogreg.gregpacks.common.registry;
+package com.astrogreg.gregpacks.common.data.item;
 
 import com.astrogreg.gregpacks.GregPacks;
-import com.astrogreg.gregpacks.common.data.item.UpgradeItem;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeType;
 import com.tterrag.registrate.util.entry.ItemEntry;
 

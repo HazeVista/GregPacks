@@ -10,7 +10,7 @@ import net.minecraft.data.recipes.FinishedRecipe;
 import net.minecraft.world.item.ItemStack;
 
 import com.astrogreg.gregpacks.GregPacks;
-import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
+import com.astrogreg.gregpacks.common.data.block.GregPacksBlocks;
 
 import java.util.function.Consumer;
 

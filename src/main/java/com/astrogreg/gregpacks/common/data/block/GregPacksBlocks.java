@@ -1,11 +1,11 @@
-package com.astrogreg.gregpacks.common.registry;
+package com.astrogreg.gregpacks.common.data.block;
 
+import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
 
 import com.astrogreg.gregpacks.GregPacks;
-import com.astrogreg.gregpacks.common.data.block.OmniPackBlock;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.tterrag.registrate.util.entry.BlockEntry;

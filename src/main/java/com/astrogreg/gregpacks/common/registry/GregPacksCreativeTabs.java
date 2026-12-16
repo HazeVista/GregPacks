@@ -1,5 +1,7 @@
 package com.astrogreg.gregpacks.common.registry;
 
+import com.astrogreg.gregpacks.common.data.block.GregPacksBlocks;
+import com.astrogreg.gregpacks.common.data.item.GregPacksUpgrades;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;

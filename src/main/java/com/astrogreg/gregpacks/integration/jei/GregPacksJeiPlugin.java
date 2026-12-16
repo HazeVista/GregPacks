@@ -9,7 +9,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackScreen;
-import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
+import com.astrogreg.gregpacks.common.data.block.GregPacksBlocks;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;

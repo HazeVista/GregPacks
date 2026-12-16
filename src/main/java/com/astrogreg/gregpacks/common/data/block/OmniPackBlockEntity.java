@@ -41,7 +41,6 @@ import com.astrogreg.gregpacks.common.data.upgrade.UpgradeType;
 import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
 import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.common.registry.GregPacksBlockEntities;
-import com.astrogreg.gregpacks.common.registry.GregPacksBlocks;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nullable;

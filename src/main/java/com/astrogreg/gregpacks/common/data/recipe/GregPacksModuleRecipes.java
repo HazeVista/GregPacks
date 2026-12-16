@@ -14,11 +14,11 @@ import net.minecraft.world.level.block.Blocks;
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.item.GregPacksItems;
-import com.astrogreg.gregpacks.common.registry.GregPacksUpgrades;
+import com.astrogreg.gregpacks.common.data.item.GregPacksUpgrades;
 
 import java.util.function.Consumer;
 
-import static com.astrogreg.gregpacks.common.registry.GregPacksUpgrades.VOID_MODULE_II;
+import static com.astrogreg.gregpacks.common.data.item.GregPacksUpgrades.VOID_MODULE_II;
 import static com.gregtechceu.gtceu.api.data.tag.TagPrefix.*;
 import static com.gregtechceu.gtceu.common.data.GTMaterials.*;
 import static com.gregtechceu.gtceu.common.data.GTRecipeTypes.ASSEMBLER_RECIPES;
