@@ -58,8 +58,7 @@ public final class ToolbeltRadial {
         java.util.Arrays.fill(belt, ItemStack.EMPTY);
     }
 
-    private ToolbeltRadial() {
-    }
+    private ToolbeltRadial() {}
 
     @Mod.EventBusSubscriber(modid = GregPacks.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModEvents {
