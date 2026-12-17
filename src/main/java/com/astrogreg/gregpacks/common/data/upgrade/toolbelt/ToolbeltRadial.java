@@ -58,7 +58,8 @@ public final class ToolbeltRadial {
         java.util.Arrays.fill(belt, ItemStack.EMPTY);
     }
 
-    private ToolbeltRadial() {}
+    private ToolbeltRadial() {
+    }
 
     @Mod.EventBusSubscriber(modid = GregPacks.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
     public static final class ModEvents {
@@ -99,6 +100,7 @@ public final class ToolbeltRadial {
         @SubscribeEvent
         public static void onMouseButton(InputEvent.MouseButton.Pre event) {
             if (!open) return;
+            if (KEY.matchesMouse(event.getButton()) && event.getAction() == GLFW.GLFW_RELEASE) return;
             event.setCanceled(true);
             if (event.getButton() != GLFW.GLFW_MOUSE_BUTTON_LEFT || event.getAction() != GLFW.GLFW_PRESS) return;
             Minecraft mc = Minecraft.getInstance();
