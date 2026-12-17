@@ -1,18 +1,23 @@
 package com.astrogreg.gregpacks.common.data.util;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.items.ItemHandlerHelper;
 import net.minecraftforge.network.PacketDistributor;
 
 import com.astrogreg.gregpacks.GregPacks;
@@ -189,14 +194,15 @@ public class OmniPackTickHandler {
         UpgradeEffects effects = cached.effects();
         OmniPackInventory upgInv = cached.upgradeInventory();
 
-        // Magnet works from anywhere
-        if (effects.magnetRadius > 0) applyMagnet(player, level, effects.magnetRadius, cached.magnetFilter());
-
         OmniPackMenu openMenu = null;
         if (player.containerMenu instanceof OmniPackMenu opm && opm.getSourceBlockEntity() == null &&
                 opm.getActiveStack() == activeStack) {
             openMenu = opm;
         }
+
+        // Magnet works from anywhere
+        if (effects.magnetRadius > 0)
+            applyMagnet(player, level, activeStack, effects, cached.magnetFilter(), openMenu);
 
         if (player.tickCount % FeedingHelper.interval() == 0) {
             if (effects.hasFeeding) applyFeeding(player, activeStack, effects, openMenu);
@@ -267,15 +273,78 @@ public class OmniPackTickHandler {
         return used;
     }
 
-    private static void applyMagnet(Player player, Level level, int radius, Predicate<ItemStack> filter) {
-        AABB area = player.getBoundingBox().inflate(radius);
+    private static void applyMagnet(Player player, Level level, ItemStack packStack, UpgradeEffects effects,
+                                    Predicate<ItemStack> filter, OmniPackMenu openMenu) {
+        AABB area = player.getBoundingBox().inflate(effects.magnetRadius);
         List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, area);
+        if (items.isEmpty()) return;
+
+        OmniPackInventory packInv = null;
+        boolean changed = false;
+
         for (ItemEntity entity : items) {
             if (entity.hasPickUpDelay()) continue;
-            if (getTier(entity.getItem()) != null) continue; // it doesn't attract other packs
-            if (!filter.test(entity.getItem())) continue; // Magnet II filter
-            entity.playerTouch(player);
+            ItemStack stack = entity.getItem();
+            if (stack.isEmpty()) continue;
+            if (getTier(stack) != null) continue; // it doesn't attract other packs
+            if (!filter.test(stack)) continue; // Magnet II filter
+
+            // fires the pickup event so the void module (and other mods) can cancel/consume
+            if (ForgeEventFactory.onItemPickup(entity, player) < 0) continue;
+
+            if (packInv == null) {
+                packInv = openMenu != null ? openMenu.getPackInventory() :
+                        OmniPackInventory.fromItem(packStack, effects.totalSlots);
+                packInv.setOversizeAllowed(() -> effects.hasOversize);
+            }
+
+            int inserted = insertIntoPack(packInv, stack.copy());
+            if (inserted <= 0) continue; // pack full it leaves on the ground
+
+            ItemStack picked = ItemHandlerHelper.copyStackWithSize(stack, inserted);
+            ForgeEventFactory.firePlayerItemPickupEvent(player, entity, picked);
+            player.take(entity, inserted);
+            level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.ITEM_PICKUP,
+                    SoundSource.PLAYERS, 0.2F,
+                    ((player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7F + 1.0F) * 2.0F);
+            player.awardStat(Stats.ITEM_PICKED_UP.get(stack.getItem()), inserted);
+
+            stack.shrink(inserted);
+            if (stack.isEmpty()) entity.discard();
+            else entity.setItem(stack);
+            player.onItemPickup(entity);
+            changed = true;
         }
+
+        if (!changed || packInv == null) return;
+        packInv.saveToItem(packStack);
+        player.getInventory().setChanged();
+        if (openMenu != null) openMenu.broadcastChanges();
+    }
+
+    private static int insertIntoPack(OmniPackInventory inv, ItemStack stack) {
+        int count = stack.getCount();
+        int size = inv.getContainerSize();
+        int max = inv.getMaxStackSize();
+
+        for (int i = 0; i < size && !stack.isEmpty(); i++) {
+            ItemStack slot = inv.getItem(i);
+            if (slot.isEmpty() || !ItemHandlerHelper.canItemStacksStack(stack, slot)) continue;
+            int space = Math.min(max, slot.getMaxStackSize()) - slot.getCount();
+            if (space <= 0) continue;
+            int moved = Math.min(space, stack.getCount());
+            inv.setItem(i, ItemHandlerHelper.copyStackWithSize(slot, slot.getCount() + moved));
+            stack.shrink(moved);
+        }
+
+        for (int i = 0; i < size && !stack.isEmpty(); i++) {
+            if (!inv.getItem(i).isEmpty() || !inv.canPlaceItem(i, stack)) continue;
+            int moved = Math.min(Math.min(max, stack.getMaxStackSize()), stack.getCount());
+            inv.setItem(i, ItemHandlerHelper.copyStackWithSize(stack, moved));
+            stack.shrink(moved);
+        }
+
+        return count - stack.getCount();
     }
 
     private static void applyFeeding(Player player, ItemStack packStack, UpgradeEffects effects,
