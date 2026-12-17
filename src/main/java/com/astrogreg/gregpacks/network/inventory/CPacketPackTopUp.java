@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.network;
+package com.astrogreg.gregpacks.network.inventory;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
@@ -9,6 +9,8 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import com.astrogreg.gregpacks.common.data.util.helpers.PackTopUpHelper;
+import com.astrogreg.gregpacks.network.GregPacksNetwork;
+import com.astrogreg.gregpacks.network.PacketGuards;
 import com.astrogreg.gregpacks.network.server.SPacketPackTopUp;
 
 import java.util.ArrayList;

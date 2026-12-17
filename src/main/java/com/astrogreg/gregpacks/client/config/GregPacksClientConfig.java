@@ -1,4 +1,4 @@
-package com.astrogreg.gregpacks.client;
+package com.astrogreg.gregpacks.client.config;
 
 import net.minecraftforge.common.ForgeConfigSpec;
 
