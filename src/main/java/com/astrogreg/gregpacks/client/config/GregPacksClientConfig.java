@@ -8,6 +8,7 @@ public class GregPacksClientConfig {
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.IntValue JETPACK_PARTICLES;
     public static final ForgeConfigSpec.DoubleValue JETPACK_SOUND_VOLUME;
+    public static final ForgeConfigSpec.BooleanValue ADAPTIVE_LAYOUT;
     public static final ForgeConfigSpec.IntValue PACK_ROWS;
     public static final ForgeConfigSpec.BooleanValue FLIP_SIDES;
     public static final ForgeConfigSpec.BooleanValue SCROLL_MOVES_ITEMS;
@@ -25,6 +26,10 @@ public class GregPacksClientConfig {
         builder.pop();
 
         builder.push("gui");
+        ADAPTIVE_LAYOUT = builder
+                .comment("Widen large OmniPacks to fit up to nine rows. Scroll only when the grid does not fit.",
+                        "Overrides packRows while enabled.")
+                .define("adaptiveLayout", false);
         PACK_ROWS = builder
                 .comment("Number of rows shown in the OmniPack until the scroll bar appears",
                         "Selecting 0 will automatically adjust the UI to fit the window",

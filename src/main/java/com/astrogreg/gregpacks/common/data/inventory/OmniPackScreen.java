@@ -23,6 +23,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.StonecutterRecipe;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.minecraftforge.fml.ModList;
 
 import com.astrogreg.gregpacks.GregPacks;
 import com.astrogreg.gregpacks.client.config.GregPacksClientConfig;
@@ -67,13 +68,11 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private static final int C_EU = 0xFFEEE600;
 
     // Layout
-    private static final int PAD = 7;
-    private static final int COLS = 9;
-    private static final int SLOT_S = 18;
-    private static final int LABEL_H = 14;
+    private static final int PAD = PackGridLayout.PAD;
+    private static final int SLOT_S = PackGridLayout.SLOT_SIZE;
+    private static final int GRID_TOP = PackGridLayout.GRID_TOP;
 
     private static final int BAR_GAP = 3;
-    private static final int FIT_MARGIN = 16;
 
     // Tanks
     private static final int TANK_W = 12;
@@ -202,15 +201,14 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private final Map<Integer, ItemStack> ghostStacks = new HashMap<>();
     private int ghostVersion = -1;
 
-    private final int packRows;
-    private int visibleRows;
+    private PackGridLayout grid;
     private int packGridBottom;
     private int invTop;
     private int hotbarTop;
     private final OmniPackScrollbar scrollbar;
     private int scrollPx = 0;
-    private final int[] partialSlots = new int[COLS * 2];
-    private final int[] partialY = new int[COLS * 2];
+    private int[] partialSlots;
+    private int[] partialY;
     private int partialCount = 0;
     private List<Rect2i> exclusionCache = null;
     private int stoneScroll = 0;
@@ -218,44 +216,52 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
 
     public OmniPackScreen(OmniPackMenu menu, Inventory playerInventory, Component title) {
         super(menu, playerInventory, title);
-        packRows = (int) Math.ceil(menu.getPackSlots() / (double) COLS);
-        imageWidth = PAD + COLS * SLOT_S + PAD;
-        computeSize(Minecraft.getInstance().getWindow().getGuiScaledHeight());
-        scrollbar = new OmniPackScrollbar(visibleRows * SLOT_S, SLOT_S,
-                () -> Math.max(0, packRows - visibleRows) * SLOT_S, px -> {
-                    scrollPx = px;
-                    applyMainLayout();
-                });
+        scrollbar = new OmniPackScrollbar(0, SLOT_S, () -> grid.maxScroll(), px -> {
+            scrollPx = px;
+            applyMainLayout();
+        });
     }
 
-    private void computeSize(int screenHeight) {
-        int fixed = PAD + 10 + LABEL_H + 3 * SLOT_S + 4 + SLOT_S + PAD;
-        int fit = (screenHeight - fixed - FIT_MARGIN) / SLOT_S;
-        int configured = GregPacksClientConfig.PACK_ROWS.get();
-        int wanted = configured <= 0 ? packRows : Math.min(packRows, configured);
-        visibleRows = Math.max(1, Math.min(wanted, fit));
-        packGridBottom = PAD + 10 + visibleRows * SLOT_S;
-        invTop = packGridBottom + LABEL_H;
+    private void layoutInventory(int panelSpace) {
+        boolean adaptive = GregPacksClientConfig.ADAPTIVE_LAYOUT.get();
+        int tankSpace = hasTanks() ? BAR_GAP + TANK_MODULE_W : 0;
+        int available = width - 2 * PAD - panelSpace - 4;
+        grid = PackGridLayout.fit(menu.getPackSlots(), available, height, tankSpace,
+                OmniPackScrollbar.TAB_W, adaptive, GregPacksClientConfig.PACK_ROWS.get(),
+                ModList.get().isLoaded("emi"));
+        // At most the first and last rows can be partially visible.
+        partialSlots = new int[grid.columns() * 2];
+        partialY = new int[partialSlots.length];
+        imageWidth = PAD + grid.columns() * SLOT_S + PAD;
+        packGridBottom = GRID_TOP + grid.visibleRows() * SLOT_S;
+        invTop = packGridBottom + grid.labelHeight();
         hotbarTop = invTop + 3 * SLOT_S + 4;
         imageHeight = hotbarTop + SLOT_S + PAD;
+        topPos = grid.top();
+        leftPos = (width - imageWidth) / 2;
+        int tab = scrollbar.isActive() ? OmniPackScrollbar.TAB_W : 0;
+        if (adaptive) {
+            // Reserve the widest installed panel even while closed so toggling tabs never moves slots.
+            int minLeft = (flipped ? tankSpace : panelSpace) + 2;
+            int maxLeft = width - imageWidth - tab - (flipped ? panelSpace : tankSpace) - 2;
+            leftPos = Math.max(0, Math.min(Math.max(minLeft, leftPos), maxLeft));
+        }
+
+        scrollbar.setViewSize(grid.visibleRows() * SLOT_S);
+        scrollbar.setBounds(leftPos + imageWidth + OmniPackScrollbar.EDGE, topPos + GRID_TOP,
+                OmniPackScrollbar.TRACK_W, grid.visibleRows() * SLOT_S);
+        scrollbar.setScrollOffset(scrollbar.getTargetOffset());
+        scrollPx = scrollbar.getScrollOffset();
+        applyMainLayout();
     }
 
     @Override
     protected void init() {
-        computeSize(height);
         super.init();
         flipped = GregPacksClientConfig.FLIP_SIDES.get();
         InputConstants.Key openKey = OmniPackKeybind.OPEN_PACK.getKey();
         closeKeyArmed = openKey.getType() != InputConstants.Type.KEYSYM ||
                 !InputConstants.isKeyDown(minecraft.getWindow().getWindow(), openKey.getValue());
-        scrollbar.setViewSize(visibleRows * SLOT_S);
-        exclusionCache = null;
-        scrollbar.setBounds(leftPos + imageWidth + OmniPackScrollbar.EDGE, topPos + PAD + 10,
-                OmniPackScrollbar.TRACK_W, visibleRows * SLOT_S);
-        scrollbar.setScrollOffset(scrollbar.getTargetOffset());
-        scrollPx = scrollbar.getScrollOffset();
-        applyMainLayout();
-        updateRailSide();
 
         for (Panel p : Panel.values()) {
             iconPresent.put(p, Minecraft.getInstance().getResourceManager().getResource(p.icon).isPresent());
@@ -290,10 +296,11 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         refreshPanel();
     }
 
-    private void updateRailSide() {
+    private void updateLayout() {
         int widest = 0;
         for (Panel p : visiblePanels()) widest = Math.max(widest, panelSize(p)[0]);
         int needed = POPUP_GAP + BTN + POPUP_GAP + widest;
+        layoutInventory(needed);
         if (flipped) {
             // rail goes right of the scrollbar tab, or left of the tanks when there is no room
             int right = leftPos + imageWidth + (scrollbar.isActive() ? OmniPackScrollbar.TAB_W : 0);
@@ -360,10 +367,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         int voidKey = (menu.getVoidSlots() * 32 + menu.getVoidRules()) * 2 + (menu.hasVoid2() ? 1 : 0) +
                 menu.getMagnetRules() * 100_000;
         if (eff == laidOut && flags == lastFlags && voidKey == lastVoidKey) return;
+        if (flags != lastFlags || voidKey != lastVoidKey) updateLayout();
         laidOut = eff;
         lastFlags = flags;
         lastVoidKey = voidKey;
-        updateRailSide();
         positionRailButtons();
         layoutPanel(eff);
         exclusionCache = null;
@@ -919,37 +926,39 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
 
     @Override
     protected void renderLabels(GuiGraphics g, int mx, int my) {
-        int titleY = (PAD + 10 - font.lineHeight) / 2;
+        int titleY = (GRID_TOP - font.lineHeight) / 2;
         g.drawString(font, title, PAD, titleY, C_TEXT, false);
-        int invLabelY = packGridBottom + (LABEL_H - font.lineHeight) / 2;
-        g.drawString(font, Component.translatable("container.inventory"), PAD, invLabelY, C_TEXT, false);
+        if (grid.labelHeight() >= font.lineHeight) {
+            int invLabelY = packGridBottom + (grid.labelHeight() - font.lineHeight) / 2;
+            g.drawString(font, Component.translatable("container.inventory"), playerLeft(), invLabelY, C_TEXT, false);
+        }
         renderPartialPackRows(g);
         renderLockMarks(g);
     }
 
     // Pack grid
     private void renderPackGridFrames(GuiGraphics g) {
-        int left = leftPos + PAD - 1, top = topPos + PAD + 10 - 1;
-        int bottom = top + visibleRows * SLOT_S;
-        g.enableScissor(left, top, left + COLS * SLOT_S, bottom);
+        int left = leftPos + PAD - 1, top = topPos + GRID_TOP - 1;
+        int bottom = top + grid.visibleRows() * SLOT_S;
+        g.enableScissor(left, top, left + grid.columns() * SLOT_S, bottom);
         try {
             int packSlots = menu.getPackSlots();
             int firstRow = scrollPx / SLOT_S;
-            for (int row = firstRow; row <= firstRow + visibleRows && row < packRows; row++) {
+            for (int row = firstRow; row <= firstRow + grid.visibleRows() && row < grid.rows(); row++) {
                 int y = top + row * SLOT_S - scrollPx;
-                for (int col = 0; col < COLS && row * COLS + col < packSlots; col++) {
+                for (int col = 0; col < grid.columns() && row * grid.columns() + col < packSlots; col++) {
                     slotInset(g, left + col * SLOT_S, y);
                 }
             }
 
             int topRow = scrollPx / SLOT_S;
-            int botRow = (scrollPx + visibleRows * SLOT_S - 1) / SLOT_S;
-            for (int col = 0; col < COLS; col++) {
+            int botRow = (scrollPx + grid.visibleRows() * SLOT_S - 1) / SLOT_S;
+            for (int col = 0; col < grid.columns(); col++) {
                 int x = left + col * SLOT_S;
-                if (topRow * COLS + col < packSlots) {
+                if (topRow * grid.columns() + col < packSlots) {
                     g.fill(x, top, x + SLOT_S - 1, top + 1, C_SLOT_DARK);
                 }
-                if (botRow * COLS + col < packSlots) {
+                if (botRow * grid.columns() + col < packSlots) {
                     g.fill(x + 1, bottom - 1, x + SLOT_S, bottom, C_LIGHT);
                 }
             }
@@ -960,14 +969,14 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
 
     private void renderPartialPackRows(GuiGraphics g) {
         if (partialCount == 0) return;
-        int left = leftPos + PAD - 1, top = topPos + PAD + 10 - 1;
-        g.enableScissor(left, top, left + COLS * SLOT_S, top + visibleRows * SLOT_S);
+        int left = leftPos + PAD - 1, top = topPos + GRID_TOP - 1;
+        g.enableScissor(left, top, left + grid.columns() * SLOT_S, top + grid.visibleRows() * SLOT_S);
         try {
             for (int n = 0; n < partialCount; n++) {
                 int i = partialSlots[n];
                 ItemStack stack = menu.getHideableSlot(i).getItem();
                 if (stack.isEmpty()) continue;
-                int x = PAD + (i % COLS) * SLOT_S, y = partialY[n];
+                int x = PAD + (i % grid.columns()) * SLOT_S, y = partialY[n];
                 g.pose().pushPose();
                 g.pose().translate(0.0F, 0.0F, 100.0F);
                 g.renderItem(stack, x, y, x + y * imageWidth);
@@ -1531,7 +1540,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     }
 
     private boolean overPackArea(double mx, double my) {
-        return inRect(mx, my, leftPos + PAD, topPos + PAD + 10, COLS * SLOT_S, visibleRows * SLOT_S) ||
+        return inRect(mx, my, leftPos + PAD, topPos + GRID_TOP, grid.columns() * SLOT_S, grid.visibleRows() * SLOT_S) ||
                 scrollbar.isOverTab(mx, my);
     }
 
@@ -1567,7 +1576,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
-        if (delta != 0 && wheelMoveItems()) return true;
+        // The last rendered hover can still point at an item when the cursor reaches the scrollbar.
+        if (delta != 0 && !scrollbar.isOverTab(mx, my) && wheelMoveItems()) return true;
         if (scrollbar.isActive() && overPackArea(mx, my)) return scrollbar.mouseScrolled(delta);
         if (laidOut == Panel.STONECUTTING && stoneMaxScroll() > 0 && inRect(mx, my, panelX, panelY, panelW, panelH)) {
             setStoneScroll(stoneScroll - (int) Math.signum(delta));
@@ -2041,9 +2051,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
 
     // Scrolls the pack grid to a slot that would otherwise stay out of view
     private void scrollToPackSlot(int packSlot) {
-        int rowTop = (packSlot / COLS) * SLOT_S - scrollPx;
-        if (rowTop >= 0 && rowTop + SLOT_S <= visibleRows * SLOT_S) return;
-        int row = Math.max(0, Math.min(packRows - visibleRows, packSlot / COLS));
+        int rowTop = (packSlot / grid.columns()) * SLOT_S - scrollPx;
+        if (rowTop >= 0 && rowTop + SLOT_S <= grid.visibleRows() * SLOT_S) return;
+        int row = Math.max(0, Math.min(grid.rows() - grid.visibleRows(), packSlot / grid.columns()));
         scrollbar.setScrollOffset(row * SLOT_S);
         scrollPx = scrollbar.getScrollOffset();
         applyMainLayout();
@@ -2189,8 +2199,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         List<Rect2i> areas = new ArrayList<>();
         if (hasTanks()) areas.add(new Rect2i(tankX(), topPos, TANK_MODULE_W + 1, TANK_MODULE_H + 1));
         if (scrollbar.isActive()) {
-            areas.add(new Rect2i(leftPos + imageWidth - 1, topPos + PAD + 10 - OmniPackScrollbar.EDGE,
-                    OmniPackScrollbar.TAB_W + 1, visibleRows * SLOT_S + OmniPackScrollbar.EDGE * 2));
+            areas.add(new Rect2i(leftPos + imageWidth - 1, topPos + GRID_TOP - OmniPackScrollbar.EDGE,
+                    OmniPackScrollbar.TAB_W + 1, grid.visibleRows() * SLOT_S + OmniPackScrollbar.EDGE * 2));
         }
         int railH = railRows() * (BTN + BTN_GAP);
         areas.add(new Rect2i(railX, topPos, BTN, railH));
@@ -2215,15 +2225,19 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     }
 
     // Slot layout
+    private int playerLeft() {
+        return PAD + grid.playerOffset();
+    }
+
     private void applyMainLayout() {
         int uStart = menu.getPackSlots(), uEnd = uStart + menu.getMaxUpgrades();
 
-        scrollPx = Math.max(0, Math.min(Math.max(0, packRows - visibleRows) * SLOT_S, scrollPx));
-        int top = PAD + 10, bottom = top + visibleRows * SLOT_S;
+        scrollPx = Math.max(0, Math.min(grid.maxScroll(), scrollPx));
+        int top = GRID_TOP, bottom = top + grid.visibleRows() * SLOT_S;
         partialCount = 0;
         for (int i = 0; i < uStart; i++) {
-            int x = PAD + (i % COLS) * SLOT_S;
-            int y = top + (i / COLS) * SLOT_S - scrollPx;
+            int x = PAD + (i % grid.columns()) * SLOT_S;
+            int y = top + (i / grid.columns()) * SLOT_S - scrollPx;
             if (y >= top && y + 16 <= bottom) {
                 show(i, x, y);
                 continue;
@@ -2236,10 +2250,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         }
 
         for (int i = 0; i < 27; i++)
-            show(uEnd + i, PAD + (i % 9) * SLOT_S, invTop + (i / 9) * SLOT_S);
+            show(uEnd + i, playerLeft() + (i % 9) * SLOT_S, invTop + (i / 9) * SLOT_S);
 
         for (int i = 0; i < 9; i++)
-            show(uEnd + 27 + i, PAD + i * SLOT_S, hotbarTop);
+            show(uEnd + 27 + i, playerLeft() + i * SLOT_S, hotbarTop);
     }
 
     // Helpers

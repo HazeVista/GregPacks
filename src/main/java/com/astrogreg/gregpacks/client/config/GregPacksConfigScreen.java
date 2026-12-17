@@ -34,6 +34,7 @@ public class GregPacksConfigScreen extends Screen {
     private final Screen parent;
     private int particles;
     private double volume;
+    private boolean adaptive;
     private int rows;
     private boolean flip;
     private boolean scroll;
@@ -43,6 +44,7 @@ public class GregPacksConfigScreen extends Screen {
         this.parent = parent;
         this.particles = GregPacksClientConfig.JETPACK_PARTICLES.get();
         this.volume = GregPacksClientConfig.JETPACK_SOUND_VOLUME.get();
+        this.adaptive = GregPacksClientConfig.ADAPTIVE_LAYOUT.get();
         this.rows = GregPacksClientConfig.PACK_ROWS.get();
         this.flip = GregPacksClientConfig.FLIP_SIDES.get();
         this.scroll = GregPacksClientConfig.SCROLL_MOVES_ITEMS.get();
@@ -66,12 +68,22 @@ public class GregPacksConfigScreen extends Screen {
                 v -> volume = v / (double) VOLUME_STEPS));
         y += GAP;
 
-        StepSlider rowsSlider = addRenderableWidget(new StepSlider(x, y, WIDTH, HEIGHT, 0, PACK_ROWS_MAX,
+        StepSlider rowsSlider = new StepSlider(x, y + GAP, WIDTH, HEIGHT, 0, PACK_ROWS_MAX,
                 Math.max(0, Math.min(PACK_ROWS_MAX, rows)),
                 v -> option("config.gregpacks.pack_rows",
                         v == 0 ? Component.translatable("config.gregpacks.pack_rows.auto") :
                                 Component.literal(String.valueOf(v))),
-                v -> rows = v));
+                v -> rows = v);
+        Button layoutButton = toggle(x, y, "config.gregpacks.adaptive_layout", () -> adaptive, v -> {
+            adaptive = v;
+            rowsSlider.active = !adaptive;
+        });
+        layoutButton.setTooltip(Tooltip.create(Component.translatable("config.gregpacks.tooltip.adaptive_layout")
+                .append("\n").append(Component.translatable("config.gregpacks.tooltip.next_open"))));
+        y += GAP;
+
+        rowsSlider.active = !adaptive;
+        addRenderableWidget(rowsSlider);
         rowsSlider.setTooltip(Tooltip.create(Component.translatable("config.gregpacks.tooltip.next_open")));
         y += GAP;
 
@@ -124,6 +136,7 @@ public class GregPacksConfigScreen extends Screen {
     private void save() {
         GregPacksClientConfig.JETPACK_PARTICLES.set(particles);
         GregPacksClientConfig.JETPACK_SOUND_VOLUME.set(volume);
+        GregPacksClientConfig.ADAPTIVE_LAYOUT.set(adaptive);
         GregPacksClientConfig.PACK_ROWS.set(rows);
         GregPacksClientConfig.FLIP_SIDES.set(flip);
         GregPacksClientConfig.SCROLL_MOVES_ITEMS.set(scroll);

@@ -193,6 +193,8 @@ public class GregPacksLangHandler {
         provider.add("config.gregpacks.title", "GregPacks Settings");
         provider.add("config.gregpacks.jetpack_particles", "Jetpack Particles");
         provider.add("config.gregpacks.jetpack_volume", "Jetpack Volume");
+        provider.add("config.gregpacks.adaptive_layout", "Adaptive Layout");
+        provider.add("config.gregpacks.tooltip.adaptive_layout", "Widen large packs and show as many rows as fit.");
         provider.add("config.gregpacks.pack_rows", "Visible Rows");
         provider.add("config.gregpacks.flip_sides", "Flip Side Buttons");
         provider.add("config.gregpacks.scroll_moves_items", "Scroll Moves Items");
