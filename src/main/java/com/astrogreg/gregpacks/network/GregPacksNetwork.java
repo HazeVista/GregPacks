@@ -11,12 +11,14 @@ import com.astrogreg.gregpacks.network.config.CPacketJetpackConfig;
 import com.astrogreg.gregpacks.network.config.CPacketMagnetConfig;
 import com.astrogreg.gregpacks.network.config.CPacketToolbeltConfig;
 import com.astrogreg.gregpacks.network.config.CPacketVoidConfig;
+import com.astrogreg.gregpacks.network.inventory.*;
 import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackControl;
 import com.astrogreg.gregpacks.network.server.SPacketFluidSync;
 import com.astrogreg.gregpacks.network.server.SPacketJetpackState;
 import com.astrogreg.gregpacks.network.server.SPacketJetpackThrust;
 import com.astrogreg.gregpacks.network.server.SPacketPackTopUp;
 import com.astrogreg.gregpacks.network.server.SPacketSlotLocks;
+import com.astrogreg.gregpacks.network.stonecutter.CPacketStoneCutter;
 import com.astrogreg.gregpacks.network.toolbelt.CPacketBeltReturn;
 import com.astrogreg.gregpacks.network.toolbelt.CPacketToolbeltSwap;
 

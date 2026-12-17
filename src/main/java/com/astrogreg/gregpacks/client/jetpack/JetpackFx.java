@@ -13,7 +13,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import com.astrogreg.gregpacks.GregPacks;
-import com.astrogreg.gregpacks.client.GregPacksClientConfig;
+import com.astrogreg.gregpacks.client.config.GregPacksClientConfig;
 import com.astrogreg.gregpacks.network.server.SPacketJetpackState;
 
 import java.util.HashMap;

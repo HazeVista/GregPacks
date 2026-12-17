@@ -12,8 +12,8 @@ import net.minecraft.world.item.ItemStack;
 
 import com.astrogreg.gregpacks.common.data.util.helpers.PackTopUpHelper;
 import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
-import com.astrogreg.gregpacks.network.CPacketPackFill;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
+import com.astrogreg.gregpacks.network.inventory.CPacketPackFill;
 import dev.emi.emi.api.recipe.EmiPlayerInventory;
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.VanillaEmiRecipeCategories;

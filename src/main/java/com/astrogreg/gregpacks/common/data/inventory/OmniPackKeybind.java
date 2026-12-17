@@ -8,12 +8,14 @@ import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.settings.IKeyConflictContext;
 import net.minecraftforge.client.settings.KeyConflictContext;
+import net.minecraftforge.client.settings.KeyModifier;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
+import com.astrogreg.gregpacks.client.config.GregPacksConfigScreen;
 import com.astrogreg.gregpacks.network.CPacketKeyState;
-import com.astrogreg.gregpacks.network.CPacketOpenOmniPack;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
+import com.astrogreg.gregpacks.network.inventory.CPacketOpenOmniPack;
 import com.astrogreg.gregpacks.network.jetpack.CPacketJetpackControl;
 import com.mojang.blaze3d.platform.InputConstants;
 import org.lwjgl.glfw.GLFW;
@@ -73,11 +75,20 @@ public class OmniPackKeybind {
             GLFW.GLFW_KEY_L,
             "key.categories.gregpacks");
 
+    public static final KeyMapping OPEN_SETTINGS = new KeyMapping(
+            "key.gregpacks.open_settings",
+            KeyConflictContext.IN_GAME,
+            KeyModifier.ALT,
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_B,
+            "key.categories.gregpacks");
+
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(OPEN_PACK);
         event.register(TOGGLE_JETPACK);
         event.register(SORT_PACK);
         event.register(LOCK_SLOT);
+        event.register(OPEN_SETTINGS);
     }
 
     @SubscribeEvent
@@ -125,6 +136,16 @@ public class OmniPackKeybind {
 
         while (TOGGLE_JETPACK.consumeClick()) {
             GregPacksNetwork.CHANNEL.sendToServer(new CPacketJetpackControl(CPacketJetpackControl.TOGGLE));
+        }
+
+        boolean settings = false;
+        while (OPEN_SETTINGS.consumeClick()) settings = true;
+        if (settings && mc.screen == null &&
+                OPEN_SETTINGS.getKeyModifier().isActive(OPEN_SETTINGS.getKeyConflictContext())) {
+            // makes sure the same key press doesn't also open the OmniPack
+            while (OPEN_PACK.consumeClick()) {}
+            mc.setScreen(new GregPacksConfigScreen(null));
+            return;
         }
 
         while (OPEN_PACK.consumeClick()) {

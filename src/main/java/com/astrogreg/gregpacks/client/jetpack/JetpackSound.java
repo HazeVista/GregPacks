@@ -9,7 +9,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
-import com.astrogreg.gregpacks.client.GregPacksClientConfig;
+import com.astrogreg.gregpacks.client.config.GregPacksClientConfig;
 import com.astrogreg.gregpacks.network.server.SPacketJetpackState;
 
 @OnlyIn(Dist.CLIENT)

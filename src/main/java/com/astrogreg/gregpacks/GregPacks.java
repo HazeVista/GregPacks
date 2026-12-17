@@ -24,9 +24,10 @@ import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
-import com.astrogreg.gregpacks.client.GregPacksClientConfig;
 import com.astrogreg.gregpacks.client.OmniPackChestplate;
 import com.astrogreg.gregpacks.client.OmniPackCurioRenderer;
+import com.astrogreg.gregpacks.client.config.ConfigScreenHook;
+import com.astrogreg.gregpacks.client.config.GregPacksClientConfig;
 import com.astrogreg.gregpacks.common.data.block.GregPacksBlocks;
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackKeybind;
@@ -81,6 +82,7 @@ public class GregPacks {
         if (FMLEnvironment.dist == Dist.CLIENT) {
             modEventBus.addListener(OmniPackKeybind::register);
             MinecraftForge.EVENT_BUS.register(OmniPackKeybind.class);
+            ConfigScreenHook.register();
             modEventBus.addListener(
                     (net.minecraftforge.client.event.EntityRenderersEvent.AddLayers e) -> OmniPackChestplate
                             .onAddLayers(e));

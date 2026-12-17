@@ -33,7 +33,7 @@ public class GregPacksLangHandler {
         provider.add("container.gregpacks.sort.mode.count", "Quantity");
         provider.add("container.gregpacks.slot_lock.title", "Slot Locking");
         provider.add("container.gregpacks.slot_lock.tooltip.1", "§7Click a pack slot to lock it to the item in it");
-        provider.add("container.gregpacks.slot_lock.tooltip.2", "§7Click again to unlock the slot.");
+        provider.add("container.gregpacks.slot_lock.tooltip.2", "§7Click again to unlock the slot");
         provider.add("container.gregpacks.slot_lock.locked_to", "Locked to %s");
         provider.add("container.gregpacks.tab.charging", "Charging");
         provider.add("container.gregpacks.charging.per_item", "Charging Speed:");
@@ -193,13 +193,13 @@ public class GregPacksLangHandler {
         provider.add("config.gregpacks.title", "GregPacks Settings");
         provider.add("config.gregpacks.jetpack_particles", "Jetpack Particles");
         provider.add("config.gregpacks.jetpack_volume", "Jetpack Volume");
-        provider.add("config.gregpacks.pack_rows", "Pack Rows");
+        provider.add("config.gregpacks.pack_rows", "Visible Rows");
         provider.add("config.gregpacks.flip_sides", "Flip Side Buttons");
         provider.add("config.gregpacks.scroll_moves_items", "Scroll Moves Items");
         provider.add("config.gregpacks.particles.low", "Low");
         provider.add("config.gregpacks.particles.normal", "Normal");
         provider.add("config.gregpacks.pack_rows.auto", "Auto");
-        provider.add("config.gregpacks.tooltip.next_open", "§7Changes apply next time an OmniPack is opened.");
+        provider.add("config.gregpacks.tooltip.next_open", "§7Changes apply next time an OmniPack is opened");
 
         // Jade
         provider.add("gregpacks.jade.energy", "Energy: %s / %s EU");

@@ -50,7 +50,6 @@ public class CPacketFluidInteract {
 
                 if (!result.isSuccess()) {
                     result = single.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).map(itemHandler -> {
-                        // source = itemHandler (drum), destination = pack
                         int moved = FluidUtil.tryFluidTransfer(packHandler, itemHandler, Integer.MAX_VALUE, true)
                                 .getAmount();
                         return moved > 0 ? new FluidActionResult(itemHandler.getContainer()) :
