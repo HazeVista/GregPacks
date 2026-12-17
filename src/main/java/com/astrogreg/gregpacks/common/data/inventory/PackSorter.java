@@ -35,8 +35,11 @@ public final class PackSorter {
 
     public static boolean sort(OmniPackInventory inv, Mode mode) {
         int[] slots = new int[inv.getContainerSize()];
-        for (int i = 0; i < slots.length; i++) slots[i] = i;
-        return sortSlots(inv, slots, mode);
+        int count = 0;
+        for (int i = 0; i < slots.length; i++) {
+            if (!inv.isSlotLocked(i)) slots[count++] = i;
+        }
+        return sortSlots(inv, java.util.Arrays.copyOf(slots, count), mode);
     }
 
     // sorts the main 27 inventory slots

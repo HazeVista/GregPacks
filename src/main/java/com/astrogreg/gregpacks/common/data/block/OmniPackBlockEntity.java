@@ -24,16 +24,17 @@ import net.minecraftforge.energy.IEnergyStorage;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.wrapper.InvWrapper;
 
 import com.astrogreg.gregpacks.common.data.config.helpers.ChargingConfigHelper;
 import com.astrogreg.gregpacks.common.data.energy.OmniPackCharger;
 import com.astrogreg.gregpacks.common.data.energy.OmniPackGTEnergyContainer;
 import com.astrogreg.gregpacks.common.data.fluid.FluidNBTHelper;
 import com.astrogreg.gregpacks.common.data.fluid.OmniPackFluidStorage;
+import com.astrogreg.gregpacks.common.data.inventory.LockAwareItemHandler;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 import com.astrogreg.gregpacks.common.data.inventory.PackNbtBudget;
+import com.astrogreg.gregpacks.common.data.inventory.PackSlotLocks;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.PlacedPackEffects;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
@@ -53,6 +54,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     private OmniPackInventory chargingInventory = new OmniPackInventory(OmniPackCharger.MAX_SLOTS);
     private OmniPackInventory toolbeltInventory = new OmniPackInventory(ToolbeltHelper.SLOTS);
     private OmniPackInventory stoneCutterInventory = new OmniPackInventory(1);
+    private final PackSlotLocks slotLocks = new PackSlotLocks();
     private FluidStack fluid = FluidStack.EMPTY;
     private long storedEU = 0L;
     private final PlacedPackEffects effectsCache;
@@ -158,11 +160,12 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
 
     private void refreshItemCap() {
         if (itemCap != null) itemCap.invalidate();
-        itemCap = LazyOptional.of(() -> new InvWrapper(packInventory));
+        itemCap = LazyOptional.of(() -> new LockAwareItemHandler(packInventory));
     }
 
     private void bindOversize(OmniPackInventory inv) {
         inv.setOversizeAllowed(this::oversizeInstalled);
+        inv.bindLocks(slotLocks);
     }
 
     private boolean oversizeInstalled() {
@@ -249,6 +252,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
         OmniPackInventory upgrades = OmniPackInventory.fromUpgradeItem(stack, tier.defaultMaxUpgrades);
         UpgradeEffects effects = new UpgradeEffects(tier, upgrades);
 
+        slotLocks.loadFromStack(stack);
         this.packInventory = OmniPackInventory.fromItem(stack, effects.totalSlots);
         this.upgradeInventory = upgrades;
         bindOversize(this.packInventory);
@@ -266,6 +270,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     public ItemStack toItemStack() {
         ItemStack stack = new ItemStack(GregPacksBlocks.getItemForTier(tier));
         packInventory.saveToItem(stack);
+        slotLocks.saveToStack(stack);
         upgradeInventory.saveUpgradesToItem(stack);
         chargingInventory.saveChargingToItem(stack);
         toolbeltInventory.saveToolbeltToItem(stack);
@@ -302,6 +307,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     public void saveAdditional(CompoundTag tag) {
         super.saveAdditional(tag);
         tag.put("Items", packInventory.serializeToTag());
+        slotLocks.saveTo(tag);
         tag.put("Upgrades", upgradeInventory.serializeToTag());
         tag.put("ChargingItems", chargingInventory.serializeToTag());
         tag.put("ToolbeltItems", toolbeltInventory.serializeToTag());
@@ -313,6 +319,7 @@ public class OmniPackBlockEntity extends BlockEntity implements MenuProvider {
     @Override
     public void load(CompoundTag tag) {
         super.load(tag);
+        slotLocks.loadFrom(tag);
         upgradeInventory.deserializeFromTag(tag.getList("Upgrades", 10));
         int expectedSlots = new UpgradeEffects(tier, upgradeInventory).totalSlots;
         if (expectedSlots != packInventory.getContainerSize()) {

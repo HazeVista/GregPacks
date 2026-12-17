@@ -25,7 +25,8 @@ public final class PacketGuards {
         TOP_UP(2),
         JETPACK(2),
         BELT_RETURN(2),
-        SORT(4);
+        SORT(4),
+        SLOT_LOCK(2);
 
         private final int ticks;
 

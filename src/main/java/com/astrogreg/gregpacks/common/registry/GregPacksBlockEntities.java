@@ -1,12 +1,12 @@
 package com.astrogreg.gregpacks.common.registry;
 
-import com.astrogreg.gregpacks.common.data.block.GregPacksBlocks;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 import com.astrogreg.gregpacks.GregPacks;
+import com.astrogreg.gregpacks.common.data.block.GregPacksBlocks;
 import com.astrogreg.gregpacks.common.data.block.OmniPackBlockEntity;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 

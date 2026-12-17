@@ -23,6 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import com.astrogreg.gregpacks.common.data.block.OmniPackBlock;
@@ -47,11 +48,14 @@ import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
 import com.astrogreg.gregpacks.common.data.util.helpers.CraftingToolHelper;
 import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.common.registry.GregPacksMenus;
+import com.astrogreg.gregpacks.network.GregPacksNetwork;
 import com.astrogreg.gregpacks.network.server.SPacketFluidSync;
+import com.astrogreg.gregpacks.network.server.SPacketSlotLocks;
 
 import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import javax.annotation.Nullable;
@@ -214,7 +218,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return !PackTags.isPackBlocked(stack, hasOversize()) && super.mayPlace(stack) &&
-                            nbtFits(packInventory, idx, stack);
+                            packInventory.lockAllows(idx, stack) && nbtFits(packInventory, idx, stack);
                 }
             });
         }
@@ -948,7 +952,14 @@ public class OmniPackMenu extends AbstractContainerMenu {
     @Override
     protected boolean moveItemStackTo(ItemStack stack, int startIndex, int endIndex, boolean reverseDirection) {
         if (PackTags.isPackBlocked(stack, hasOversize()) && startIndex < packSlots && endIndex > 0) return false;
-        return super.moveItemStackTo(stack, startIndex, endIndex, reverseDirection);
+
+        // slots locked to this item fill before any other pack slot
+        boolean movedToLocked = false;
+        if (startIndex == 0 && endIndex == packSlots && !reverseDirection && !stack.isEmpty()) {
+            movedToLocked = packInventory.insertIntoLockedFirst(stack, !internalMove) > 0;
+            if (stack.isEmpty()) return true;
+        }
+        return super.moveItemStackTo(stack, startIndex, endIndex, reverseDirection) || movedToLocked;
     }
 
     @Override
@@ -1185,6 +1196,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
             craftData.set(0, isReplaceItemsOn() ? 1 : 0);
             craftData.set(1, isReplaceStoneOn() ? 1 : 0);
             keepPackSlotQuiet();
+            syncSlotLocks();
         }
         UpgradeEffects effects = serverPlayer != null ? new UpgradeEffects(tier, upgradeInventory) : null;
         syncFluidData(effects);
@@ -1487,6 +1499,7 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
     private ItemStack insertIntoPack(ItemStack stack) {
         int limit = packInventory.getMaxStackSize();
+        packInventory.insertIntoLockedFirst(stack, true);
         for (int j = 0; j < packInventory.getContainerSize() && !stack.isEmpty(); j++) {
             ItemStack s = packInventory.getItem(j);
             if (s.isEmpty() || !ItemStack.isSameItemSameTags(s, stack)) continue;
@@ -1617,6 +1630,79 @@ public class OmniPackMenu extends AbstractContainerMenu {
 
     public OmniPackInventory getPackInventory() {
         return packInventory;
+    }
+
+    // Slot locks
+    public static final int SLOT_LOCK_SET = 0;
+    public static final int SLOT_LOCK_CLEAR = 1;
+    private int sentSlotLockVersion = -1;
+
+    public PackSlotLocks getSlotLocks() {
+        PackSlotLocks locks = packInventory.getLocks();
+        if (locks == null) {
+            locks = new PackSlotLocks();
+            packInventory.bindLocks(locks);
+        }
+        return locks;
+    }
+
+    public void setClientSlotLocks(Map<Integer, String> entries) {
+        getSlotLocks().replaceAll(entries);
+    }
+
+    public void applySlotLock(Player player, int slot, int action) {
+        if (!PackSlotLocks.enabled() || slot < 0 || slot >= packSlots) return;
+        PackSlotLocks locks = getSlotLocks();
+
+        if (action == SLOT_LOCK_CLEAR) {
+            String old = locks.remove(slot);
+            if (old != null) slotLocksChanged(-PackSlotLocks.entrySize(old));
+            return;
+        }
+        if (action != SLOT_LOCK_SET) return;
+
+        ItemStack source = packInventory.getItem(slot);
+        if (source.isEmpty()) source = getCarried();
+        if (source.isEmpty()) return;
+        if (PackTags.isPackBlocked(source, hasOversize())) {
+            player.displayClientMessage(Component.translatable("message.gregpacks.slot_lock_blocked"), true);
+            return;
+        }
+        ResourceLocation key = ForgeRegistries.ITEMS.getKey(source.getItem());
+        if (key == null) return;
+
+        String id = key.toString();
+        String old = locks.get(slot);
+        if (id.equals(old)) return;
+        if (old == null && locks.size() >= PackSlotLocks.HARD_CAP) return;
+        long delta = (long) PackSlotLocks.entrySize(id) - (old == null ? 0 : PackSlotLocks.entrySize(old));
+        if (delta > 0 && !packInventory.fitsExtraNbt(delta)) {
+            PackNbtBudget.notifyFull(player);
+            return;
+        }
+        locks.put(slot, id);
+        slotLocksChanged(delta);
+    }
+
+    private void slotLocksChanged(long nbtDelta) {
+        packInventory.noteExtraNbt(nbtDelta);
+        if (sourceBlockEntity != null) {
+            sourceBlockEntity.setChanged();
+            return;
+        }
+        ItemStack stack = getActiveStack();
+        if (stack.isEmpty()) return;
+        getSlotLocks().saveToStack(stack);
+        if (serverPlayer != null) serverPlayer.getInventory().setChanged();
+    }
+
+    // sends the list when it changed since the last send, so it also reaches a second viewer of a placed pack
+    private void syncSlotLocks() {
+        PackSlotLocks locks = getSlotLocks();
+        if (locks.version() == sentSlotLockVersion) return;
+        sentSlotLockVersion = locks.version();
+        GregPacksNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> serverPlayer),
+                new SPacketSlotLocks(containerId, PackSlotLocks.copyOf(locks)));
     }
 
     public OmniPackInventory getUpgradeInventory() {

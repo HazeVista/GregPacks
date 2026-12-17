@@ -7,10 +7,10 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import com.astrogreg.gregpacks.common.data.block.GregPacksBlocks;
 import com.astrogreg.gregpacks.common.data.config.DisabledModules;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackScreen;
 import com.astrogreg.gregpacks.common.data.util.GridMenus;
-import com.astrogreg.gregpacks.common.data.block.GregPacksBlocks;
 import com.astrogreg.gregpacks.common.registry.GregPacksMenus;
 import com.mojang.logging.LogUtils;
 import dev.emi.emi.api.EmiEntrypoint;

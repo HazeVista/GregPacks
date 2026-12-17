@@ -31,6 +31,10 @@ public class GregPacksLangHandler {
         provider.add("container.gregpacks.sort.mode.default", "Mod ID");
         provider.add("container.gregpacks.sort.mode.name", "Name");
         provider.add("container.gregpacks.sort.mode.count", "Quantity");
+        provider.add("container.gregpacks.slot_lock.title", "Slot Locking");
+        provider.add("container.gregpacks.slot_lock.tooltip.1", "§7Click a pack slot to lock it to the item in it");
+        provider.add("container.gregpacks.slot_lock.tooltip.2", "§7Click again to unlock the slot.");
+        provider.add("container.gregpacks.slot_lock.locked_to", "Locked to %s");
         provider.add("container.gregpacks.tab.charging", "Charging");
         provider.add("container.gregpacks.charging.per_item", "Charging Speed:");
         provider.add("container.gregpacks.charging.rate", "§e%s§r EU/t");
@@ -170,6 +174,7 @@ public class GregPacksLangHandler {
         provider.add("message.gregpacks.pack_equipped", "Omnipack equipped to your back slot");
         provider.add("message.gregpacks.toolbelt_blocked", "\u00a7cItem blacklisted from toolbelt");
         provider.add("message.gregpacks.tools_returned", "Tools returned to Toolbelt Module");
+        provider.add("message.gregpacks.slot_lock_blocked", "§cThis item can't be locked to a slot");
 
         // Creative Tab
         provider.add("itemGroup.gregpacks.main", "GregPacks");
@@ -181,6 +186,20 @@ public class GregPacksLangHandler {
         provider.add("key.gregpacks.toolbelt", "Toolbelt Radial Menu");
         provider.add("key.gregpacks.toggle_jetpack", "Toggle Jetpack");
         provider.add("key.gregpacks.sort_pack", "Sort OmniPack Contents");
+        provider.add("key.gregpacks.slot_lock", "Lock/Unlock Hovered Slot");
+        provider.add("key.gregpacks.open_settings", "Open GregPacks Settings");
+
+        // client settings screen
+        provider.add("config.gregpacks.title", "GregPacks Settings");
+        provider.add("config.gregpacks.jetpack_particles", "Jetpack Particles");
+        provider.add("config.gregpacks.jetpack_volume", "Jetpack Volume");
+        provider.add("config.gregpacks.pack_rows", "Pack Rows");
+        provider.add("config.gregpacks.flip_sides", "Flip Side Buttons");
+        provider.add("config.gregpacks.scroll_moves_items", "Scroll Moves Items");
+        provider.add("config.gregpacks.particles.low", "Low");
+        provider.add("config.gregpacks.particles.normal", "Normal");
+        provider.add("config.gregpacks.pack_rows.auto", "Auto");
+        provider.add("config.gregpacks.tooltip.next_open", "§7Changes apply next time an OmniPack is opened.");
 
         // Jade
         provider.add("gregpacks.jade.energy", "Energy: %s / %s EU");

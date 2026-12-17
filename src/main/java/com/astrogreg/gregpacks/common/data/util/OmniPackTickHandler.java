@@ -327,6 +327,9 @@ public class OmniPackTickHandler {
         int size = inv.getContainerSize();
         int max = inv.getMaxStackSize();
 
+        // slots locked to this item fill first
+        inv.insertIntoLockedFirst(stack, true);
+
         for (int i = 0; i < size && !stack.isEmpty(); i++) {
             ItemStack slot = inv.getItem(i);
             if (slot.isEmpty() || !ItemHandlerHelper.canItemStacksStack(stack, slot)) continue;

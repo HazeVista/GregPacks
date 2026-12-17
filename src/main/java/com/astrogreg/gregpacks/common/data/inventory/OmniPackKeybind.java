@@ -66,10 +66,18 @@ public class OmniPackKeybind {
             GLFW.GLFW_KEY_S,
             "key.categories.gregpacks");
 
+    public static final KeyMapping LOCK_SLOT = new KeyMapping(
+            "key.gregpacks.slot_lock",
+            OMNIPACK_SCREEN,
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_L,
+            "key.categories.gregpacks");
+
     public static void register(RegisterKeyMappingsEvent event) {
         event.register(OPEN_PACK);
         event.register(TOGGLE_JETPACK);
         event.register(SORT_PACK);
+        event.register(LOCK_SLOT);
     }
 
     @SubscribeEvent

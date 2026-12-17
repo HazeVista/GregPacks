@@ -35,20 +35,25 @@ import com.astrogreg.gregpacks.common.data.config.helpers.VoidConfigHelper;
 import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 import com.astrogreg.gregpacks.integration.SearchFocus;
 import com.astrogreg.gregpacks.network.CPacketFluidInteract;
+import com.astrogreg.gregpacks.network.CPacketSlotLock;
 import com.astrogreg.gregpacks.network.CPacketSortPack;
 import com.astrogreg.gregpacks.network.CPacketStoneCutter;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
 import com.astrogreg.gregpacks.network.config.*;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+@SuppressWarnings("all")
 public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
 
     private static final int C_BG = 0xFFC6C6C6;
@@ -189,6 +194,14 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     private int pressedButton = -1;
     private long pressedUntil = 0;
 
+    // Slot locking, lock mode is a toggle that resets whenever the pack is opened
+    private boolean lockMode;
+    private boolean lockIconPresent;
+    private int lockIconW = LOCK_ICON_DRAW;
+    private int lockIconH = LOCK_ICON_DRAW;
+    private final Map<Integer, ItemStack> ghostStacks = new HashMap<>();
+    private int ghostVersion = -1;
+
     private final int packRows;
     private int visibleRows;
     private int packGridBottom;
@@ -210,9 +223,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         computeSize(Minecraft.getInstance().getWindow().getGuiScaledHeight());
         scrollbar = new OmniPackScrollbar(visibleRows * SLOT_S, SLOT_S,
                 () -> Math.max(0, packRows - visibleRows) * SLOT_S, px -> {
-                    scrollPx = px;
-                    applyMainLayout();
-                });
+            scrollPx = px;
+            applyMainLayout();
+        });
     }
 
     private void computeSize(int screenHeight) {
@@ -247,6 +260,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         for (Panel p : Panel.values()) {
             iconPresent.put(p, Minecraft.getInstance().getResourceManager().getResource(p.icon).isPresent());
         }
+        loadLockIcon();
 
         railButtons.clear();
         for (Panel p : Panel.values()) {
@@ -603,9 +617,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (laidOut != Panel.STONECUTTING) return;
         if (inRect(mx, my, panelX + UP_PAD, panelY + STONE_TOGGLE_Y, panelW - UP_PAD * 2, CRAFT_TOGGLE_H)) {
             g.renderTooltip(font, List.of(
-                    Component.literal("Replace Items"),
-                    Component.literal("\u00a77When the input stack runs out, it is refilled"),
-                    Component.literal("\u00a77with the same item from the pack's item slots.")),
+                            Component.literal("Replace Items"),
+                            Component.literal("\u00a77When the input stack runs out, it is refilled"),
+                            Component.literal("\u00a77with the same item from the pack's item slots.")),
                     Optional.empty(), mx, my);
             return;
         }
@@ -868,6 +882,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         renderFeedingTooltip(g, mx, my);
         renderStoneCutterTooltip(g, mx, my);
         renderSortTooltip(g, mx, my);
+        renderLockTooltips(g, mx, my);
     }
 
     @Override
@@ -896,8 +911,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             if (s.isVisible()) slotInset(g, x + s.x - 1, y + s.y - 1);
         }
 
+        renderLockGhosts(g);
         scrollbar.render(g);
         renderWideButton(g, sortBtnX(), sortBtnY(), SORT_BTN_W, sortModeLabel(sortMode()), C_TEXT, SORT_BTN_ID);
+        renderLockButton(g);
     }
 
     @Override
@@ -907,6 +924,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         int invLabelY = packGridBottom + (LABEL_H - font.lineHeight) / 2;
         g.drawString(font, Component.translatable("container.inventory"), PAD, invLabelY, C_TEXT, false);
         renderPartialPackRows(g);
+        renderLockMarks(g);
     }
 
     // Pack grid
@@ -1043,10 +1061,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (laidOut != Panel.CRAFTING) return;
         if (!inRect(mx, my, panelX + UP_PAD, panelY + CRAFT_TOGGLE_Y, panelW - UP_PAD * 2, CRAFT_TOGGLE_H)) return;
         g.renderTooltip(font, List.of(
-                Component.literal("Replace Items"),
-                Component.literal("\u00a77When a crafting tool breaks, the same item (or"),
-                Component.literal("\u00a77another tool of the same type) is taken from"),
-                Component.literal("\u00a77the pack's item slots and put back in the grid.")),
+                        Component.literal("Replace Items"),
+                        Component.literal("\u00a77When a crafting tool breaks, the same item (or"),
+                        Component.literal("\u00a77another tool of the same type) is taken from"),
+                        Component.literal("\u00a77the pack's item slots and put back in the grid.")),
                 Optional.empty(), mx, my);
     }
 
@@ -1054,7 +1072,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         g.drawString(font, Component.translatable("container.gregpacks.charging.per_item"),
                 panelX + UP_PAD, panelY + 5, C_TEXT, false);
         g.drawString(font, Component.translatable("container.gregpacks.charging.rate",
-                String.format(java.util.Locale.ROOT, "%,d", menu.getSyncedChargeRate())),
+                        String.format(java.util.Locale.ROOT, "%,d", menu.getSyncedChargeRate())),
                 panelX + UP_PAD, panelY + 16, C_TEXT, false);
 
         int start = menu.getChargingSlotStart();
@@ -1170,11 +1188,11 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (laidOut != Panel.MAGNET) return;
         if (inRuleArea(mx, my)) {
             g.renderTooltip(font, List.of(
-                    Component.translatable("container.gregpacks.void.rules.help.title"),
-                    Component.translatable("container.gregpacks.void.rules.help.case"),
-                    Component.translatable("container.gregpacks.void.rules.help.item"),
-                    Component.translatable("container.gregpacks.void.rules.help.tag"),
-                    Component.translatable("container.gregpacks.void.rules.help.full")),
+                            Component.translatable("container.gregpacks.void.rules.help.title"),
+                            Component.translatable("container.gregpacks.void.rules.help.case"),
+                            Component.translatable("container.gregpacks.void.rules.help.item"),
+                            Component.translatable("container.gregpacks.void.rules.help.tag"),
+                            Component.translatable("container.gregpacks.void.rules.help.full")),
                     Optional.empty(), mx, my);
             return;
         }
@@ -1229,13 +1247,13 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         ItemStack f = FeedingConfigHelper.getPriorityItem(getFeedingModule());
         if (f.isEmpty()) {
             g.renderTooltip(font, List.of(
-                    Component.translatable("container.gregpacks.feeding.tooltip.priority"),
-                    Component.translatable("container.gregpacks.void.tooltip.add")),
+                            Component.translatable("container.gregpacks.feeding.tooltip.priority"),
+                            Component.translatable("container.gregpacks.void.tooltip.add")),
                     Optional.empty(), mx, my);
         } else {
             g.renderTooltip(font, List.of(
-                    f.getHoverName(),
-                    Component.translatable("container.gregpacks.void.tooltip.clear")),
+                            f.getHoverName(),
+                            Component.translatable("container.gregpacks.void.tooltip.clear")),
                     Optional.empty(), mx, my);
         }
     }
@@ -1311,8 +1329,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         }
         if (menu.hasVoid2() && inRect(mx, my, px + pw - UP_PAD - VOID_MODE_W, py + 22, VOID_MODE_W, MAGNET_BTN_H)) {
             g.renderTooltip(font, List.of(
-                    Component.translatable("container.gregpacks.void.tooltip.normal"),
-                    Component.translatable("container.gregpacks.void.tooltip.inverse")),
+                            Component.translatable("container.gregpacks.void.tooltip.normal"),
+                            Component.translatable("container.gregpacks.void.tooltip.inverse")),
                     Optional.empty(), mx, my);
             return;
         }
@@ -1320,12 +1338,12 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         // short regex help over the label and the rule fields
         if (inRuleArea(mx, my)) {
             g.renderTooltip(font, List.of(
-                    Component.translatable("container.gregpacks.void.rules.help.title"),
-                    Component.translatable("container.gregpacks.void.rules.help.case"),
-                    Component.translatable("container.gregpacks.void.rules.help.item"),
-                    Component.translatable("container.gregpacks.void.rules.help.tag"),
-                    Component.translatable("container.gregpacks.void.rules.help.full"),
-                    Component.translatable("container.gregpacks.void.rules.help.union")),
+                            Component.translatable("container.gregpacks.void.rules.help.title"),
+                            Component.translatable("container.gregpacks.void.rules.help.case"),
+                            Component.translatable("container.gregpacks.void.rules.help.item"),
+                            Component.translatable("container.gregpacks.void.rules.help.tag"),
+                            Component.translatable("container.gregpacks.void.rules.help.full"),
+                            Component.translatable("container.gregpacks.void.rules.help.union")),
                     Optional.empty(), mx, my);
             return;
         }
@@ -1385,13 +1403,13 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (laidOut != Panel.TOOLBELT) return;
         if (inRect(mx, my, tbBtnX(), tbBtnY(0), TB_BTN_W, MAGNET_BTN_H)) {
             g.renderTooltip(font, List.of(
-                    Component.translatable("container.gregpacks.toolbelt.tooltip.auto_replace.1"),
-                    Component.translatable("container.gregpacks.toolbelt.tooltip.auto_replace.2")),
+                            Component.translatable("container.gregpacks.toolbelt.tooltip.auto_replace.1"),
+                            Component.translatable("container.gregpacks.toolbelt.tooltip.auto_replace.2")),
                     Optional.empty(), mx, my);
         } else if (swapRowVisible() && inRect(mx, my, tbBtnX(), tbBtnY(1), TB_BTN_W, MAGNET_BTN_H)) {
             g.renderTooltip(font, List.of(
-                    Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.1"),
-                    Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.2")),
+                            Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.1"),
+                            Component.translatable("container.gregpacks.toolbelt.tooltip.auto_swap.2")),
                     Optional.empty(), mx, my);
         }
     }
@@ -1464,9 +1482,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             Fluid fl = menu.getSyncedFluid();
             String nm = fl != null ? fl.getFluidType().getDescription().getString() : "Empty";
             g.renderTooltip(font, List.of(
-                    Component.literal("§bFluid: " + nm),
-                    Component.literal(amt + " / " + cap + " mB"),
-                    Component.literal("§7Left-click to fill, Right-click to drain")),
+                            Component.literal("§bFluid: " + nm),
+                            Component.literal(amt + " / " + cap + " mB"),
+                            Component.literal("§7Left-click to fill, Right-click to drain")),
                     Optional.empty(), mx, my);
         }
 
@@ -1482,8 +1500,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         tankGlass(g, ex, ty);
         if (inRect(mx, my, ex, ty, TANK_W, TANK_H)) {
             g.renderTooltip(font, List.of(
-                    Component.literal("§6Energy (EU)"),
-                    Component.literal(eu + " / " + euMax + " EU")),
+                            Component.literal("§6Energy (EU)"),
+                            Component.literal(eu + " / " + euMax + " EU")),
                     Optional.empty(), mx, my);
         }
     }
@@ -1527,6 +1545,11 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (OmniPackKeybind.SORT_PACK.isActiveAndMatches(InputConstants.getKey(keyCode, scanCode)) &&
                 !SearchFocus.anyFocused()) {
             sendSort();
+            return true;
+        }
+        if (lockButtonVisible() &&
+                OmniPackKeybind.LOCK_SLOT.isActiveAndMatches(InputConstants.getKey(keyCode, scanCode)) &&
+                !SearchFocus.anyFocused() && toggleSlotLock()) {
             return true;
         }
         if (closeKeyArmed && OmniPackKeybind.OPEN_PACK.matches(keyCode, scanCode) && !SearchFocus.anyFocused()) {
@@ -1588,6 +1611,17 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     @Override
     public boolean mouseClicked(double mx, double my, int btn) {
         if (scrollbar.mouseClicked(mx, my, btn)) return true;
+        if (btn == 1 && lockModeOn()) {
+            lockMode = false;
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            return true;
+        }
+        if (btn == 0 && lockButtonVisible() && inRect(mx, my, lockBtnX(), lockBtnY(), LOCK_BTN_W, MAGNET_BTN_H)) {
+            lockMode = !lockMode;
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            return true;
+        }
+        if (lockClick(btn)) return true;
 
         if (btn == 2 && overPackArea(mx, my)) {
             sendSort();
@@ -1717,10 +1751,10 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
                 return true;
             } else if (menu.hasVoid2() &&
                     inRect(mx, my, px + pw - UP_PAD - VOID_MODE_W, py + 22, VOID_MODE_W, MAGNET_BTN_H)) {
-                        clearRuleFocus();
-                        sendVoid(CPacketVoidConfig.TOGGLE_INVERSE, 0, 9);
-                        return true;
-                    }
+                clearRuleFocus();
+                sendVoid(CPacketVoidConfig.TOGGLE_INVERSE, 0, 9);
+                return true;
+            }
             int slot = voidSlotAt(mx, my);
             if (slot >= 0) {
                 clearRuleFocus();
@@ -1748,6 +1782,178 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         }
 
         return super.mouseClicked(mx, my, btn);
+    }
+
+    // slot locking
+    private static final int LOCK_MARK_DRAW = 8;
+    private static final double LOCK_GHOST_OPACITY = 0.35D;
+    private static final int LOCK_BTN_W = 12;
+    private static final int LOCK_ICON_DRAW = 8;
+    private static final int LOCK_ON_TINT = 0x50000000;
+    private static final ResourceLocation LOCK_ICON = new ResourceLocation(GregPacks.MOD_ID,
+            "textures/gui/icons/slot_lock.png");
+
+    private boolean lockButtonVisible() {
+        return PackSlotLocks.enabled();
+    }
+
+    private boolean lockModeOn() {
+        return lockMode && lockButtonVisible();
+    }
+
+    private int railRows() {
+        return visiblePanels().size();
+    }
+
+    private boolean isPackSlot(Slot slot) {
+        return slot != null && slot.container == menu.getPackInventory() && slot.index >= 0 &&
+                slot.index < menu.getPackSlots();
+    }
+
+    private boolean lockClick(int btn) {
+        if (!lockModeOn() || btn != 0) return false;
+        return toggleSlotLock();
+    }
+
+    // locks/unlocks the slot the mouse is hovering over
+    private boolean toggleSlotLock() {
+        Slot slot = hoveredSlot;
+        if (!isPackSlot(slot) || !slot.isActive()) return false;
+
+        boolean locked = menu.getSlotLocks().get(slot.index) != null;
+        if (!locked && !slot.hasItem() && menu.getCarried().isEmpty()) return true;
+
+        GregPacksNetwork.CHANNEL.sendToServer(new CPacketSlotLock(slot.index,
+                locked ? CPacketSlotLock.ACTION_UNLOCK : CPacketSlotLock.ACTION_LOCK));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        return true;
+    }
+
+    private Slot lockedTarget(ItemStack stack) {
+        for (int i : menu.getSlotLocks().slotsFor(stack.getItem(), menu.getPackSlots())) {
+            Slot s = menu.slots.get(i);
+            if (!s.mayPlace(stack)) continue;
+            ItemStack there = s.getItem();
+            if (there.isEmpty() || (ItemStack.isSameItemSameTags(there, stack) &&
+                    there.getCount() < Math.min(s.getMaxStackSize(stack), there.getMaxStackSize()))) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    private ItemStack ghostFor(int slot) {
+        PackSlotLocks locks = menu.getSlotLocks();
+        if (ghostVersion != locks.version()) {
+            ghostStacks.clear();
+            ghostVersion = locks.version();
+        }
+        ItemStack cached = ghostStacks.get(slot);
+        if (cached == null) {
+            var item = locks.itemFor(slot);
+            cached = item == null ? ItemStack.EMPTY : new ItemStack(item);
+            ghostStacks.put(slot, cached);
+        }
+        return cached;
+    }
+
+    private int lockBtnX() {
+        return sortBtnX() - BTN_GAP - LOCK_BTN_W;
+    }
+
+    private int lockBtnY() {
+        return sortBtnY();
+    }
+
+    private void loadLockIcon() {
+        lockIconW = LOCK_ICON_DRAW;
+        lockIconH = LOCK_ICON_DRAW;
+        var res = Minecraft.getInstance().getResourceManager().getResource(LOCK_ICON);
+        lockIconPresent = res.isPresent();
+        if (!lockIconPresent) return;
+        try (var in = res.get().open(); NativeImage img = NativeImage.read(in)) {
+            lockIconW = Math.max(1, img.getWidth());
+            lockIconH = Math.max(1, img.getHeight());
+        } catch (IOException | RuntimeException e) {
+            lockIconPresent = false;
+        }
+    }
+
+    private void renderLockButton(GuiGraphics g) {
+        if (!lockButtonVisible()) return;
+        boolean on = lockModeOn();
+        int x = lockBtnX(), y = lockBtnY();
+        g.fill(x, y, x + LOCK_BTN_W, y + MAGNET_BTN_H, C_BG);
+        raised(g, x, y, LOCK_BTN_W, MAGNET_BTN_H);
+
+        if (lockIconPresent) {
+            g.blit(LOCK_ICON, x + (LOCK_BTN_W - LOCK_ICON_DRAW) / 2, y + (MAGNET_BTN_H - LOCK_ICON_DRAW) / 2,
+                    LOCK_ICON_DRAW, LOCK_ICON_DRAW, 0, 0, lockIconW, lockIconH, lockIconW, lockIconH);
+        }
+        // lock mode on darkens the button like an active rail button
+        if (on) g.fill(x + 2, y + 2, x + LOCK_BTN_W - 2, y + MAGNET_BTN_H - 2, LOCK_ON_TINT);
+    }
+
+    // empty locked slots show their item faded, drawn in renderBg so real items and the carried item cover it
+    private void renderLockGhosts(GuiGraphics g) {
+        PackSlotLocks locks = menu.getSlotLocks();
+        if (!PackSlotLocks.enabled() || locks.isEmpty()) return;
+
+        int alpha = (int) Math.round((1.0D - LOCK_GHOST_OPACITY) * 255.0D);
+        int cover = (Math.max(0, Math.min(255, alpha)) << 24) | (C_SLOT & 0xFFFFFF);
+        int packSlots = menu.getPackSlots();
+        for (int i : locks.entries().keySet()) {
+            if (i >= packSlots) break;
+            HideableSlot s = menu.getHideableSlot(i);
+            if (!s.isVisible() || s.hasItem()) continue;
+            ItemStack ghost = ghostFor(i);
+            if (ghost.isEmpty()) continue;
+
+            int x = leftPos + s.x, y = topPos + s.y;
+            g.renderItem(ghost, x, y);
+            g.pose().pushPose();
+            g.pose().translate(0.0F, 0.0F, 200.0F);
+            g.fill(x, y, x + 16, y + 16, cover);
+            g.pose().popPose();
+        }
+    }
+
+    // drawn after the slot items and before the carried item
+    private void renderLockMarks(GuiGraphics g) {
+        PackSlotLocks locks = menu.getSlotLocks();
+        if (!PackSlotLocks.enabled() || locks.isEmpty()) return;
+
+        if (!lockIconPresent) return;
+
+        int packSlots = menu.getPackSlots();
+        RenderSystem.disableDepthTest();
+        RenderSystem.enableBlend();
+        for (int i : locks.entries().keySet()) {
+            if (i >= packSlots) break;
+            HideableSlot s = menu.getHideableSlot(i);
+            if (!s.isVisible()) continue;
+            g.blit(LOCK_ICON, s.x, s.y, LOCK_MARK_DRAW, LOCK_MARK_DRAW, 0, 0, lockIconW, lockIconH,
+                    lockIconW, lockIconH);
+        }
+        RenderSystem.disableBlend();
+    }
+
+    private void renderLockTooltips(GuiGraphics g, int mx, int my) {
+        if (lockButtonVisible() && inRect(mx, my, lockBtnX(), lockBtnY(), LOCK_BTN_W, MAGNET_BTN_H)) {
+            g.renderTooltip(font, List.of(
+                    Component.translatable("container.gregpacks.slot_lock.title"),
+                    Component.translatable("container.gregpacks.slot_lock.tooltip.1"),
+                    Component.translatable("container.gregpacks.slot_lock.tooltip.2")), Optional.empty(), mx, my);
+            return;
+        }
+
+        Slot slot = hoveredSlot;
+        if (!PackSlotLocks.enabled() || !isPackSlot(slot) || !slot.isActive() || slot.hasItem()) return;
+        String id = menu.getSlotLocks().get(slot.index);
+        if (id == null) return;
+        ItemStack ghost = ghostFor(slot.index);
+        Component name = ghost.isEmpty() ? Component.literal(id) : ghost.getHoverName();
+        g.renderTooltip(font, Component.translatable("container.gregpacks.slot_lock.locked_to", name), mx, my);
     }
 
     // Sort button
@@ -1845,6 +2051,8 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
 
     @Override
     protected void slotClicked(Slot slot, int slotId, int mouseButton, ClickType type) {
+        // lock mode never moves items, whatever the click or key
+        if (lockModeOn() && isPackSlot(slot)) return;
         if (slot != null && slot.hasItem() && !slot.mayPickup(minecraft.player)) {
             int blocking = menu.getFirstBlockingPackSlot(slotId);
             if (blocking >= 0) scrollToPackSlot(blocking);
@@ -1854,7 +2062,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
     }
 
     private boolean wheelMoveItems() {
-        if (!GregPacksClientConfig.SCROLL_MOVES_ITEMS.get()) return false;
+        if (!GregPacksClientConfig.SCROLL_MOVES_ITEMS.get() || lockModeOn()) return false;
         Slot hovered = hoveredSlot;
         if (hovered == null || !hovered.hasItem() || !menu.getCarried().isEmpty()) return false;
         boolean inPack = hovered.container == menu.getPackInventory();
@@ -1893,7 +2101,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         ItemStack stack = source.getItem();
         Slot target = null;
         Slot empty = null;
-        for (Slot s : menu.slots) {
+        // a slot locked to this item fills first
+        if (!fromPack) target = lockedTarget(stack);
+        for (Slot s : target != null ? List.<Slot>of() : menu.slots) {
             boolean wanted = fromPack ? s.container == minecraft.player.getInventory() && s.isActive() :
                     s.container == menu.getPackInventory();
             if (!wanted || !s.mayPlace(stack)) continue;
@@ -1902,9 +2112,9 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
                 if (empty == null) empty = s;
             } else if (ItemStack.isSameItemSameTags(there, stack) &&
                     there.getCount() < Math.min(s.getMaxStackSize(stack), there.getMaxStackSize())) {
-                        target = s;
-                        break;
-                    }
+                target = s;
+                break;
+            }
         }
         if (target == null) target = empty;
         if (target == null) return;
@@ -1914,7 +2124,6 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (!menu.getCarried().isEmpty()) super.slotClicked(source, source.index, 0, ClickType.PICKUP);
     }
 
-    // Shift-click puts an item into the open panel's slots first, when the slot accepts it
     private boolean quickMoveToOpenModule(Slot source) {
         if (!source.hasItem() || !menu.getCarried().isEmpty() || !source.mayPickup(minecraft.player)) return false;
         if (source.container != menu.getPackInventory() && source.container != minecraft.player.getInventory())
@@ -1976,7 +2185,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
             areas.add(new Rect2i(leftPos + imageWidth - 1, topPos + PAD + 10 - OmniPackScrollbar.EDGE,
                     OmniPackScrollbar.TAB_W + 1, visibleRows * SLOT_S + OmniPackScrollbar.EDGE * 2));
         }
-        int railH = visiblePanels().size() * (BTN + BTN_GAP);
+        int railH = railRows() * (BTN + BTN_GAP);
         areas.add(new Rect2i(railX, topPos, BTN, railH));
         if (laidOut != null) areas.add(new Rect2i(panelX, panelY, panelW + 1, panelH + 1));
         exclusionCache = List.copyOf(areas);
@@ -1988,7 +2197,7 @@ public class OmniPackScreen extends AbstractContainerScreen<OmniPackMenu> {
         if (hasTanks() && inRect(mx, my, tankX(), topPos, TANK_MODULE_W, TANK_MODULE_H)) return false;
         if (scrollbar.isOverTab(mx, my)) return false;
 
-        int railH = visiblePanels().size() * (BTN + BTN_GAP);
+        int railH = railRows() * (BTN + BTN_GAP);
         if (mx >= railX && mx < railX + BTN && my >= guiTop && my < guiTop + railH) return false;
 
         if (laidOut != null) {

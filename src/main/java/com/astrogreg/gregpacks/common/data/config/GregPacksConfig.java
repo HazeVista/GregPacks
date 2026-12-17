@@ -27,6 +27,9 @@ public class GregPacksConfig {
     @Configurable.Comment({ "Config options for Upgrade Modules" })
     public UpgradeConfigs ModuleValues = new UpgradeConfigs();
     @Configurable
+    @Configurable.Comment({ "Slot locking: lock a pack slot to one item from the pack GUI" })
+    public SlotLockConfigs SlotLocking = new SlotLockConfigs();
+    @Configurable
     @Configurable.Comment({ "Optional TerraFirmaCraft compatibility",
             "Does nothing when TerraFirmaCraft is not installed" })
     public TFCCompatConfigs TFCCompatibility = new TFCCompatConfigs();
@@ -262,6 +265,16 @@ public class GregPacksConfig {
                 "Use the registry names (the part after gregpacks:). Unknown IDs will be logged as warnings.",
                 "Default: processing_module" })
         public String disabledModules = "processing_module";
+    }
+
+    public static class SlotLockConfigs {
+
+        @Configurable
+        @Configurable.Synchronized
+        @Configurable.Comment({
+                "Allow players to lock item slots on the pack",
+                "Default: true" })
+        public boolean enabled = true;
     }
 
     public static class TFCCompatConfigs {

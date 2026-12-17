@@ -31,6 +31,69 @@ public class OmniPackInventory extends SimpleContainer implements PackNbtBudget.
         this.oversizeAllowed = supplier == null ? () -> false : supplier;
     }
 
+    private PackSlotLocks locks;
+
+    public void bindLocks(PackSlotLocks locks) {
+        this.locks = locks;
+    }
+
+    public PackSlotLocks getLocks() {
+        return locks;
+    }
+
+    // makes sure locked slots only accept the item they're locked to
+    public boolean lockAllows(int slot, ItemStack stack) {
+        return locks == null || locks.allows(slot, stack);
+    }
+
+    public boolean isSlotLocked(int slot) {
+        return locks != null && locks.isEnforced(slot);
+    }
+
+    // true when a slot other than this one is locked to the item and still has room for it
+    public boolean lockedRoomElsewhere(int slot, ItemStack stack) {
+        if (locks == null || isSlotLocked(slot)) return false;
+        int max = getMaxStackSize();
+        for (int s : locks.slotsFor(stack.getItem(), getContainerSize())) {
+            if (s == slot) continue;
+            ItemStack cur = getItem(s);
+            if (cur.isEmpty()) {
+                if (canPlaceItem(s, stack)) return true;
+            } else if (ItemStack.isSameItemSameTags(cur, stack) &&
+                    cur.getCount() < Math.min(max, cur.getMaxStackSize())) {
+                        return true;
+                    }
+        }
+        return false;
+    }
+
+    public int insertIntoLockedFirst(ItemStack stack, boolean checkNbt) {
+        if (locks == null || stack.isEmpty()) return 0;
+        int moved = 0;
+        int max = getMaxStackSize();
+        for (int slot : locks.slotsFor(stack.getItem(), getContainerSize())) {
+            if (stack.isEmpty()) break;
+            ItemStack cur = getItem(slot);
+            if (cur.isEmpty()) {
+                boolean fits = checkNbt ? canPlaceItem(slot, stack) :
+                        !PackTags.isPackBlocked(stack, oversizeAllowed.getAsBoolean());
+                if (!fits) continue;
+                int n = Math.min(Math.min(max, stack.getMaxStackSize()), stack.getCount());
+                setItem(slot, stack.copyWithCount(n));
+                stack.shrink(n);
+                moved += n;
+            } else if (ItemStack.isSameItemSameTags(cur, stack)) {
+                int room = Math.min(max, cur.getMaxStackSize()) - cur.getCount();
+                if (room <= 0) continue;
+                int n = Math.min(room, stack.getCount());
+                setItem(slot, cur.copyWithCount(cur.getCount() + n));
+                stack.shrink(n);
+                moved += n;
+            }
+        }
+        return moved;
+    }
+
     // NBT budget
     private PackNbtBudget budget;
     private boolean enforceBudget = true;
@@ -64,6 +127,15 @@ public class OmniPackInventory extends SimpleContainer implements PackNbtBudget.
             return false;
         }
         return true;
+    }
+
+    // room for extra pack NBT that is not an item entry, like a slot lock
+    public boolean fitsExtraNbt(long bytes) {
+        return budget == null || !enforceBudget || budget.canGrow(bytes);
+    }
+
+    public void noteExtraNbt(long delta) {
+        if (budget != null) budget.add(delta);
     }
 
     public boolean fitsNbt(int slot, ItemStack stack) {
@@ -128,7 +200,7 @@ public class OmniPackInventory extends SimpleContainer implements PackNbtBudget.
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
         return !PackTags.isPackBlocked(stack, oversizeAllowed.getAsBoolean()) && super.canPlaceItem(slot, stack) &&
-                fitsNbt(slot, stack);
+                lockAllows(slot, stack) && fitsNbt(slot, stack);
     }
 
     // ItemStack nbt
@@ -144,6 +216,7 @@ public class OmniPackInventory extends SimpleContainer implements PackNbtBudget.
     public static OmniPackInventory fromItem(ItemStack stack, int slots) {
         OmniPackInventory inv = new OmniPackInventory(slots);
         inv.loadFromItem(stack);
+        inv.bindLocks(PackSlotLocks.fromStack(stack));
         return inv;
     }
 

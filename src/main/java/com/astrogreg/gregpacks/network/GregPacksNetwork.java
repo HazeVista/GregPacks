@@ -16,6 +16,7 @@ import com.astrogreg.gregpacks.network.server.SPacketFluidSync;
 import com.astrogreg.gregpacks.network.server.SPacketJetpackState;
 import com.astrogreg.gregpacks.network.server.SPacketJetpackThrust;
 import com.astrogreg.gregpacks.network.server.SPacketPackTopUp;
+import com.astrogreg.gregpacks.network.server.SPacketSlotLocks;
 import com.astrogreg.gregpacks.network.toolbelt.CPacketBeltReturn;
 import com.astrogreg.gregpacks.network.toolbelt.CPacketToolbeltSwap;
 
@@ -143,6 +144,18 @@ public class GregPacksNetwork {
                 .encoder(CPacketSortPack::encode)
                 .decoder(CPacketSortPack::decode)
                 .consumerMainThread(CPacketSortPack::handle)
+                .add();
+
+        CHANNEL.messageBuilder(CPacketSlotLock.class, 19, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(CPacketSlotLock::encode)
+                .decoder(CPacketSlotLock::decode)
+                .consumerMainThread(CPacketSlotLock::handle)
+                .add();
+
+        CHANNEL.messageBuilder(SPacketSlotLocks.class, 20, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(SPacketSlotLocks::encode)
+                .decoder(SPacketSlotLocks::decode)
+                .consumerMainThread(SPacketSlotLocks::handle)
                 .add();
     }
 }
