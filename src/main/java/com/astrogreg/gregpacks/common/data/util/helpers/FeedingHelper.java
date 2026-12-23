@@ -1,11 +1,10 @@
 package com.astrogreg.gregpacks.common.data.util.helpers;
 
-import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.ForgeEventFactory;
 
 import com.astrogreg.gregpacks.common.data.config.GregPacksConfig;
 import com.astrogreg.gregpacks.common.data.config.helpers.FeedingConfigHelper;
@@ -13,7 +12,6 @@ import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.integration.tfc.LunchBoxAccess;
 import com.astrogreg.gregpacks.integration.tfc.TFCCompat;
-import com.mojang.datafixers.util.Pair;
 
 import java.util.function.Predicate;
 
@@ -61,17 +59,8 @@ public final class FeedingHelper {
             ItemStack food = packInv.getItem(i);
             if (food.isEmpty() || !filter.test(food)) continue;
 
-            if (tfc) {
-                if (!TFCCompat.isEdible(player, food)) continue;
-                ItemStack single = food.copy();
-                single.setCount(1);
-                eatTFC(player, single);
-            } else {
-                FoodProperties props = food.getItem().getFoodProperties(food, player);
-                if (props == null) continue;
-                player.getFoodData().eat(food.getItem(), food);
-                foodEffects(player, props);
-            }
+            if (tfc ? !TFCCompat.isEdible(player, food) : !food.isEdible()) continue;
+            eat(player, food.copyWithCount(1));
 
             food.shrink(1);
             if (food.isEmpty()) packInv.setItem(i, ItemStack.EMPTY);
@@ -101,25 +90,24 @@ public final class FeedingHelper {
         if (!LunchBoxAccess.isLunchBox(box)) return false;
         return LunchBoxAccess.consumeOne(box,
                 s -> filter.test(s) && TFCCompat.isEdible(player, s),
-                s -> eatTFC(player, s));
-    }
-
-    private static void foodEffects(Player player, FoodProperties props) {
-        if (player.level().isClientSide) return;
-        for (Pair<MobEffectInstance, Float> pair : props.getEffects()) {
-            if (pair.getFirst() != null && player.getRandom().nextFloat() < pair.getSecond()) {
-                player.addEffect(new MobEffectInstance(pair.getFirst()));
-            }
-        }
+                s -> eat(player, s));
     }
 
     // makes sure containers like bowls get handed back
-    private static void eatTFC(Player player, ItemStack single) {
-        TFCCompat.eat(player, single);
+    private static void eat(Player player, ItemStack single) {
+        if (!single.isEdible()) {
+            TFCCompat.eat(player, single);
+            giveBack(player, single, ItemStack.EMPTY);
+            return;
+        }
+        ItemStack eaten = single.copy();
+        ItemStack result = single.finishUsingItem(player.level(), player);
+        giveBack(player, eaten, ForgeEventFactory.onItemUseFinish(player, eaten, 0, result));
+    }
 
-        Item item = single.getItem();
-        if (!item.hasCraftingRemainingItem(single)) return;
-        ItemStack remainder = item.getCraftingRemainingItem(single);
-        if (!remainder.isEmpty()) player.getInventory().placeItemBackInInventory(remainder);
+    private static void giveBack(Player player, ItemStack eaten, ItemStack result) {
+        ItemStack container = !result.isEmpty() && !ItemStack.isSameItem(result, eaten) ? result :
+                eaten.getCraftingRemainingItem();
+        if (!container.isEmpty()) player.getInventory().placeItemBackInInventory(container);
     }
 }
