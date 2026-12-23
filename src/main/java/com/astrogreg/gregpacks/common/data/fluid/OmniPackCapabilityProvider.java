@@ -17,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 // Attaches IFluidHandlerItem, IEnergyStorage, and IItemHandler to OmniPack ItemStacks.
 public class OmniPackCapabilityProvider implements ICapabilityProvider {
 
+    private final ItemStack stack;
     private final OmniPackFluidHandler fluidHandler;
     private final OmniPackEnergyHandler energyHandler;
     private final OmniPackItemHandler itemHandler;
@@ -26,6 +27,7 @@ public class OmniPackCapabilityProvider implements ICapabilityProvider {
     private final LazyOptional<IItemHandler> itemOptional;
 
     public OmniPackCapabilityProvider(ItemStack stack, OmniPackTier tier) {
+        this.stack = stack;
         this.fluidHandler = new OmniPackFluidHandler(stack, tier);
         this.energyHandler = new OmniPackEnergyHandler(stack, tier);
         this.itemHandler = new OmniPackItemHandler(stack, tier);
@@ -37,6 +39,7 @@ public class OmniPackCapabilityProvider implements ICapabilityProvider {
     @Override
     public @NotNull <T> LazyOptional<T> getCapability(
                                                       @NotNull Capability<T> cap, @Nullable Direction side) {
+        if (stack.isEmpty()) return LazyOptional.empty();
         if (cap == ForgeCapabilities.FLUID_HANDLER_ITEM) return fluidOptional.cast();
         if (cap == ForgeCapabilities.ENERGY) return energyOptional.cast();
         if (cap == ForgeCapabilities.ITEM_HANDLER) return itemOptional.cast();
