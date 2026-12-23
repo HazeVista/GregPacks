@@ -20,6 +20,7 @@ import com.astrogreg.gregpacks.common.data.item.OmniPackItem;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
+import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
 
 @Mod.EventBusSubscriber(modid = GregPacks.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class MaintenanceModuleHandler {
@@ -41,28 +42,38 @@ public class MaintenanceModuleHandler {
 
         byte problems = hatch.getMaintenanceProblems();
         OmniPackTier tier = getTier(packStack);
-        OmniPackInventory packInv = OmniPackInventory.fromItem(packStack,
-                new UpgradeEffects(tier,
-                        OmniPackInventory.fromUpgradeItem(packStack, tier.defaultMaxUpgrades)).totalSlots);
+        UpgradeEffects effects = new UpgradeEffects(tier,
+                OmniPackInventory.fromUpgradeItem(packStack, tier.defaultMaxUpgrades));
+        OmniPackInventory packInv = OmniPackInventory.fromItem(packStack, effects.totalSlots);
+        OmniPackInventory beltInv = effects.hasToolbelt ?
+                OmniPackInventory.fromToolbeltItem(packStack, ToolbeltHelper.SLOTS) : null;
 
         boolean allFixed = true;
-        boolean changed = false;
+        boolean packChanged = false;
+        boolean beltChanged = false;
         for (int i = 0; i < 6; i++) {
             if (((problems >> i) & 1) == 1) continue;
 
             GTToolType required = getToolForProblem(i);
             ItemStack toolFound = findToolInPack(packInv, required);
+            boolean fromBelt = false;
+            if (toolFound == null && beltInv != null) {
+                toolFound = findToolInPack(beltInv, required);
+                fromBelt = toolFound != null;
+            }
             if (toolFound == null) {
                 allFixed = false;
                 continue;
             }
             hatch.setMaintenanceFixed(i);
             ToolHelper.damageItem(toolFound, player, 1);
-            changed = true;
+            if (fromBelt) beltChanged = true;
+            else packChanged = true;
         }
 
-        if (changed) packInv.saveToItem(packStack);
-        if (!changed) return;
+        if (packChanged) packInv.saveToItem(packStack);
+        if (beltChanged) beltInv.saveToolbeltToItem(packStack);
+        if (!packChanged && !beltChanged) return;
 
         event.setCanceled(true);
 
@@ -98,7 +109,7 @@ public class MaintenanceModuleHandler {
         return null;
     }
 
-    // Finds a pack with the maintenance module, prioritizing equipped packs
+    // Finds a pack with the maintenance module, it prioritizes equipped packs
     private static ItemStack findPackWithMaintenance(Player player) {
         if (net.minecraftforge.fml.ModList.get().isLoaded("curios")) {
             ItemStack curiosPack = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player)
