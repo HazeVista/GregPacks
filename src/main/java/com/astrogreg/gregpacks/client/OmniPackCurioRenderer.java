@@ -28,8 +28,8 @@ public class OmniPackCurioRenderer implements ICurioRenderer {
     public static final OmniPackCurioRenderer INSTANCE = new OmniPackCurioRenderer();
 
     private static final float[][] TOOL_ANCHORS = {
-            {-0.15f, 0.35f, 0.48f},
-            {0.15f, 0.35f, 0.48f},
+            { -0.15f, 0.35f, 0.48f },
+            { 0.15f, 0.35f, 0.48f },
     };
     private static final float TOOL_SCALE = 0.35f;
     private static final float TOOL_SWAY_DEG = 5f;
@@ -40,14 +40,14 @@ public class OmniPackCurioRenderer implements ICurioRenderer {
 
     @Override
     public <T extends LivingEntity, M extends EntityModel<T>> void render(
-            ItemStack stack, SlotContext slotContext,
-            PoseStack poseStack,
-            RenderLayerParent<T, M> renderLayerParent,
-            MultiBufferSource bufferSource,
-            int light, float limbSwing,
-            float limbSwingAmount,
-            float partialTicks, float ageInTicks,
-            float netHeadYaw, float headPitch) {
+                                                                          ItemStack stack, SlotContext slotContext,
+                                                                          PoseStack poseStack,
+                                                                          RenderLayerParent<T, M> renderLayerParent,
+                                                                          MultiBufferSource bufferSource,
+                                                                          int light, float limbSwing,
+                                                                          float limbSwingAmount,
+                                                                          float partialTicks, float ageInTicks,
+                                                                          float netHeadYaw, float headPitch) {
         renderPackOnBack(stack, poseStack, bufferSource, light, limbSwing, limbSwingAmount);
     }
 
