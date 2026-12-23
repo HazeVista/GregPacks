@@ -28,13 +28,11 @@ public class OmniPackCurioRenderer implements ICurioRenderer {
     public static final OmniPackCurioRenderer INSTANCE = new OmniPackCurioRenderer();
 
     private static final float[][] TOOL_ANCHORS = {
-            {-0.28f, 0.90f, 0.05f},
-            {0.28f, 0.90f, 0.05f},
+            {-0.15f, 0.35f, 0.48f},
+            {0.15f, 0.35f, 0.48f},
     };
     private static final float TOOL_SCALE = 0.35f;
-    private static final float TOOL_YAW_DEG = 70f;
-    private static final float TOOL_HANG_DEG = 135f;
-    private static final float TOOL_SWAY_DEG = 10f;
+    private static final float TOOL_SWAY_DEG = 5f;
 
     private static final LoadingCache<CompoundTag, ItemStack> BELT_STACKS = CacheBuilder.newBuilder()
             .weakKeys()
@@ -89,15 +87,12 @@ public class OmniPackCurioRenderer implements ICurioRenderer {
             if (tool.isEmpty()) continue;
 
             float[] anchor = TOOL_ANCHORS[i];
-            float side = Math.signum(anchor[0]);
 
             poseStack.pushPose();
             poseStack.translate(anchor[0], anchor[1], anchor[2]);
-            poseStack.mulPose(Axis.ZP.rotationDegrees(180f));
-            poseStack.mulPose(Axis.YP.rotationDegrees(side * TOOL_YAW_DEG));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(side * TOOL_HANG_DEG + sway));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(180f + sway));
             poseStack.scale(TOOL_SCALE, TOOL_SCALE, TOOL_SCALE);
-            mc.getItemRenderer().renderStatic(tool, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY,
+            mc.getItemRenderer().renderStatic(tool, ItemDisplayContext.GUI, light, OverlayTexture.NO_OVERLAY,
                     poseStack, bufferSource, mc.level, 0);
             poseStack.popPose();
         }
