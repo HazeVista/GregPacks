@@ -15,7 +15,7 @@ public class OmniPackInventory extends SimpleContainer implements PackNbtBudget.
 
     private static final String TAG_ITEMS = "Items";
     private static final String TAG_UPGRADES = "Upgrades";
-    private static final String TAG_SLOT = "Slot";
+    public static final String TAG_SLOT = "Slot";
     private static final String TAG_CHARGING = "ChargingItems";
     private static final String TAG_TOOLBELT = "ToolbeltItems";
     private static final String TAG_STONECUTTER = "StoneCutterItems";
@@ -291,6 +291,12 @@ public class OmniPackInventory extends SimpleContainer implements PackNbtBudget.
     public void loadToolbeltFromItem(ItemStack stack) {
         if (!stack.hasTag()) return;
         deserializeFromTag(stack.getTag().getList(TAG_TOOLBELT, Tag.TAG_COMPOUND));
+    }
+
+    public static ListTag peekToolbelt(ItemStack stack) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.contains(TAG_TOOLBELT, Tag.TAG_LIST)) return null;
+        return tag.getList(TAG_TOOLBELT, Tag.TAG_COMPOUND);
     }
 
     public static OmniPackInventory fromToolbeltItem(ItemStack stack, int slots) {

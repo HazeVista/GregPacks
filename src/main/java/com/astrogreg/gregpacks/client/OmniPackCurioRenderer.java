@@ -4,9 +4,19 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
+import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
+import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
+import com.google.common.cache.CacheBuilder;
+import com.google.common.cache.CacheLoader;
+import com.google.common.cache.LoadingCache;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import top.theillusivec4.curios.api.SlotContext;
@@ -17,21 +27,35 @@ public class OmniPackCurioRenderer implements ICurioRenderer {
 
     public static final OmniPackCurioRenderer INSTANCE = new OmniPackCurioRenderer();
 
+    private static final float[][] TOOL_ANCHORS = {
+            {-0.28f, 0.90f, 0.05f},
+            {0.28f, 0.90f, 0.05f},
+    };
+    private static final float TOOL_SCALE = 0.35f;
+    private static final float TOOL_YAW_DEG = 70f;
+    private static final float TOOL_HANG_DEG = 135f;
+    private static final float TOOL_SWAY_DEG = 10f;
+
+    private static final LoadingCache<CompoundTag, ItemStack> BELT_STACKS = CacheBuilder.newBuilder()
+            .weakKeys()
+            .build(CacheLoader.from(ItemStack::of));
+
     @Override
     public <T extends LivingEntity, M extends EntityModel<T>> void render(
-                                                                          ItemStack stack, SlotContext slotContext,
-                                                                          PoseStack poseStack,
-                                                                          RenderLayerParent<T, M> renderLayerParent,
-                                                                          MultiBufferSource bufferSource,
-                                                                          int light, float limbSwing,
-                                                                          float limbSwingAmount,
-                                                                          float partialTicks, float ageInTicks,
-                                                                          float netHeadYaw, float headPitch) {
-        renderPackOnBack(stack, poseStack, bufferSource, light);
+            ItemStack stack, SlotContext slotContext,
+            PoseStack poseStack,
+            RenderLayerParent<T, M> renderLayerParent,
+            MultiBufferSource bufferSource,
+            int light, float limbSwing,
+            float limbSwingAmount,
+            float partialTicks, float ageInTicks,
+            float netHeadYaw, float headPitch) {
+        renderPackOnBack(stack, poseStack, bufferSource, light, limbSwing, limbSwingAmount);
     }
 
     public static void renderPackOnBack(ItemStack stack, PoseStack poseStack,
-                                        MultiBufferSource bufferSource, int light) {
+                                        MultiBufferSource bufferSource, int light,
+                                        float limbSwing, float limbSwingAmount) {
         if (!(stack.getItem() instanceof net.minecraft.world.item.BlockItem blockItem)) return;
 
         poseStack.pushPose();
@@ -44,8 +68,46 @@ public class OmniPackCurioRenderer implements ICurioRenderer {
         Minecraft mc = Minecraft.getInstance();
         net.minecraft.world.level.block.state.BlockState state = blockItem.getBlock().defaultBlockState();
         mc.getBlockRenderer().renderSingleBlock(state, poseStack, bufferSource, light,
-                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+                OverlayTexture.NO_OVERLAY);
 
         poseStack.popPose();
+
+        renderToolsOnBackOfPack(stack, poseStack, bufferSource, light, limbSwing, limbSwingAmount);
+    }
+
+    private static void renderToolsOnBackOfPack(ItemStack pack, PoseStack poseStack, MultiBufferSource bufferSource,
+                                                int light, float limbSwing, float limbSwingAmount) {
+        ListTag belt = OmniPackInventory.peekToolbelt(pack);
+        if (belt == null) return;
+        byte[] recent = ToolbeltHelper.recentSlots(pack);
+
+        Minecraft mc = Minecraft.getInstance();
+        float sway = Mth.sin(limbSwing * 0.6662f) * limbSwingAmount * TOOL_SWAY_DEG;
+        int shown = Math.min(recent.length, TOOL_ANCHORS.length);
+        for (int i = 0; i < shown; i++) {
+            ItemStack tool = beltStack(belt, recent[i] & 0xFF);
+            if (tool.isEmpty()) continue;
+
+            float[] anchor = TOOL_ANCHORS[i];
+            float side = Math.signum(anchor[0]);
+
+            poseStack.pushPose();
+            poseStack.translate(anchor[0], anchor[1], anchor[2]);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(180f));
+            poseStack.mulPose(Axis.YP.rotationDegrees(side * TOOL_YAW_DEG));
+            poseStack.mulPose(Axis.ZP.rotationDegrees(side * TOOL_HANG_DEG + sway));
+            poseStack.scale(TOOL_SCALE, TOOL_SCALE, TOOL_SCALE);
+            mc.getItemRenderer().renderStatic(tool, ItemDisplayContext.FIXED, light, OverlayTexture.NO_OVERLAY,
+                    poseStack, bufferSource, mc.level, 0);
+            poseStack.popPose();
+        }
+    }
+
+    private static ItemStack beltStack(ListTag belt, int slot) {
+        for (int i = 0; i < belt.size(); i++) {
+            CompoundTag entry = belt.getCompound(i);
+            if ((entry.getByte(OmniPackInventory.TAG_SLOT) & 0xFF) == slot) return BELT_STACKS.getUnchecked(entry);
+        }
+        return ItemStack.EMPTY;
     }
 }

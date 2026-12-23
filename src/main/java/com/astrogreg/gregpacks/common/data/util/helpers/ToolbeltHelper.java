@@ -23,9 +23,13 @@ import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
 
+import java.util.Arrays;
+
 public final class ToolbeltHelper {
 
     public static final int SLOTS = 16;
+    public static final int RECENT_SHOWN = 2;
+    private static final String TAG_RECENT = "RecentBelt";
 
     private ToolbeltHelper() {}
 
@@ -136,8 +140,24 @@ public final class ToolbeltHelper {
         player.setItemInHand(InteractionHand.MAIN_HAND, inSlot.copy());
         belt.setItem(slot, heldCopy);
         belt.saveToolbeltToItem(worn.stack());
+        if (!heldCopy.isEmpty()) markRecent(worn.stack(), slot);
         worn.commit().run();
         player.getInventory().setChanged();
         return true;
+    }
+
+    public static byte[] recentSlots(ItemStack pack) {
+        return pack.hasTag() ? pack.getTag().getByteArray(TAG_RECENT) : new byte[0];
+    }
+
+    private static void markRecent(ItemStack pack, int slot) {
+        byte[] old = recentSlots(pack);
+        byte[] next = new byte[RECENT_SHOWN];
+        next[0] = (byte) slot;
+        int n = 1;
+        for (int i = 0; i < old.length && n < RECENT_SHOWN; i++) {
+            if (old[i] != slot) next[n++] = old[i];
+        }
+        pack.getOrCreateTag().putByteArray(TAG_RECENT, Arrays.copyOf(next, n));
     }
 }
