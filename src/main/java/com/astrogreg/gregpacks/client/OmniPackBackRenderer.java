@@ -21,8 +21,8 @@ import com.mojang.math.Axis;
 public final class OmniPackBackRenderer {
 
     private static final float[][] TOOL_ANCHORS = {
-            {-0.15f, 0.35f, 0.48f},
-            {0.15f, 0.35f, 0.48f},
+            { -0.15f, 0.35f, 0.48f },
+            { 0.15f, 0.35f, 0.48f },
     };
     private static final float TOOL_SCALE = 0.35f;
     private static final float TOOL_SWAY_DEG = 5f;
@@ -31,8 +31,7 @@ public final class OmniPackBackRenderer {
             .weakKeys()
             .build(CacheLoader.from(ItemStack::of));
 
-    private OmniPackBackRenderer() {
-    }
+    private OmniPackBackRenderer() {}
 
     public static void renderPackOnBack(ItemStack stack, PoseStack poseStack,
                                         MultiBufferSource bufferSource, int light,

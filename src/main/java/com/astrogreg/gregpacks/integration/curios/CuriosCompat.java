@@ -17,8 +17,7 @@ public final class CuriosCompat {
 
     private static final String BACK = "back";
 
-    private CuriosCompat() {
-    }
+    private CuriosCompat() {}
 
     public static void registerCurios() {
         OmniPackCurioHandler handler = new OmniPackCurioHandler();
