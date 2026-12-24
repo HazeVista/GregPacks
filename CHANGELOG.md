@@ -5,6 +5,7 @@
 - fixed batteries in discharge mode being drained while an OmniPack is placed as a block
 - maintenance module now uses tools from the toolbelt
 - feeding module now returns containers
+- fixed curios dependency
 
 ## 0.2.4
 
