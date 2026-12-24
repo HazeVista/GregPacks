@@ -28,7 +28,7 @@ public class OmniPackChestplate<T extends LivingEntity, M extends HumanoidModel<
                        float ageInTicks, float netHeadYaw, float headPitch) {
         ItemStack chest = entity.getItemBySlot(EquipmentSlot.CHEST);
         if (!(chest.getItem() instanceof OmniPackBlockItem)) return;
-        OmniPackCurioRenderer.renderPackOnBack(chest, poseStack, bufferSource, packedLight, limbSwing,
+        OmniPackBackRenderer.renderPackOnBack(chest, poseStack, bufferSource, packedLight, limbSwing,
                 limbSwingAmount);
     }
 

@@ -34,20 +34,13 @@ import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffectsCache;
 import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import top.theillusivec4.curios.api.SlotContext;
-import top.theillusivec4.curios.api.type.capability.ICurioItem;
 
 import java.util.List;
 
-public class OmniPackBlockItem extends BlockItem implements ICurioItem, Equipable {
+public class OmniPackBlockItem extends BlockItem implements Equipable {
 
     public OmniPackBlockItem(OmniPackBlock block, Properties properties) {
         super(block, properties);
-    }
-
-    @Override
-    public boolean canEquip(SlotContext slotContext, ItemStack stack) {
-        return slotContext.identifier().equals("back") && !slotContext.cosmetic();
     }
 
     @Override

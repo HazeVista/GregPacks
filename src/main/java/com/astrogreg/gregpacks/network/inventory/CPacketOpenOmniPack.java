@@ -9,6 +9,7 @@ import net.minecraftforge.network.NetworkEvent;
 import com.astrogreg.gregpacks.common.data.inventory.OpenPackHelper;
 import com.astrogreg.gregpacks.common.data.item.OmniPackItem;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
+import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 import com.astrogreg.gregpacks.network.PacketGuards;
 
@@ -38,21 +39,11 @@ public class CPacketOpenOmniPack {
                 return;
             }
 
-            if (net.minecraftforge.fml.ModList.get().isLoaded("curios")) {
-                boolean opened = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).map(inv -> {
-                    var slots = inv.getCurios();
-                    if (!slots.containsKey("back")) return false;
-                    var handler = slots.get("back").getStacks();
-                    for (int i = 0; i < handler.getSlots(); i++) {
-                        ItemStack stack = handler.getStackInSlot(i);
-                        OmniPackTier tier = getTier(stack);
-                        if (tier == null) continue;
-                        OpenPackHelper.open(player, stack, tier, -1);
-                        return true;
-                    }
-                    return false;
-                }).orElse(false);
-                if (opened) return;
+            for (ItemStack stack : WornPackHelper.backStacks(player)) {
+                OmniPackTier tier = getTier(stack);
+                if (tier == null) continue;
+                OpenPackHelper.open(player, stack, tier, -1);
+                return;
             }
 
             // Fallback

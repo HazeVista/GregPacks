@@ -19,8 +19,9 @@ import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.item.OmniPackItem;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
-import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 import com.astrogreg.gregpacks.common.data.util.helpers.ToolbeltHelper;
+import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
+import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 
 @Mod.EventBusSubscriber(modid = GregPacks.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class MaintenanceModuleHandler {
@@ -111,19 +112,8 @@ public class MaintenanceModuleHandler {
 
     // Finds a pack with the maintenance module, it prioritizes equipped packs
     private static ItemStack findPackWithMaintenance(Player player) {
-        if (net.minecraftforge.fml.ModList.get().isLoaded("curios")) {
-            ItemStack curiosPack = top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player)
-                    .map(inv -> {
-                        var slots = inv.getCurios();
-                        if (!slots.containsKey("back")) return ItemStack.EMPTY;
-                        var handler = slots.get("back").getStacks();
-                        for (int i = 0; i < handler.getSlots(); i++) {
-                            ItemStack s = handler.getStackInSlot(i);
-                            if (hasMaintenance(s)) return s;
-                        }
-                        return ItemStack.EMPTY;
-                    }).orElse(ItemStack.EMPTY);
-            if (!curiosPack.isEmpty()) return curiosPack;
+        for (ItemStack s : WornPackHelper.backStacks(player)) {
+            if (hasMaintenance(s)) return s;
         }
 
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {

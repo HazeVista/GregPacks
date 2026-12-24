@@ -93,20 +93,13 @@ public class OmniPackTickHandler {
             menu.getCraftingContainer().forceSave();
         player.getInventory().setChanged();
 
-        int packSlot = menu.getPackSlotIndex();
-        if (packSlot >= 0) {} else if (net.minecraftforge.fml.ModList.get().isLoaded("curios")) {
-            top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player).ifPresent(inv -> {
-                var slots = inv.getCurios();
-                if (slots.containsKey("back")) {
-                    var stacks = slots.get("back").getStacks();
-                    for (int i = 0; i < stacks.getSlots(); i++) {
-                        if (stacks.getStackInSlot(i) == packStack) {
-                            stacks.setStackInSlot(i, packStack);
-                            break;
-                        }
-                    }
-                }
-            });
+        if (menu.getPackSlotIndex() >= 0) return;
+        List<ItemStack> back = WornPackHelper.backStacks(player);
+        for (int i = 0; i < back.size(); i++) {
+            if (back.get(i) == packStack) {
+                WornPackHelper.setBackStack(player, i, packStack);
+                break;
+            }
         }
     }
 

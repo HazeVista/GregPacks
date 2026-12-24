@@ -36,9 +36,9 @@ import net.minecraftforge.network.NetworkHooks;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
 import com.astrogreg.gregpacks.common.data.item.OmniPackTier;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
+import com.astrogreg.gregpacks.common.data.util.helpers.WornPackHelper;
 import com.astrogreg.gregpacks.common.registry.GregPacksBlockEntities;
 import org.jetbrains.annotations.Nullable;
-import top.theillusivec4.curios.api.CuriosApi;
 
 @SuppressWarnings("all")
 public class OmniPackBlock extends BaseEntityBlock {
@@ -197,27 +197,12 @@ public class OmniPackBlock extends BaseEntityBlock {
     }
 
     private static boolean tryEquipPack(Player player, ItemStack pack) {
-        if (equipInCuriosBack(player, pack)) return true;
+        if (WornPackHelper.equipInBack(player, pack)) return true;
         if (!ModList.get().isLoaded("curios") && player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) {
             player.setItemSlot(EquipmentSlot.CHEST, pack);
             return true;
         }
         return false;
-    }
-
-    private static boolean equipInCuriosBack(Player player, ItemStack pack) {
-        return CuriosApi.getCuriosInventory(player).map(inv -> {
-            var handler = inv.getCurios().get("back");
-            if (handler == null) return false;
-            var stacks = handler.getStacks();
-            for (int i = 0; i < stacks.getSlots(); i++) {
-                if (stacks.getStackInSlot(i).isEmpty()) {
-                    stacks.setStackInSlot(i, pack);
-                    return true;
-                }
-            }
-            return false;
-        }).orElse(false);
     }
 
     @Override

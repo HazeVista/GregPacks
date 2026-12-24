@@ -15,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
@@ -25,7 +26,6 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
 import com.astrogreg.gregpacks.client.OmniPackChestplate;
-import com.astrogreg.gregpacks.client.OmniPackCurioRenderer;
 import com.astrogreg.gregpacks.client.config.ConfigScreenHook;
 import com.astrogreg.gregpacks.client.config.GregPacksClientConfig;
 import com.astrogreg.gregpacks.common.data.block.GregPacksBlocks;
@@ -39,6 +39,8 @@ import com.astrogreg.gregpacks.common.data.recipe.GregPacksRecipeConditions;
 import com.astrogreg.gregpacks.common.registry.*;
 import com.astrogreg.gregpacks.datagen.GregPacksDataGenerators;
 import com.astrogreg.gregpacks.datagen.GregPacksDatagen;
+import com.astrogreg.gregpacks.integration.curios.CuriosCompat;
+import com.astrogreg.gregpacks.integration.curios.OmniPackCurioRenderer;
 import com.astrogreg.gregpacks.network.GregPacksNetwork;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -97,6 +99,7 @@ public class GregPacks {
         event.enqueueWork(() -> {
             GregPacksNetwork.init();
         });
+        if (ModList.get().isLoaded("curios")) CuriosCompat.registerCurios();
     }
 
     private void loadComplete(final FMLLoadCompleteEvent event) {
@@ -105,19 +108,7 @@ public class GregPacks {
 
     private void clientSetup(final FMLClientSetupEvent event) {
         event.enqueueWork(() -> MenuScreens.register(GregPacksMenus.OMNIPACK_MENU.get(), OmniPackScreen::new));
-        registerCurioRenderers();
-    }
-
-    private void registerCurioRenderers() {
-        if (!net.minecraftforge.fml.ModList.get().isLoaded("curios")) return;
-        top.theillusivec4.curios.api.client.CuriosRendererRegistry.register(
-                GregPacksBlocks.BASIC_OMNIPACK_BLOCK.asItem(), () -> OmniPackCurioRenderer.INSTANCE);
-        top.theillusivec4.curios.api.client.CuriosRendererRegistry.register(
-                GregPacksBlocks.ADVANCED_OMNIPACK_BLOCK.asItem(), () -> OmniPackCurioRenderer.INSTANCE);
-        top.theillusivec4.curios.api.client.CuriosRendererRegistry.register(
-                GregPacksBlocks.ELITE_OMNIPACK_BLOCK.asItem(), () -> OmniPackCurioRenderer.INSTANCE);
-        top.theillusivec4.curios.api.client.CuriosRendererRegistry.register(
-                GregPacksBlocks.PRIMITIVE_OMNIPACK_BLOCK.asItem(), () -> OmniPackCurioRenderer.INSTANCE);
+        if (ModList.get().isLoaded("curios")) OmniPackCurioRenderer.register();
     }
 
     public static void init() {

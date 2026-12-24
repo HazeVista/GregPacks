@@ -8,7 +8,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.ModList;
 
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackInventory;
 import com.astrogreg.gregpacks.common.data.inventory.OmniPackMenu;
@@ -19,11 +18,9 @@ import com.astrogreg.gregpacks.common.data.tag.PackTags;
 import com.astrogreg.gregpacks.common.data.upgrade.UpgradeEffects;
 import com.astrogreg.gregpacks.common.registry.OmniPackBlockItem;
 import org.jetbrains.annotations.Nullable;
-import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
-import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
 
 import java.util.Arrays;
+import java.util.List;
 
 public final class ToolbeltHelper {
 
@@ -73,19 +70,13 @@ public final class ToolbeltHelper {
 
     @Nullable
     private static WornPack findCurios(Player player) {
-        if (!ModList.get().isLoaded("curios")) return null;
-        ICuriosItemHandler inv = CuriosApi.getCuriosInventory(player).resolve().orElse(null);
-        if (inv == null) return null;
-
-        ICurioStacksHandler h = inv.getCurios().get("back");
-        if (h == null) return null;
-        var stacks = h.getStacks();
-        for (int i = 0; i < stacks.getSlots(); i++) {
-            ItemStack s = stacks.getStackInSlot(i);
+        List<ItemStack> back = WornPackHelper.backStacks(player);
+        for (int i = 0; i < back.size(); i++) {
+            ItemStack s = back.get(i);
             OmniPackTier tier = tierOf(s);
             if (tier != null) {
                 final int idx = i;
-                return new WornPack(s, tier, () -> stacks.setStackInSlot(idx, s));
+                return new WornPack(s, tier, () -> WornPackHelper.setBackStack(player, idx, s));
             }
         }
         return null;
