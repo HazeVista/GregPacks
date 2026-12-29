@@ -1,11 +1,12 @@
 # Changelog
 
-## not released
+## 0.2.5
 
 - fixed batteries in discharge mode being drained while an OmniPack is placed as a block
 - maintenance module now uses tools from the toolbelt
 - feeding module now returns containers
 - fixed curios dependency
+- void and magnet pattern lines now fit up to 128 characters
 
 ## 0.2.4
 
