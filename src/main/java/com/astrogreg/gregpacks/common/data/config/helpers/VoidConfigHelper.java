@@ -37,7 +37,7 @@ public class VoidConfigHelper {
 
     public static final int MAX_SLOTS = 81;
     public static final int MAX_RULES = 16;
-    public static final int MAX_RULE_LENGTH = 64;
+    public static final int MAX_RULE_LENGTH = 128;
 
     private static final String KEY_ON = "VoidOn";
     private static final String KEY_INVERSE = "VoidInverse";
