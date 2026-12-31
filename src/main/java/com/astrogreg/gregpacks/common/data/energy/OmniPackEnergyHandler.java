@@ -1,5 +1,7 @@
 package com.astrogreg.gregpacks.common.data.energy;
 
+import com.gregtechceu.gtceu.config.ConfigHolder;
+
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.energy.IEnergyStorage;
 
@@ -10,7 +12,7 @@ import com.astrogreg.gregpacks.common.data.util.OmniPackTickHandler;
 
 /**
  * IEnergyStorage implementation for OmniPack ItemStacks.
- *
+ * <p>
  * Capacity is read from installed upgrade modules so it always reflects
  * the current state of the pack. EU is stored in the item NBT under StoredEU
  * via {@link OmniPackTickHandler}.
@@ -25,18 +27,20 @@ public class OmniPackEnergyHandler implements IEnergyStorage {
         this.tier = tier;
     }
 
+    private long capacityEU() {
+        OmniPackInventory upgradeInv = OmniPackInventory.fromUpgradeItem(container, tier.defaultMaxUpgrades);
+        return new UpgradeEffects(tier, upgradeInv).totalEnergyStorage;
+    }
+
     // Capacity
     @Override
     public int getMaxEnergyStored() {
-        OmniPackInventory upgradeInv = OmniPackInventory.fromUpgradeItem(container, tier.defaultMaxUpgrades);
-        UpgradeEffects effects = new UpgradeEffects(tier, upgradeInv);
-        return (int) Math.min(effects.totalEnergyStorage, Integer.MAX_VALUE);
+        return toFE(capacityEU());
     }
 
     @Override
     public int getEnergyStored() {
-        long stored = OmniPackTickHandler.getStoredEU(container);
-        return (int) Math.min(stored, Integer.MAX_VALUE);
+        return toFE(OmniPackTickHandler.getStoredEU(container));
     }
 
     @Override
@@ -44,16 +48,18 @@ public class OmniPackEnergyHandler implements IEnergyStorage {
         if (maxReceive <= 0) return 0;
 
         long stored = OmniPackTickHandler.getStoredEU(container);
-        long capacity = getMaxEnergyStored();
+        long capacity = capacityEU();
         long space = capacity - stored;
         if (space <= 0) return 0;
 
-        long accepted = Math.min(space, maxReceive);
+        int FEtoEU = Math.max(1, ConfigHolder.INSTANCE.compat.energy.feToEuRatio);
+        long euAccepted = Math.min(space, maxReceive / FEtoEU);
+        if (euAccepted <= 0) return 0;
 
         if (!simulate) {
-            OmniPackTickHandler.setStoredEU(container, stored + accepted, capacity);
+            OmniPackTickHandler.setStoredEU(container, stored + euAccepted, capacity);
         }
-        return (int) accepted;
+        return (int) (euAccepted * FEtoEU);
     }
 
     @Override
@@ -63,13 +69,14 @@ public class OmniPackEnergyHandler implements IEnergyStorage {
         long stored = OmniPackTickHandler.getStoredEU(container);
         if (stored <= 0) return 0;
 
-        long drained = Math.min(stored, maxExtract);
+        int EUtoFE = EUtoFE();
+        long euDrained = Math.min(stored, maxExtract / EUtoFE);
+        if (euDrained <= 0) return 0;
 
         if (!simulate) {
-            long capacity = getMaxEnergyStored();
-            OmniPackTickHandler.setStoredEU(container, stored - drained, capacity);
+            OmniPackTickHandler.setStoredEU(container, stored - euDrained, capacityEU());
         }
-        return (int) drained;
+        return (int) (euDrained * EUtoFE);
     }
 
     @Override
@@ -80,5 +87,15 @@ public class OmniPackEnergyHandler implements IEnergyStorage {
     @Override
     public boolean canExtract() {
         return true;
+    }
+
+    private static int EUtoFE() {
+        return Math.max(1, ConfigHolder.INSTANCE.compat.energy.euToFeRatio);
+    }
+
+    private static int toFE(long eu) {
+        int ratio = EUtoFE();
+        if (eu > Integer.MAX_VALUE / ratio) return Integer.MAX_VALUE;
+        return (int) (eu * ratio);
     }
 }

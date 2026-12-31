@@ -7,6 +7,7 @@
 - feeding module now returns containers
 - fixed curios dependency
 - void and magnet pattern lines now fit up to 128 characters
+- fixed omnipack gaining 4x energy when charged by chargers, battery buffers or batteries
 
 ## 0.2.4
 
