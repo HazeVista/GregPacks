@@ -2,6 +2,8 @@
 
 ## 0.2.5
 
+## Happy New Year! This update is mostly bug fixes and QoL improvements.
+
 - fixed batteries in discharge mode being drained while an OmniPack is placed as a block
 - maintenance module now uses tools from the toolbelt
 - feeding module now returns containers
