@@ -14,15 +14,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check tag matches mod_version
-        run: |
-          VERSION="${GITHUB_REF_NAME}"
-          MOD_VERSION="$(sed -n 's/^[[:space:]]*mod_version[[:space:]]*=[[:space:]]*//p' gradle.properties | tr -d '[:space:]')"
-          if [ "$VERSION" != "$MOD_VERSION" ]; then
-            echo "::error::Tag $VERSION does not match mod_version $MOD_VERSION in gradle.properties"
-            exit 1
-          fi
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Set version from tag
+        run: echo "VERSION=${GITHUB_REF_NAME}" >> "$GITHUB_ENV"
 
       - name: Extract changelog
         run: |
@@ -45,7 +38,7 @@ jobs:
         uses: gradle/actions/setup-gradle@af1da67850ed9a4cedd57bfd976089dd991e2582
 
       - name: Build with Gradle Wrapper
-        run: ./gradlew build
+        run: ./gradlew build -Pmod_version=${{ env.VERSION }}
 
       - name: Publish to GitHub and CurseForge
         uses: Kir-Antipov/mc-publish@v3.3
@@ -54,7 +47,7 @@ jobs:
           curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
           curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
           files: build/libs/gregpacks-${{ env.VERSION }}.jar
-          name: ${{ env.VERSION }}
+          name: gregpacks-${{ env.VERSION }}
           version: ${{ env.VERSION }}
           version-type: release
           changelog-file: release-notes.md
